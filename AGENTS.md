@@ -92,7 +92,7 @@ pantallas que no son sección son pestañas:
   Desde la 3.13.0 la tarjeta de la ruta del Mapa tiene el avión (TAS y consumo), el tiempo por tramo,
   el combustible, "Armar el plan de vuelo" y las rutas guardadas (`RutaAcciones`, `/rutas` del
   backend, migración 039). En la compu las pestañas de Preparar flotan sobre el mapa. El editor de un plan (`/dashboard/plan-de-vuelo/[id]`) cuelga de
-  Plan de vuelo. El METAR y el TAF están en la ficha de Aeródromos.
+  Plan de vuelo. El METAR y el TAF están en la ficha de Aeródromos: desde la 3.61.0 leídos para el piloto (`lib/clima-piloto.ts`, `ClimaAerodromo`): los datos en grande con la altitud de densidad, el viento contra cada cabecera (`runways.tsv` o, si no, MADHEL con la variación) y el TAF por franjas en hora argentina; la categoría es la de aviationweather.gov, no los mínimos de la RAAC 91, y la pantalla lo dice.
 - Pilotos = Red · Actividad. Buscar, Publicar y el perfil de un piloto
   (`/dashboard/pilotos/[handle]`) cuelgan de la Red.
 

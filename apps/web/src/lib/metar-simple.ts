@@ -81,7 +81,8 @@ function nube(t: string): string | null {
   return `${COBERTURA[m[1]]}${extra} a ${miles(ft)} ft (${miles(ft * 0.3048)} m)`;
 }
 
-function fenomeno(t: string): string | null {
+/** "-RA" → "lluvia leve", "VCTS" → "tormenta cerca del aeródromo". `null` si no es un grupo de tiempo. */
+export function fenomeno(t: string): string | null {
   const m = /^([-+]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:[A-Z]{2})+)$/.exec(t);
   if (!m || /^(FEW|SCT|BKN|OVC|NSC|SKC|CLR|NOSIG|AUTO|COR|CAVOK|VRB|RMK|TEMPO|BECMG)/.test(t)) return null;
   const codigos: string[] = m[2].match(/.{2}/g) ?? [];

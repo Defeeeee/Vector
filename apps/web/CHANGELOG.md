@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.61.0 — El tiempo del aeródromo, rehecho
+
+_29 de noviembre de 2026_
+
+- **El METAR y el TAF, leídos** — En la ficha de cada aeródromo: viento, visibilidad, techo, temperatura y QNH en grande, con la altitud de densidad. El viento contra cada cabecera, con cuánto de frente y cuánto cruzado (también con la ráfaga) y cuál conviene. Y el TAF como franjas en hora argentina, con su categoría. El texto original sigue ahí.
+
 ## v3.60.0 — Los NOTAM en palabras simples
 
 _29 de noviembre de 2026_

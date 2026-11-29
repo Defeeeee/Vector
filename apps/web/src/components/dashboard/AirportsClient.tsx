@@ -28,6 +28,8 @@ import { horaDeObservacion } from "@/lib/frescura";
 import FranjaGuardado from "./FranjaGuardado";
 import { TEXTO_NOTAM_SIN_SENAL, icaoDeLaUrl, textoFichaDelPaquete } from "@/lib/ficha-paquete";
 import { NotamEnSimple, relevantesPrimero } from "@/components/dashboard/NotamEnSimple";
+import { ClimaAerodromo } from "@/components/dashboard/ClimaAerodromo";
+import { pistasDesdeMadhel } from "@/lib/briefing";
 import { antiguedad } from "@/lib/anac-vigencia";
 
 export interface NotamItem {
@@ -698,100 +700,30 @@ export default function AirportsClient({
             </div>
           )}
 
-          <div className="grid ancho:grid-cols-2 gap-6">
-            {/* Meteorología */}
-            <div className="rounded-[2rem] border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon shadow-cal dark:shadow-none p-6 md:p-7 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="eyebrow">Meteorología</p>
-                  <h3 className="text-lg font-display font-bold text-zinc-900 dark:text-white tracking-tight mt-1">
-                    Condiciones ahora
-                  </h3>
-                </div>
-                {weather?.category && weather.category !== "UNK" && (
-                  <span
-                    className={`font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                      CATEGORY_TONE[weather.category] || "bg-zinc-100 dark:bg-white/10 text-zinc-500"
-                    }`}
-                  >
-                    {weather.category}
-                  </span>
-                )}
-              </div>
+          <div className="rounded-[2rem] border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon shadow-cal dark:shadow-none p-6 md:p-7">
+            <ClimaAerodromo
+              datos={weather}
+              cargando={loadingWx}
+              sinConsultar={wxSinConsultar}
+              elevacionFt={selected.elevation}
+              pistas={
+                selected.pistas && selected.pistas.length > 0
+                  ? selected.pistas
+                  : pistasDesdeMadhel(madhelFull?.runways ?? [], selected.variacionW)
+              }
+              franjaGuardado={
+                wxGuardado && weather ? (
+                  <FranjaGuardado
+                    dato="metar"
+                    observadoEn={horaDeObservacion(weather.observadoEn, weather.metar, new Date())}
+                    capturadoEn={wxGuardado.capturadoEn}
+                  />
+                ) : null
+              }
+            />
+          </div>
 
-              {loadingWx ? (
-                <p className="text-sm text-zinc-400 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Consultando…
-                </p>
-              ) : weather ? (
-                <>
-                  {wxGuardado && (
-                    <FranjaGuardado
-                      dato="metar"
-                      observadoEn={horaDeObservacion(weather.observadoEn, weather.metar, new Date())}
-                      capturadoEn={wxGuardado.capturadoEn}
-                    />
-                  )}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                        Viento
-                      </p>
-                      <p className="data text-sm font-bold text-zinc-900 dark:text-white mt-1">
-                        {weather.windSpeed !== null && weather.windSpeed > 0
-                          ? `${weather.windDir !== null ? `${weather.windDir}°` : "VRB"} / ${weather.windSpeed} kt`
-                          : "Calma"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                        Temp
-                      </p>
-                      <p className="data text-sm font-bold text-zinc-900 dark:text-white mt-1">
-                        {weather.temp !== null ? `${weather.temp} °C` : "—"}
-                      </p>
-                    </div>
-                  </div>
-                  {weather.nearestStation && (
-                    <div className="rounded-xl bg-aviation-blue/10 border border-aviation-blue/20 px-3 py-2 text-xs font-semibold text-aviation-blue flex items-center gap-2">
-                      <Compass className="w-3.5 h-3.5 shrink-0 text-aviation-blue" />
-                      <span>
-                        METAR de estación cercana: <strong>{weather.nearestStation.name} ({weather.nearestStation.icao})</strong> a {weather.nearestStation.distanceNm} NM
-                      </span>
-                    </div>
-                  )}
-                  <div className="rounded-xl bg-zinc-100 dark:bg-white/[0.06] px-3 py-2.5">
-                    <p className="data text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300 break-words">
-                      {weather.metar}
-                    </p>
-                  </div>
-                  {weather.taf && weather.taf !== "No disponible" && (
-                    <details className="group rounded-xl bg-zinc-100 dark:bg-white/[0.06] px-3 py-2.5">
-                      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
-                        Pronóstico TAF
-                        <span className="transition-transform group-open:rotate-180">▾</span>
-                      </summary>
-                      <p className="data mt-2 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300 break-words whitespace-pre-line">
-                        {weather.taf}
-                      </p>
-                    </details>
-                  )}
-                  {/* The METAR is informational — see the Términos page. */}
-                  <p className="text-[11px] text-zinc-400 dark:text-zinc-500 leading-relaxed">
-                    Informativo. No lo uses como única fuente para una decisión operativa.
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  {wxSinConsultar === "sin-senal"
-                    ? "SIN SEÑAL · METAR no disponible: no se pudo consultar. Si este aeródromo emite METAR, revisalo cuando tengas señal."
-                    : wxSinConsultar === "fallo"
-                      ? "No se pudo consultar el METAR ahora. Probá de nuevo en un rato."
-                      : "Sin reporte para este aeródromo. La mayoría de los aeródromos chicos no emiten METAR."}
-                </p>
-              )}
-            </div>
-
+          <div className="space-y-6">
             {/* NOTAMs en vivo */}
             <div className="rounded-[2rem] border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon shadow-cal dark:shadow-none p-6 md:p-7 space-y-4">
               <div className="flex items-center justify-between gap-3">

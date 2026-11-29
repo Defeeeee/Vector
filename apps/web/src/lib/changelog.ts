@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.61.0",
+    fecha: "2026-11-29",
+    titulo: "El tiempo del aeródromo, rehecho",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "El METAR y el TAF, leídos",
+        texto: "En la ficha de cada aeródromo: viento, visibilidad, techo, temperatura y QNH en grande, con la altitud de densidad. El viento contra cada cabecera, con cuánto de frente y cuánto cruzado (también con la ráfaga) y cuál conviene. Y el TAF como franjas en hora argentina, con su categoría. El texto original sigue ahí.",
+        href: "/dashboard/airports",
+        cta: "Ver un aeródromo",
+      },
+    ],
+  },
+  {
     version: "3.60.0",
     fecha: "2026-11-29",
     titulo: "Los NOTAM en palabras simples",
