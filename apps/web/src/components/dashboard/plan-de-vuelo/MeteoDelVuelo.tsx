@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { NotamEnSimple } from "@/components/dashboard/NotamEnSimple";
 import { AlertTriangle, CloudSun, Loader2 } from "lucide-react";
 import FranjaGuardado from "../FranjaGuardado";
 import { origenGuardado } from "@/lib/dato-guardado";
@@ -17,6 +18,8 @@ import { origenGuardado } from "@/lib/dato-guardado";
 interface Notam {
   codigo: string;
   texto: string;
+  /** El texto en inglés, el que escribe la oficina NOTAM: de ahí se lee la versión simple. */
+  original?: string;
   vigencia: string;
 }
 
@@ -168,7 +171,7 @@ function Notams({ n }: { n: Aerodromo["notams"] }) {
                 <span className="data">{x.codigo}</span>
                 <span className="font-normal">· {x.revisar ? "revisá su horario" : "en tu horario"}</span>
               </p>
-              <p className="text-[11px] leading-relaxed text-zinc-800 dark:text-zinc-200">{x.texto}</p>
+              <NotamEnSimple texto={x.original || x.texto} original={x.texto} />
               <p className="data text-[10px] text-zinc-500 dark:text-zinc-400">{x.vigencia}</p>
             </li>
           ))}
@@ -193,7 +196,7 @@ function Plegados({ titulo, lista }: { titulo: string; lista: Notam[] }) {
             <p className="data text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
               {x.codigo} · {x.vigencia}
             </p>
-            <p className="text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300">{x.texto}</p>
+            <NotamEnSimple texto={x.original || x.texto} original={x.texto} />
           </li>
         ))}
       </ul>

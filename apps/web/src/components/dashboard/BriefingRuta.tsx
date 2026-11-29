@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { NotamEnSimple, relevantesPrimero } from "@/components/dashboard/NotamEnSimple";
 import {
   AlertTriangle,
   Check,
@@ -449,14 +450,12 @@ function TarjetaEstacion({ punto, datos }: { punto: Punto; datos: DatosEstacion 
             <p className="text-[11px] text-zinc-400 dark:text-zinc-500">Sin NOTAM activos.</p>
           ) : (
             <div className="space-y-2">
-              {datos.notams.map((n, i) => (
-                <div key={`${n.code}-${i}`} className="text-[11px]">
+              {relevantesPrimero(datos.notams, (n) => n.textRaw || n.textEsp || "").map((n, i) => (
+                <div key={`${n.code}-${i}`} className="text-[11px] space-y-0.5">
                   <p className="font-mono font-bold text-zinc-700 dark:text-zinc-200">
                     {n.code} <span className="font-normal text-zinc-400">· {n.from} → {n.to}</span>
                   </p>
-                  <p className="text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                    {n.textEsp || n.textRaw}
-                  </p>
+                  <NotamEnSimple texto={n.textRaw || n.textEsp || ""} original={n.textEsp || n.textRaw} />
                 </div>
               ))}
             </div>

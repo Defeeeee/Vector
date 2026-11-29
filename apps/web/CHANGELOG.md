@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.60.0 — Los NOTAM en palabras simples
+
+_29 de noviembre de 2026_
+
+- **Cada NOTAM, dicho en simple** — «RWY 05/23 CLSD WIP MAINT 02,04 AND 11 0430-0830» ahora dice «Pista 05/23 cerrada por obras de mantenimiento · los días 2, 4 y 11, de 01:30 a 05:30 (hora argentina)». Los cierres van arriba, lo de las cartas IFR abajo y más tenue, y el original sigue debajo de cada uno. Lo que Vector no reconoce, lo muestra como siempre.
+
 ## v3.59.0 — Atajos de teclado en el Mapa
 
 _29 de noviembre de 2026_

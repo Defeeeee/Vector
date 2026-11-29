@@ -362,6 +362,7 @@ Por eso **a ANAC le pregunta el navegador del piloto**, con su IP:
   verificado hace menos de 45 min**; ahí un aeródromo sin NOTAM es "no hay" de verdad. Atrasada,
   se vuelve a preguntarle a ANAC (`fetchAnac` desde el servidor, el navegador en las
   pantallas). Si ANAC falla 4 veces seguidas, el workflow se apaga solo y avisa;
+- **los NOTAM se muestran en palabras simples** (3.60.0, `lib/notam-simple.ts`, `NotamEnSimple`): por reglas sobre el texto en inglés, **nunca con un modelo**; lo que no reconoce queda sólo con el original, que se muestra siempre. Las horas pasan a hora argentina salvo que cambie el día (quedan en UTC y lo dice). Ordena los cierres primero y las cartas IFR y el AIP al final (`relevantesPrimero`). Está en la ficha de Aeródromos, `BriefingRuta` y el plan de vuelo; el briefing en PDF sigue con el original. Una forma nueva de NOTAM se agrega como regla con su caso real en el test;
 - **la ficha de MADHEL sale de la copia mensual** (2.40.1): `madhel.yml` deja la respuesta
   entera de cada aeródromo en el VPS (`~/Vector/datos/madhel-fichas.json`, **no en el repo**,
   que es público: trae teléfonos de aeródromos privados) y `lib/madhel-descargado.ts` la usa

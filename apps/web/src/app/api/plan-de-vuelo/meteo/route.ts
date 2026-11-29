@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
     const porClase = (clase: ClaseNotam) =>
       (lista ?? [])
         .filter((n) => clasificarNotam(n, ventana) === clase)
-        .map((n) => ({ codigo: n.codigo, texto: n.textoEsp, vigencia: vigenciaNotam(n) }));
+        .map((n) => ({ codigo: n.codigo, texto: n.textoEsp, original: n.texto, vigencia: vigenciaNotam(n) }));
 
     return {
       rol: ROLES[rol],

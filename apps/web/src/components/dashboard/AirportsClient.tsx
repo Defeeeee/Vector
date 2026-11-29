@@ -27,6 +27,7 @@ import { origenGuardado, type CausaGuardado } from "@/lib/dato-guardado";
 import { horaDeObservacion } from "@/lib/frescura";
 import FranjaGuardado from "./FranjaGuardado";
 import { TEXTO_NOTAM_SIN_SENAL, icaoDeLaUrl, textoFichaDelPaquete } from "@/lib/ficha-paquete";
+import { NotamEnSimple, relevantesPrimero } from "@/components/dashboard/NotamEnSimple";
 import { antiguedad } from "@/lib/anac-vigencia";
 
 export interface NotamItem {
@@ -851,8 +852,8 @@ export default function AirportsClient({
                     : "No se pudieron consultar los NOTAM: ANAC no contestó. Revisalos en ais.anac.gob.ar antes de volar."}
                 </p>
               ) : notams.length > 0 ? (
-                <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
-                  {notams.map((item, idx) => (
+                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                  {relevantesPrimero(notams, (n) => n.textRaw || n.textEsp).map((item, idx) => (
                     <div
                       key={item.code + idx}
                       className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-carbon border border-zinc-200/70 dark:border-white/10 space-y-1.5"
@@ -865,9 +866,7 @@ export default function AirportsClient({
                           Válido: {item.from.slice(0, 10)} → {item.to.slice(0, 10)}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-sans whitespace-pre-wrap">
-                        {item.textEsp || item.textRaw}
-                      </p>
+                      <NotamEnSimple texto={item.textRaw || item.textEsp} original={item.textEsp || item.textRaw} />
                     </div>
                   ))}
                 </div>

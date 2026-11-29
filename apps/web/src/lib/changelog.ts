@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.60.0",
+    fecha: "2026-11-29",
+    titulo: "Los NOTAM en palabras simples",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "Cada NOTAM, dicho en simple",
+        texto: "«RWY 05/23 CLSD WIP MAINT 02,04 AND 11 0430-0830» ahora dice «Pista 05/23 cerrada por obras de mantenimiento · los días 2, 4 y 11, de 01:30 a 05:30 (hora argentina)». Los cierres van arriba, lo de las cartas IFR abajo y más tenue, y el original sigue debajo de cada uno. Lo que Vector no reconoce, lo muestra como siempre.",
+        href: "/dashboard/airports",
+        cta: "Ver un aeródromo",
+      },
+    ],
+  },
+  {
     version: "3.59.0",
     fecha: "2026-11-29",
     titulo: "Atajos de teclado en el Mapa",
