@@ -570,6 +570,12 @@
     transition: opacity 0.15s ease 0.12s;
   }
 }
+/* El modo noche de cabina (3.55.0): la pantalla de vuelo en tonos de rojo según el brillo de cada
+   cosa (lo claro queda rojo claro, sea blanco o cian) y más tenue, para no perder la visión nocturna.
+   Lo prende el Mapa en vuelo. En el `html`, que ya es del tamaño de la pantalla: no mueve lo `fixed`. */
+html.cabina-noche {
+  filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.55);
+}
 @media (prefers-reduced-motion: reduce) {
   .rail, .rail-rotulo { transition: none !important; }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { corrimientoRotado } from "@/lib/cronometros";
 import { useEffect, useRef, type CSSProperties } from "react";
 import L from "leaflet";
 // Después de Leaflet, que deja `window.L`: el plugin lo extiende (rotar el mapa, "nariz arriba").
@@ -143,7 +144,7 @@ interface Props {
    * (entonces el avión baja, para ver más de lo que viene).
    */
   rumbo?: number;
-  margenes?: { arriba: number; abajo: number };
+  margenes?: { arriba: number; abajo: number; izquierda?: number };
   narizArriba?: boolean;
   /** Lo volado (el track del GPS), como una estela. */
   estela?: PuntoTrack[] | null;
@@ -558,9 +559,11 @@ export default function MapaLeaflet({
     const abajo = tamano.y - margenes.abajo;
     const deseado = narizArriba ? arriba + (abajo - arriba) * 0.68 : (arriba + abajo) / 2;
     const bajar = deseado - tamano.y / 2;
-    const theta = (m.getBearing() * Math.PI) / 180;
+    // Con el panel de vuelo a la izquierda (iPad horizontal y compu, 3.55.0), al medio de lo que queda.
+    const derecha = (margenes.izquierda ?? 0) / 2;
     const avion = m.project([posicion.lat, posicion.lon], zoom);
-    const centro = m.unproject(avion.subtract(L.point(bajar * Math.sin(theta), bajar * Math.cos(theta))), zoom);
+    const corrido = corrimientoRotado(derecha, bajar, m.getBearing());
+    const centro = m.unproject(avion.subtract(L.point(corrido.x, corrido.y)), zoom);
     m.setView(centro, zoom, { animate: false });
   }, [posicion, proximo, puntos, seguir, rumbo, margenes, narizArriba]);
 

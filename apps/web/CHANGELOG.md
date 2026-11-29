@@ -6,6 +6,13 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.55.0 — La cabina, en el iPad
+
+_29 de noviembre de 2026_
+
+- **En vuelo, un panel fijo al costado del mapa** — Con el iPad en horizontal (o en la compu), al tocar Volar todo queda a la vista en un panel a la izquierda: el próximo punto, los instrumentos más grandes, con quién hablás, la checklist y la ruta, con Directo a y Terminar siempre abajo. El mapa centra el avión en lo que queda al lado.
+- **Cronómetros, modo noche y bloqueo de toques** — En vuelo tenés el tiempo de vuelo, un cronómetro de tramo y el tiempo desde el último cambio de tanque. El botón de la luna pone toda la pantalla en rojo y tenue para volar de noche, y el del candado bloquea los toques con turbulencia: se desbloquea manteniendo apretado.
+
 ## v3.54.0 — Vector en el iPad
 
 _29 de noviembre de 2026_

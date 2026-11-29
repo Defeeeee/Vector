@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import ChecklistEnVuelo from "./ChecklistEnVuelo";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AlertTriangle, Layers, ChevronDown, ChevronLeft, ChevronRight, CloudSun, Crosshair, Download, Loader2, MapPin, Minus, Navigation, NotebookPen, Play, Plus, Radio, Square, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, Layers, Lock, Moon, Timer, ChevronDown, ChevronLeft, ChevronRight, CloudSun, Crosshair, Download, Loader2, MapPin, Minus, Navigation, NotebookPen, Play, Plus, Radio, Square, Trash2, Undo2, X } from "lucide-react";
 import type { PuntoResuelto } from "@/lib/resolucion-puntos";
 import type { EspacioAereo } from "@/lib/espacios-aereos";
 import { aMagnetico } from "@/lib/navegacion";
@@ -27,6 +27,7 @@ import {
   variacionDeRuta,
 } from "@/lib/mapa-ruta";
 import type { ApiMapa, CapasMapa, Posicion } from "./MapaLeaflet";
+import { CLAVE_CRONOMETROS, leerCronometros, reloj, SIN_CRONOMETROS, type Cronometros } from "@/lib/cronometros";
 import { CLAVE_TRACK, fechaArgentina, gpxDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type TrackVuelo } from "@/lib/track-vuelo";
 import MenuCapas from "./MenuCapas";
 import { desdeTrack, diaMesArgentina, hayMovimiento } from "@/lib/reproducir-vuelo";
@@ -92,8 +93,11 @@ const REAVISO_MS = 120_000;
 /** El repaso se carga recién al abrirlo. */
 const ReproducirVuelo = dynamic(() => import("../repaso/ReproducirVuelo"), { ssr: false });
 
+const CLAVE_NOCHE = "vector-vuelo-noche";
 const ROTULO = "font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400";
 const ANCHO_TARJETA = 380;
+/** El panel de vuelo a la izquierda, en horizontal desde 1024 px (3.55.0). */
+const ANCHO_PANEL = 380;
 const clave = (c: { q: string; desde: string; hasta: string }) => `${c.q}|${c.desde}|${c.hasta}`;
 const grados = (n: number) => String(Math.round(n) % 360 || 360).padStart(3, "0");
 /** "4.500", sin `toLocaleString` (invariante 1). */
@@ -550,7 +554,7 @@ export default function MapaClient({
   const rumboMapa = volando && narizArriba && ultimoTrackValido.current !== null ? (360 - ultimoTrackValido.current) % 360 : 0;
 
   // Lo que tapan las bandas de vuelo: el avión se centra en lo que queda a la vista.
-  const [margenes, setMargenes] = useState({ arriba: 0, abajo: 0 });
+  const [margenes, setMargenes] = useState<{ arriba: number; abajo: number; izquierda?: number }>({ arriba: 0, abajo: 0 });
   const apiMapa = useRef<ApiMapa | null>(null);
 
   const empezar = () => {
@@ -578,6 +582,29 @@ export default function MapaClient({
     guardarTrack(final);
   };
   const [detallesVuelo, setDetallesVuelo] = useState(false);
+
+  // Modo noche de cabina (3.55.0): todo en rojo y tenue, para no perder la visión nocturna. Se
+  // recuerda en el dispositivo; sólo se aplica en vuelo.
+  const [noche, setNoche] = useState(false);
+  useEffect(() => {
+    try {
+      setNoche(localStorage.getItem(CLAVE_NOCHE) === "1");
+    } catch {}
+  }, []);
+  // Se tiñe la página entera (`html.cabina-noche` en globals.css), también la barra lateral.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.classList.toggle("cabina-noche", volando && noche);
+    return () => raiz.classList.remove("cabina-noche");
+  }, [volando, noche]);
+  const alternarNoche = () => {
+    setNoche((v) => {
+      try {
+        localStorage.setItem(CLAVE_NOCHE, v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  };
 
   /* --------------------------------------------------------------- capas --- */
   const [menuCapas, setMenuCapas] = useState(false);
@@ -997,6 +1024,8 @@ export default function MapaClient({
           onDeshacer={deshacerEnVuelo}
           onDirecto={() => setHoja({ toque: null })}
           avionId={avionId || null}
+          noche={noche}
+          onNoche={alternarNoche}
         />
       ) : (
         tarjeta
@@ -1144,7 +1173,10 @@ function PantallaDeVuelo(p: {
   detalles: boolean;
   onDetalles: () => void;
   onTerminar: () => void;
-  onMargenes: (m: { arriba: number; abajo: number }) => void;
+  onMargenes: (m: { arriba: number; abajo: number; izquierda?: number }) => void;
+  /** Modo noche de cabina: todo en rojo y tenue (3.55.0). */
+  noche: boolean;
+  onNoche: () => void;
   /** La ruta como texto, para editarla en los detalles. */
   rutaTexto: string;
   sinUbicar: string[];
@@ -1161,8 +1193,22 @@ function PantallaDeVuelo(p: {
   const [borrador, setBorrador] = useState<string | null>(null);
   const arriba = useRef<HTMLDivElement>(null);
   const abajo = useRef<HTMLDivElement>(null);
+  // El panel a la izquierda (3.55.0, Federico con su iPad): en horizontal desde 1024 px, todo a la
+  // vista y el mapa al lado. En el teléfono (o el iPad vertical) siguen las dos bandas.
+  const [panel, setPanel] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px) and (orientation: landscape)");
+    const leer = () => setPanel(mq.matches);
+    leer();
+    mq.addEventListener("change", leer);
+    return () => mq.removeEventListener("change", leer);
+  }, []);
   const { onMargenes } = p;
   useEffect(() => {
+    if (panel) {
+      onMargenes({ arriba: 0, abajo: 0, izquierda: ANCHO_PANEL });
+      return () => onMargenes({ arriba: 0, abajo: 0 });
+    }
     const medir = () => onMargenes({ arriba: arriba.current?.offsetHeight ?? 0, abajo: abajo.current?.offsetHeight ?? 0 });
     medir();
     const ro = new ResizeObserver(medir);
@@ -1172,7 +1218,23 @@ function PantallaDeVuelo(p: {
       ro.disconnect();
       onMargenes({ arriba: 0, abajo: 0 });
     };
-  }, [onMargenes]);
+  }, [onMargenes, panel]);
+
+  // Bloquear los toques (turbulencia): una capa transparente tapa todo y se sale manteniendo 1 s.
+  const [bloqueado, setBloqueado] = useState(false);
+  const [soltando, setSoltando] = useState(false);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const empezarASoltar = () => {
+    setSoltando(true);
+    temporizador.current = setTimeout(() => {
+      setBloqueado(false);
+      setSoltando(false);
+    }, 1000);
+  };
+  const cancelarSoltar = () => {
+    if (temporizador.current) clearTimeout(temporizador.current);
+    setSoltando(false);
+  };
 
   const l = p.lectura;
   const magnetico = (t: number) => grados(p.variacion !== null ? aMagnetico(t, p.variacion) : t);
@@ -1181,132 +1243,350 @@ function PantallaDeVuelo(p: {
   const grabado = p.track && p.track.puntos.length > 1 ? resumenTrack(p.track.puntos) : null;
   const boton = "pointer-events-auto w-12 h-12 rounded-full flex items-center justify-center bg-noche/90 backdrop-blur-xl border border-white/15 text-white shadow-lg shadow-black/40";
 
+  const sinGps = (
+    <div className="px-4 py-3 space-y-1.5">
+      {p.errorGps ? (
+        <p className="text-sm text-amber-400">{p.errorGps}</p>
+      ) : (
+        <p className="text-sm text-zinc-300 flex items-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" /> Buscando el GPS…
+        </p>
+      )}
+      <p className="text-[11px] leading-snug text-zinc-500">
+        Ayuda VFR con el GPS del teléfono: no reemplaza la carta ni la navegación. La altura es la del GPS, no la del altímetro.
+      </p>
+    </div>
+  );
+
+  const proximoPunto = (grande: boolean) =>
+    p.destino && p.hacia ? (
+      <div className="flex items-center gap-1 px-1.5 pt-1">
+        <button
+          onClick={() => p.onProximo(p.proximo - 1)}
+          disabled={p.proximo === 0}
+          aria-label="Punto anterior"
+          className="w-10 h-12 shrink-0 flex items-center justify-center text-zinc-400 disabled:opacity-25"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className={ROTULO}>
+            Próximo · {p.proximo + 1} de {p.totalPuntos}
+          </p>
+          <p className="truncate leading-tight">
+            <span className={`font-display ${grande ? "text-[32px]" : "text-[26px]"} font-bold tracking-tight text-white`}>{p.destino.codigo}</span>{" "}
+            <span className="text-sm text-zinc-400">{p.destino.label !== p.destino.codigo ? p.destino.label : ""}</span>
+          </p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className={ROTULO}>Distancia</p>
+          <p className={`font-display ${grande ? "text-[32px]" : "text-[26px]"} font-bold leading-tight tabular-nums text-aviation-cyan`}>
+            {p.hacia.distanciaNm.toFixed(1)}
+            <span className="ml-0.5 text-xs font-semibold text-zinc-400">NM</span>
+          </p>
+        </div>
+        <button
+          onClick={() => p.onProximo(p.proximo + 1)}
+          disabled={p.proximo >= p.totalPuntos - 1}
+          aria-label="Punto siguiente"
+          className="w-10 h-12 shrink-0 flex items-center justify-center text-zinc-400 disabled:opacity-25"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+    ) : (
+      <p className="px-4 pt-2 text-sm text-zinc-400">Sin ruta: tu posición y el track.</p>
+    );
+
+  const instrumentos = (grande: boolean) =>
+    l && (
+      <div className={`grid ${grande ? "grid-cols-3 gap-y-3" : p.hacia ? "grid-cols-5" : "grid-cols-3"} divide-x divide-white/10 py-2`}>
+        {p.hacia && (
+          <>
+            <Instrumento grande={grande} rotulo="Rumbo" valor={magnetico(p.hacia.rumboT)} unidad={unidadRumbo} />
+            <Instrumento grande={grande} rotulo="ETE" valor={p.hacia.eteMin !== null ? duracionCorta(p.hacia.eteMin).replace(" min", "′").replace(" h ", ":") : "—"} />
+          </>
+        )}
+        <Instrumento grande={grande} rotulo="GS" valor={l.gsKt !== null ? Math.round(l.gsKt).toString() : "—"} unidad="kt" />
+        <Instrumento grande={grande} rotulo="Track" valor={trackValido ? magnetico(l.trackT!) : "—"} unidad={unidadRumbo} />
+        <Instrumento grande={grande} rotulo="Alt GPS" valor={l.altitudFt !== null ? miles(l.altitudFt) : "—"} unidad="ft" />
+      </div>
+    );
+
+  const avisoEspacio = l && p.aviso && (
+    <div role="status" aria-live="polite" className="border-t border-amber-400/40 bg-amber-400/15 px-4 py-2">
+      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-400">
+        Por entrar · {p.aviso.espacio.tipo} · {nmCorto(p.aviso.distanciaNm)} NM · {minutosCorto(p.aviso.minutos)}
+      </p>
+      <p className="text-sm font-semibold leading-snug text-amber-100">
+        {p.aviso.espacio.nombre}
+        {p.aviso.dependencia && (
+          <span className="tabular-nums text-amber-300">
+            {" · "}
+            {p.aviso.dependencia.distintivo}
+            {p.aviso.dependencia.mhz.length ? ` ${p.aviso.dependencia.mhz.join(" · ")}` : ""}
+          </span>
+        )}
+      </p>
+      {p.aviso.condicionVertical && <p className="text-[11px] leading-snug text-amber-200/80">{p.aviso.condicionVertical.replace(/^si/, "Si")}.</p>}
+    </div>
+  );
+
+  const radio = (grande: boolean) => (
+    <div className="flex-1 min-w-0">
+      {p.ahora ? (
+        <>
+          <p className={`${ROTULO} flex items-center gap-1.5 min-w-0`}>
+            <Radio className="w-3 h-3 shrink-0" /> <span className="truncate">Hablás con {p.ahora.distintivo}</span>
+          </p>
+          {/* Las frecuencias enteras, en su línea: es lo que se marca en la radio. Un centro con
+              sectores trae varias, y se parten en dos renglones antes que cortarse. */}
+          {p.ahora.mhz.length > 0 && (
+            <p className={`${grande ? "text-2xl" : p.ahora.mhz.length > 2 ? "text-[15px]" : "text-lg"} font-bold tabular-nums leading-snug text-aviation-cyan`}>{p.ahora.mhz.join(" · ")}</p>
+          )}
+          {p.despues && (
+            <p className={`${grande ? "" : "truncate"} text-xs text-zinc-400`}>
+              En {p.despues.desdeNm.toFixed(0)} NM: {p.despues.dependencia.distintivo} {p.despues.dependencia.mhz.join(" · ")}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-zinc-400">{l ? "Con quién hablás aparece con las capas del mapa." : "Esperando el GPS."}</p>
+      )}
+    </div>
+  );
+
+  const detalles = (
+    <>
+      <ChecklistEnVuelo aircraftId={p.avionId} />
+      <CompartirSeguimiento seguimiento={p.seguimiento} />
+      <div>
+        <p className={`${ROTULO} mb-1.5`}>Estás dentro de</p>
+        {p.dentro.length ? <ListaEspacios espacios={p.dentro} /> : <p className="text-sm text-zinc-400">Ningún espacio controlado de los que dibuja el mapa.</p>}
+      </div>
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <p className={ROTULO}>La ruta</p>
+          <button onClick={p.onDirecto} disabled={!p.lectura} className="h-10 px-4 rounded-full bg-aviation-cyan text-noche text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-40">
+            <Navigation className="w-4 h-4" /> Directo a…
+          </button>
+        </div>
+        {p.puntos.length > 0 && (
+          <ol className="space-y-1 mb-3">
+            {p.puntos.map((x, i) => (
+              <li key={`${x.codigo}-${i}`}>
+                <button onClick={() => p.onProximo(i)} className={`w-full text-left flex items-center gap-2.5 py-1 text-sm ${i === p.proximo ? "text-aviation-cyan font-semibold" : "text-zinc-300"}`}>
+                  <span className="w-5 font-mono text-[11px] text-zinc-500">{i + 1}</span>
+                  {x.codigo} <span className="truncate text-zinc-500 font-normal">{x.label !== x.codigo && !esTokenDeCoordenada(x.codigo) ? x.label : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        <label htmlFor="ruta-en-vuelo" className={`${ROTULO} block mb-1`}>
+          Escribir la ruta
+        </label>
+        <textarea
+          id="ruta-en-vuelo"
+          value={borrador ?? p.rutaTexto}
+          onChange={(e) => setBorrador(e.target.value.toUpperCase())}
+          rows={2}
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="SADF BENAVIDEZ SADM"
+          className="w-full resize-none rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-base font-semibold tracking-wide text-white placeholder:text-zinc-600 focus:outline-none focus:border-aviation-cyan"
+        />
+        {p.sinUbicar.length > 0 && borrador === null && <p className="mt-1 text-xs text-amber-400">No ubiqué: {p.sinUbicar.join(", ")}.</p>}
+        {p.buscandoRuta && borrador === null && <p className="mt-1 text-xs text-zinc-500">Buscando los puntos…</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {borrador !== null && (
+            <>
+              <button
+                onClick={() => {
+                  p.onAplicarRuta(borrador);
+                  setBorrador(null);
+                }}
+                className="h-11 px-6 rounded-full bg-aviation-cyan text-noche text-sm font-bold"
+              >
+                Listo
+              </button>
+              <button onClick={() => setBorrador(null)} className="h-11 px-4 rounded-full border border-white/15 text-sm font-semibold text-zinc-200">
+                Descartar
+              </button>
+            </>
+          )}
+          <button
+            onClick={p.onDeshacer}
+            disabled={!p.puedeDeshacer}
+            className="h-11 px-4 rounded-full border border-white/15 text-sm font-semibold text-zinc-200 inline-flex items-center gap-1.5 disabled:opacity-35"
+          >
+            <Undo2 className="w-4 h-4" /> Deshacer el último cambio
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] leading-snug text-zinc-500">Cambiar la ruta no corta el vuelo: el track sigue grabando y, si compartís el vuelo, la familia ve la ruta nueva.</p>
+      </div>
+      <button onClick={p.onSonidoAviso} role="switch" aria-checked={p.sonidoAviso} className="w-full flex items-center justify-between gap-3 py-1 text-left">
+        <span>
+          <span className="block text-sm text-zinc-200">Pitido antes de entrar a un espacio</span>
+          <span className="block text-[11px] text-zinc-500">El aviso siempre vibra si el teléfono puede; el sonido es aparte.</span>
+        </span>
+        <span className={`shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider ${p.sonidoAviso ? "text-aviation-cyan" : "text-zinc-500"}`}>
+          {p.sonidoAviso ? "Prendido" : "Apagado"}
+        </span>
+      </button>
+      {l && (
+        <p className="text-[11px] text-zinc-500">
+          Precisión ±{Math.round(l.precisionM)} m{l.precisionM > 100 ? " · señal débil" : ""}. El track se graba en el dispositivo mientras la pantalla está prendida.
+        </p>
+      )}
+      <p className="text-[11px] leading-snug text-zinc-500 flex gap-1.5">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+        Ayuda VFR con el GPS del dispositivo: no reemplaza la carta ni la navegación. La altura es la del GPS, no la del altímetro.
+      </p>
+    </>
+  );
+
+  const terminarBoton = (
+    <button onClick={p.onTerminar} className="shrink-0 h-10 px-4 rounded-full bg-aviation-cyan text-noche text-xs font-semibold inline-flex items-center gap-1.5">
+      <Square className="w-3 h-3" fill="currentColor" /> Terminar
+    </button>
+  );
+
+  // Los botones del mapa, a la derecha. Noche y bloquear también: se buscan sin mirar.
+  const botonesMapa = (
+    <div className="absolute right-3 bottom-8 flex flex-col gap-2">
+      <button onClick={() => setBloqueado(true)} aria-label="Bloquear los toques (turbulencia)" title="Bloquear los toques" className={boton}>
+        <Lock className="w-5 h-5" />
+      </button>
+      <button onClick={p.onNoche} aria-pressed={p.noche} aria-label={p.noche ? "Salir del modo noche" : "Modo noche de cabina"} title="Modo noche" className={`${boton} ${p.noche ? "!border-red-500 !text-red-400" : ""}`}>
+        <Moon className="w-5 h-5" />
+      </button>
+      <button
+        onClick={p.onOrientacion}
+        aria-label={p.narizArriba ? "Nariz arriba: tocá para poner el norte arriba" : "Norte arriba: tocá para poner la nariz arriba"}
+        title={p.narizArriba ? "Nariz arriba" : "Norte arriba"}
+        className={`${boton} flex-col gap-0 ${p.narizArriba ? "!border-aviation-cyan" : ""}`}
+      >
+        {/* La flecha apunta al norte de la pantalla: con la nariz arriba, gira con el mapa. */}
+        <svg width="18" height="18" viewBox="0 0 18 18" style={{ transform: `rotate(${p.rumboMapa}deg)` }} aria-hidden="true">
+          <path d="M9 1 L13 11 L9 9 L5 11 Z" fill="#f87171" />
+          <path d="M9 17 L13 11 L9 9 L5 11 Z" fill="#a1a1aa" />
+        </svg>
+        <span className="font-mono text-[9px] font-bold leading-none">{p.narizArriba ? "NARIZ" : "N"}</span>
+      </button>
+      <button onClick={p.onSeguir} aria-label="Seguir al avión" className={`${boton} ${p.seguir ? "" : "!bg-aviation-cyan !text-noche !border-aviation-cyan"}`}>
+        <Crosshair className="w-5 h-5" />
+      </button>
+      {/* Con los detalles abiertos el mapa queda bajo y los botones se subían encima de los
+          instrumentos: el zoom se va (queda pellizcar). En el panel siempre hay lugar. */}
+      {(panel || !p.detalles) && (
+        <>
+          <button onClick={p.onAcercar} aria-label="Acercar" className={boton}>
+            <Plus className="w-5 h-5" />
+          </button>
+          <button onClick={p.onAlejar} aria-label="Alejar" className={boton}>
+            <Minus className="w-5 h-5" />
+          </button>
+        </>
+      )}
+      <button onClick={p.onCapas} aria-label="Capas del mapa" aria-expanded={p.menuCapas} className={`${boton} ${p.menuCapas ? "!border-aviation-cyan" : ""}`}>
+        <Layers className="w-5 h-5" />
+      </button>
+    </div>
+  );
+
+  const grabando = p.track && (
+    <p className="absolute left-3 bottom-8 rounded-full bg-noche/80 backdrop-blur px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Grabando
+      {grabado && grabado.minutos >= 1 ? ` · ${duracionCorta(grabado.minutos)} · ${grabado.distanciaNm.toFixed(0)} NM` : ""}
+      {p.seguimiento.estado === "compartiendo" && (
+        <span className={p.seguimiento.sinSenal ? "text-amber-300" : "text-aviation-cyan"}>
+          {" "}· {p.seguimiento.sinSenal ? "Compartiendo, sin señal" : "Compartiendo"}
+          {textoDeVistas(p.seguimiento.vistas) && (
+            <>
+              {" "}·{" "}
+              {p.seguimiento.vistas && p.seguimiento.vistas.mirandoAhora > 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-aviation-cyan align-middle animate-pulse" />}
+              {textoDeVistas(p.seguimiento.vistas)}
+            </>
+          )}
+        </span>
+      )}
+    </p>
+  );
+
+  const capaBloqueo = bloqueado && (
+    <div className="pointer-events-auto absolute inset-0 z-50 flex items-end justify-center pb-[max(2rem,env(safe-area-inset-bottom))]" onContextMenu={(e) => e.preventDefault()}>
+      <button
+        onPointerDown={empezarASoltar}
+        onPointerUp={cancelarSoltar}
+        onPointerLeave={cancelarSoltar}
+        onPointerCancel={cancelarSoltar}
+        className="select-none touch-none h-14 px-6 rounded-full bg-noche/95 border border-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-2xl"
+      >
+        <Lock className="w-4 h-4" /> {soltando ? "Soltá en un segundo…" : "Bloqueado · mantené apretado para desbloquear"}
+      </button>
+    </div>
+  );
+
+  if (panel) {
+    return (
+      <div className="absolute inset-0 z-10 flex pointer-events-none">
+        <aside
+          style={{ width: ANCHO_PANEL }}
+          className="pointer-events-auto h-full shrink-0 flex flex-col bg-noche/95 backdrop-blur-xl border-r border-white/10 pt-[max(env(safe-area-inset-top),0.5rem)] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            {!l ? (
+              sinGps
+            ) : (
+              <>
+                {proximoPunto(true)}
+                {instrumentos(true)}
+              </>
+            )}
+            {avisoEspacio}
+            <div className="border-t border-white/10 px-4 py-3">{radio(true)}</div>
+            <div className="border-t border-white/10 px-4 py-3">
+              <CronometrosDeVuelo inicio={p.track?.inicio ?? null} />
+            </div>
+            <div className="border-t border-white/10 px-4 py-4 space-y-4">{detalles}</div>
+          </div>
+          <div className="shrink-0 flex items-center gap-2 border-t border-white/10 px-4 py-3">
+            <button onClick={p.onDirecto} disabled={!p.lectura} className="flex-1 h-12 rounded-full bg-aviation-cyan text-noche text-base font-bold inline-flex items-center justify-center gap-2 disabled:opacity-40">
+              <Navigation className="w-5 h-5" /> Directo a
+            </button>
+            {terminarBoton}
+          </div>
+        </aside>
+        <div className="relative flex-1">
+          {botonesMapa}
+          {grabando}
+        </div>
+        {capaBloqueo}
+      </div>
+    );
+  }
+
   return (
     <div className="absolute inset-0 z-10 flex flex-col pointer-events-none">
       {/* Arriba: el próximo punto y los instrumentos. */}
       <div ref={arriba} className="pointer-events-auto bg-noche/90 backdrop-blur-xl border-b border-white/10 pt-[max(env(safe-area-inset-top),0.5rem)]">
         {!l ? (
-          <div className="px-4 py-3 space-y-1.5">
-            {p.errorGps ? (
-              <p className="text-sm text-amber-400">{p.errorGps}</p>
-            ) : (
-              <p className="text-sm text-zinc-300 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" /> Buscando el GPS…
-              </p>
-            )}
-            <p className="text-[11px] leading-snug text-zinc-500">
-              Ayuda VFR con el GPS del teléfono: no reemplaza la carta ni la navegación. La altura es la del GPS, no la del altímetro.
-            </p>
-          </div>
+          sinGps
         ) : (
           <>
-            {p.destino && p.hacia ? (
-              <div className="flex items-center gap-1 px-1.5 pt-1">
-                <button
-                  onClick={() => p.onProximo(p.proximo - 1)}
-                  disabled={p.proximo === 0}
-                  aria-label="Punto anterior"
-                  className="w-10 h-12 shrink-0 flex items-center justify-center text-zinc-400 disabled:opacity-25"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <div className="flex-1 min-w-0">
-                  <p className={ROTULO}>
-                    Próximo · {p.proximo + 1} de {p.totalPuntos}
-                  </p>
-                  <p className="truncate leading-tight">
-                    <span className="font-display text-[26px] font-bold tracking-tight text-white">{p.destino.codigo}</span>{" "}
-                    <span className="text-sm text-zinc-400">{p.destino.label !== p.destino.codigo ? p.destino.label : ""}</span>
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className={ROTULO}>Distancia</p>
-                  <p className="font-display text-[26px] font-bold leading-tight tabular-nums text-aviation-cyan">
-                    {p.hacia.distanciaNm.toFixed(1)}
-                    <span className="ml-0.5 text-xs font-semibold text-zinc-400">NM</span>
-                  </p>
-                </div>
-                <button
-                  onClick={() => p.onProximo(p.proximo + 1)}
-                  disabled={p.proximo >= p.totalPuntos - 1}
-                  aria-label="Punto siguiente"
-                  className="w-10 h-12 shrink-0 flex items-center justify-center text-zinc-400 disabled:opacity-25"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            ) : (
-              <p className="px-4 pt-2 text-sm text-zinc-400">Sin ruta: tu posición y el track.</p>
-            )}
-            <div className={`grid ${p.hacia ? "grid-cols-5" : "grid-cols-3"} divide-x divide-white/10 py-2`}>
-              {p.hacia && (
-                <>
-                  <Instrumento rotulo="Rumbo" valor={magnetico(p.hacia.rumboT)} unidad={unidadRumbo} />
-                  <Instrumento rotulo="ETE" valor={p.hacia.eteMin !== null ? duracionCorta(p.hacia.eteMin).replace(" min", "′").replace(" h ", ":") : "—"} />
-                </>
-              )}
-              <Instrumento rotulo="GS" valor={l.gsKt !== null ? Math.round(l.gsKt).toString() : "—"} unidad="kt" />
-              <Instrumento rotulo="Track" valor={trackValido ? magnetico(l.trackT!) : "—"} unidad={unidadRumbo} />
-              <Instrumento rotulo="Alt GPS" valor={l.altitudFt !== null ? miles(l.altitudFt) : "—"} unidad="ft" />
-            </div>
+            {proximoPunto(false)}
+            {instrumentos(false)}
           </>
         )}
         {/* Aviso de espacio aéreo: va adentro de la banda de arriba, así `onMargenes` la mide sola. */}
-        {l && p.aviso && (
-          <div role="status" aria-live="polite" className="border-t border-amber-400/40 bg-amber-400/15 px-4 py-2">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-400">
-              Por entrar · {p.aviso.espacio.tipo} · {nmCorto(p.aviso.distanciaNm)} NM · {minutosCorto(p.aviso.minutos)}
-            </p>
-            <p className="text-sm font-semibold leading-snug text-amber-100">
-              {p.aviso.espacio.nombre}
-              {p.aviso.dependencia && (
-                <span className="tabular-nums text-amber-300">
-                  {" · "}
-                  {p.aviso.dependencia.distintivo}
-                  {p.aviso.dependencia.mhz.length ? ` ${p.aviso.dependencia.mhz.join(" · ")}` : ""}
-                </span>
-              )}
-            </p>
-            {p.aviso.condicionVertical && <p className="text-[11px] leading-snug text-amber-200/80">{p.aviso.condicionVertical.replace(/^si/, "Si")}.</p>}
-          </div>
-        )}
+        {avisoEspacio}
       </div>
 
       {/* El medio es el mapa: sólo los botones y el estado del track. */}
       <div className="relative flex-1">
-        <div className="absolute right-3 bottom-8 flex flex-col gap-2">
-          <button
-            onClick={p.onOrientacion}
-            aria-label={p.narizArriba ? "Nariz arriba: tocá para poner el norte arriba" : "Norte arriba: tocá para poner la nariz arriba"}
-            title={p.narizArriba ? "Nariz arriba" : "Norte arriba"}
-            className={`${boton} flex-col gap-0 ${p.narizArriba ? "!border-aviation-cyan" : ""}`}
-          >
-            {/* La flecha apunta al norte de la pantalla: con la nariz arriba, gira con el mapa. */}
-            <svg width="18" height="18" viewBox="0 0 18 18" style={{ transform: `rotate(${p.rumboMapa}deg)` }} aria-hidden="true">
-              <path d="M9 1 L13 11 L9 9 L5 11 Z" fill="#f87171" />
-              <path d="M9 17 L13 11 L9 9 L5 11 Z" fill="#a1a1aa" />
-            </svg>
-            <span className="font-mono text-[9px] font-bold leading-none">{p.narizArriba ? "NARIZ" : "N"}</span>
-          </button>
-          <button onClick={p.onSeguir} aria-label="Seguir al avión" className={`${boton} ${p.seguir ? "" : "!bg-aviation-cyan !text-noche !border-aviation-cyan"}`}>
-            <Crosshair className="w-5 h-5" />
-          </button>
-          {/* Con los detalles abiertos el mapa queda bajo y los cinco botones se subían encima de los
-              instrumentos: el zoom se va (queda pellizcar) y quedan orientación, seguir y capas. */}
-          {!p.detalles && (
-            <>
-              <button onClick={p.onAcercar} aria-label="Acercar" className={boton}>
-                <Plus className="w-5 h-5" />
-              </button>
-              <button onClick={p.onAlejar} aria-label="Alejar" className={boton}>
-                <Minus className="w-5 h-5" />
-              </button>
-            </>
-          )}
-          <button onClick={p.onCapas} aria-label="Capas del mapa" aria-expanded={p.menuCapas} className={`${boton} ${p.menuCapas ? "!border-aviation-cyan" : ""}`}>
-            <Layers className="w-5 h-5" />
-          </button>
-        </div>
+        {botonesMapa}
         {!p.detalles && (
           <button
             onClick={p.onDirecto}
@@ -1317,167 +1597,86 @@ function PantallaDeVuelo(p: {
             <Navigation className="w-5 h-5" /> Directo a
           </button>
         )}
-        {p.track && (
-          <p className="absolute left-3 bottom-8 rounded-full bg-noche/80 backdrop-blur px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Grabando
-            {grabado && grabado.minutos >= 1 ? ` · ${duracionCorta(grabado.minutos)} · ${grabado.distanciaNm.toFixed(0)} NM` : ""}
-            {p.seguimiento.estado === "compartiendo" && (
-              <span className={p.seguimiento.sinSenal ? "text-amber-300" : "text-aviation-cyan"}>
-                {" "}· {p.seguimiento.sinSenal ? "Compartiendo, sin señal" : "Compartiendo"}
-                {textoDeVistas(p.seguimiento.vistas) && (
-                  <>
-                    {" "}·{" "}
-                    {p.seguimiento.vistas && p.seguimiento.vistas.mirandoAhora > 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-aviation-cyan align-middle animate-pulse" />}
-                    {textoDeVistas(p.seguimiento.vistas)}
-                  </>
-                )}
-              </span>
-            )}
-          </p>
-        )}
+        {grabando}
       </div>
 
       {/* Abajo: con quién hablás, los detalles y Terminar. */}
       <div ref={abajo} className="pointer-events-auto bg-noche/90 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
         {p.detalles && (
           <div className="max-h-[36vh] overflow-y-auto custom-scrollbar px-4 pt-4 pb-2 space-y-4 border-b border-white/10">
-            <ChecklistEnVuelo aircraftId={p.avionId} />
-            <CompartirSeguimiento seguimiento={p.seguimiento} />
-            <div>
-              <p className={`${ROTULO} mb-1.5`}>Estás dentro de</p>
-              {p.dentro.length ? <ListaEspacios espacios={p.dentro} /> : <p className="text-sm text-zinc-400">Ningún espacio controlado de los que dibuja el mapa.</p>}
-            </div>
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className={ROTULO}>La ruta</p>
-                <button onClick={p.onDirecto} disabled={!p.lectura} className="h-10 px-4 rounded-full bg-aviation-cyan text-noche text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-40">
-                  <Navigation className="w-4 h-4" /> Directo a…
-                </button>
-              </div>
-              {p.puntos.length > 0 && (
-                <ol className="space-y-1 mb-3">
-                  {p.puntos.map((x, i) => (
-                    <li key={`${x.codigo}-${i}`}>
-                      <button onClick={() => p.onProximo(i)} className={`w-full text-left flex items-center gap-2.5 py-1 text-sm ${i === p.proximo ? "text-aviation-cyan font-semibold" : "text-zinc-300"}`}>
-                        <span className="w-5 font-mono text-[11px] text-zinc-500">{i + 1}</span>
-                        {x.codigo} <span className="truncate text-zinc-500 font-normal">{x.label !== x.codigo && !esTokenDeCoordenada(x.codigo) ? x.label : ""}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <label htmlFor="ruta-en-vuelo" className={`${ROTULO} block mb-1`}>
-                Escribir la ruta
-              </label>
-              <textarea
-                id="ruta-en-vuelo"
-                value={borrador ?? p.rutaTexto}
-                onChange={(e) => setBorrador(e.target.value.toUpperCase())}
-                rows={2}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder="SADF BENAVIDEZ SADM"
-                className="w-full resize-none rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-base font-semibold tracking-wide text-white placeholder:text-zinc-600 focus:outline-none focus:border-aviation-cyan"
-              />
-              {p.sinUbicar.length > 0 && borrador === null && <p className="mt-1 text-xs text-amber-400">No ubiqué: {p.sinUbicar.join(", ")}.</p>}
-              {p.buscandoRuta && borrador === null && <p className="mt-1 text-xs text-zinc-500">Buscando los puntos…</p>}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {borrador !== null && (
-                  <>
-                    <button
-                      onClick={() => {
-                        p.onAplicarRuta(borrador);
-                        setBorrador(null);
-                      }}
-                      className="h-11 px-6 rounded-full bg-aviation-cyan text-noche text-sm font-bold"
-                    >
-                      Listo
-                    </button>
-                    <button onClick={() => setBorrador(null)} className="h-11 px-4 rounded-full border border-white/15 text-sm font-semibold text-zinc-200">
-                      Descartar
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={p.onDeshacer}
-                  disabled={!p.puedeDeshacer}
-                  className="h-11 px-4 rounded-full border border-white/15 text-sm font-semibold text-zinc-200 inline-flex items-center gap-1.5 disabled:opacity-35"
-                >
-                  <Undo2 className="w-4 h-4" /> Deshacer el último cambio
-                </button>
-              </div>
-              <p className="mt-2 text-[11px] leading-snug text-zinc-500">Cambiar la ruta no corta el vuelo: el track sigue grabando y, si compartís el vuelo, la familia ve la ruta nueva.</p>
-            </div>
-            <button
-              onClick={p.onSonidoAviso}
-              role="switch"
-              aria-checked={p.sonidoAviso}
-              className="w-full flex items-center justify-between gap-3 py-1 text-left"
-            >
-              <span>
-                <span className="block text-sm text-zinc-200">Pitido antes de entrar a un espacio</span>
-                <span className="block text-[11px] text-zinc-500">El aviso siempre vibra si el teléfono puede; el sonido es aparte.</span>
-              </span>
-              <span className={`shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider ${p.sonidoAviso ? "text-aviation-cyan" : "text-zinc-500"}`}>
-                {p.sonidoAviso ? "Prendido" : "Apagado"}
-              </span>
-            </button>
-            {l && (
-              <p className="text-[11px] text-zinc-500">
-                Precisión ±{Math.round(l.precisionM)} m{l.precisionM > 100 ? " · señal débil" : ""}. El track se graba en el teléfono mientras la pantalla está prendida.
-              </p>
-            )}
-            <p className="text-[11px] leading-snug text-zinc-500 flex gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
-              Ayuda VFR con el GPS del teléfono: no reemplaza la carta ni la navegación. La altura es la del GPS, no la del altímetro.
-            </p>
+            <CronometrosDeVuelo inicio={p.track?.inicio ?? null} />
+            {detalles}
           </div>
         )}
         <div className="flex items-center gap-2 px-4 py-2.5">
-          <div className="flex-1 min-w-0">
-            {p.ahora ? (
-              <>
-                <p className={`${ROTULO} flex items-center gap-1.5 min-w-0`}>
-                  <Radio className="w-3 h-3 shrink-0" /> <span className="truncate">Hablás con {p.ahora.distintivo}</span>
-                </p>
-                {/* Las frecuencias enteras, en su línea: es lo que se marca en la radio. Un centro con
-                    sectores trae varias, y se parten en dos renglones antes que cortarse. */}
-                {p.ahora.mhz.length > 0 && (
-                  <p className={`${p.ahora.mhz.length > 2 ? "text-[15px]" : "text-lg"} font-bold tabular-nums leading-snug text-aviation-cyan`}>{p.ahora.mhz.join(" · ")}</p>
-                )}
-                {p.despues && (
-                  <p className="truncate text-xs text-zinc-400">
-                    En {p.despues.desdeNm.toFixed(0)} NM: {p.despues.dependencia.distintivo} {p.despues.dependencia.mhz.join(" · ")}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="text-xs text-zinc-400">{l ? "Con quién hablás aparece con las capas del mapa." : "Esperando el GPS."}</p>
-            )}
-          </div>
+          {radio(false)}
           <button
             onClick={p.onDetalles}
             aria-expanded={p.detalles}
-            aria-label={p.detalles ? "Menos detalles" : "Más detalles: espacios, ruta, precisión"}
+            aria-label={p.detalles ? "Menos detalles" : "Más detalles: cronómetros, espacios, ruta, precisión"}
             className="shrink-0 w-10 h-10 rounded-full border border-white/15 text-zinc-200 inline-flex items-center justify-center"
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${p.detalles ? "" : "rotate-180"}`} />
           </button>
-          <button onClick={p.onTerminar} className="shrink-0 h-10 px-4 rounded-full bg-aviation-cyan text-noche text-xs font-semibold inline-flex items-center gap-1.5">
-            <Square className="w-3 h-3" fill="currentColor" /> Terminar
-          </button>
+          {terminarBoton}
         </div>
       </div>
+      {capaBloqueo}
     </div>
   );
 }
 
-function Instrumento({ rotulo, valor, unidad }: { rotulo: string; valor: string; unidad?: string }) {
+/**
+ * Los cronómetros (3.55.0): el vuelo desde "Volar", el tramo (se arranca y se reinicia con un toque)
+ * y el tanque (desde el último cambio). La hora de arranque se guarda en el dispositivo
+ * (`lib/cronometros.ts`): si iOS cierra la app, al volver siguen bien.
+ */
+function CronometrosDeVuelo({ inicio }: { inicio: number | null }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [c, setC] = useState<Cronometros>(SIN_CRONOMETROS);
+  useEffect(() => {
+    try {
+      setC(leerCronometros(localStorage.getItem(CLAVE_CRONOMETROS), Date.now()));
+    } catch {}
+    const id = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const guardar = (n: Cronometros) => {
+    setC(n);
+    try {
+      localStorage.setItem(CLAVE_CRONOMETROS, JSON.stringify(n));
+    } catch {}
+  };
+  const celda = "rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-center min-w-0";
+  return (
+    <div>
+      <p className={`${ROTULO} mb-1.5 flex items-center gap-1.5`}>
+        <Timer className="w-3 h-3" /> Cronómetros
+      </p>
+      <div className="grid grid-cols-3 gap-2">
+        <div className={celda}>
+          <p className={ROTULO}>Vuelo</p>
+          <p className="text-lg font-bold tabular-nums text-white">{inicio ? reloj(ahora - inicio) : "—"}</p>
+        </div>
+        <button onClick={() => guardar({ ...c, tramoDesde: Date.now() })} className={celda} aria-label={c.tramoDesde ? "Reiniciar el cronómetro del tramo" : "Arrancar el cronómetro del tramo"}>
+          <p className={ROTULO}>Tramo</p>
+          <p className={`text-lg font-bold tabular-nums ${c.tramoDesde ? "text-aviation-cyan" : "text-zinc-500"}`}>{c.tramoDesde ? reloj(ahora - c.tramoDesde) : "Arrancar"}</p>
+        </button>
+        <button onClick={() => guardar({ ...c, tanqueDesde: Date.now() })} className={celda} aria-label="Marcar que cambié de tanque">
+          <p className={ROTULO}>Tanque</p>
+          <p className={`text-lg font-bold tabular-nums ${c.tanqueDesde ? "text-amber-300" : "text-zinc-500"}`}>{c.tanqueDesde ? reloj(ahora - c.tanqueDesde) : "Cambié"}</p>
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] text-zinc-500">Tocá Tramo para reiniciarlo y Tanque cada vez que cambiás de tanque.</p>
+    </div>
+  );
+}
+
+function Instrumento({ rotulo, valor, unidad, grande = false }: { rotulo: string; valor: string; unidad?: string; grande?: boolean }) {
   return (
     <div className="px-1 text-center min-w-0">
       <p className={ROTULO}>{rotulo}</p>
-      <p className="text-lg font-bold tabular-nums text-white leading-tight truncate">
+      <p className={`${grande ? "text-2xl" : "text-lg"} font-bold tabular-nums text-white leading-tight truncate`}>
         {valor}
         {unidad && <span className="ml-0.5 text-[10px] font-semibold text-zinc-500">{unidad}</span>}
       </p>

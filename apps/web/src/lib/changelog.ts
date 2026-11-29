@@ -78,6 +78,25 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.55.0",
+    fecha: "2026-11-29",
+    titulo: "La cabina, en el iPad",
+    novedades: [
+      {
+        icono: "avion",
+        titulo: "En vuelo, un panel fijo al costado del mapa",
+        texto: "Con el iPad en horizontal (o en la compu), al tocar Volar todo queda a la vista en un panel a la izquierda: el próximo punto, los instrumentos más grandes, con quién hablás, la checklist y la ruta, con Directo a y Terminar siempre abajo. El mapa centra el avión en lo que queda al lado.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+      {
+        icono: "reloj",
+        titulo: "Cronómetros, modo noche y bloqueo de toques",
+        texto: "En vuelo tenés el tiempo de vuelo, un cronómetro de tramo y el tiempo desde el último cambio de tanque. El botón de la luna pone toda la pantalla en rojo y tenue para volar de noche, y el del candado bloquea los toques con turbulencia: se desbloquea manteniendo apretado.",
+      },
+    ],
+  },
+  {
     version: "3.54.0",
     fecha: "2026-11-29",
     titulo: "Vector en el iPad",
