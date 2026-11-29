@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.59.0 — Atajos de teclado en el Mapa
+
+_29 de noviembre de 2026_
+
+- **El Mapa con el teclado del iPad o la compu** — R para escribir la ruta, V para volar, + y − para el zoom y C para las capas. En vuelo: D para Directo a, S para seguir al avión, O para norte o nariz arriba, N para el modo noche y T para el tráfico. Apretá ? para ver la lista.
+
 ## v3.58.0 — Tráfico cerca y el aterrizaje, en vuelo
 
 _29 de noviembre de 2026_

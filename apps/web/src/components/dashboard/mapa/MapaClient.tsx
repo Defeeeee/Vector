@@ -649,6 +649,37 @@ export default function MapaClient({
     };
   }, [volando, mostrarTrafico, matriculaPropia]);
 
+  // Atajos de teclado (3.59.0): para el iPad con teclado y la compu. No cuentan mientras se escribe
+  // en un campo. Los manejadores cambian en cada render: se leen de una ref.
+  const [ayudaTeclado, setAyudaTeclado] = useState(false);
+  const atajos = useRef<(e: KeyboardEvent) => void>(() => {});
+  atajos.current = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    const k = e.key.toLowerCase();
+    const hecho = () => e.preventDefault();
+    if (k === "?") return hecho(), setAyudaTeclado((v) => !v);
+    if (k === "escape") return setAyudaTeclado(false), setMenuCapas(false), setHoja(null);
+    if (k === "+" || k === "=") return hecho(), apiMapa.current?.acercar();
+    if (k === "-") return hecho(), apiMapa.current?.alejar();
+    if (k === "c") return hecho(), setMenuCapas((v) => !v);
+    if (!volando) {
+      if (k === "/" || k === "r") return hecho(), document.getElementById("ruta-del-mapa")?.focus();
+      if (k === "v" && puedeGps) return hecho(), empezar();
+      return;
+    }
+    if (k === "n") return hecho(), alternarNoche();
+    if (k === "t") return hecho(), alternarTrafico();
+    if (k === "s") return hecho(), setSeguir(true);
+    if (k === "o") return hecho(), alternarOrientacion();
+    if (k === "d" && lectura) return hecho(), setHoja({ toque: null });
+  };
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => atajos.current(e);
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, []);
+
   // Se tiñe la página entera (`html.cabina-noche` en globals.css), también la barra lateral.
   useEffect(() => {
     const raiz = document.documentElement;
@@ -792,6 +823,7 @@ export default function MapaClient({
             rows={2}
             spellCheck={false}
             autoCapitalize="characters"
+            id="ruta-del-mapa"
             placeholder="SADF DCT SADM · con aerovías: SADF UGIMI W18 BCA SAZB · por un corredor VFR: SADF BENAVIDEZ SAAK"
             className="w-full resize-none rounded-2xl bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/10 px-3 py-2.5 font-mono text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-aviation-blue/40"
           />
@@ -1159,6 +1191,27 @@ export default function MapaClient({
             );
           })}
         </nav>
+      )}
+      {ayudaTeclado && (
+        <div role="dialog" aria-label="Atajos de teclado" className="absolute z-50 right-4 top-16 w-72 rounded-2xl bg-noche/95 backdrop-blur-xl border border-white/15 p-4 text-sm text-zinc-200 shadow-2xl">
+          <div className="flex items-center justify-between mb-2">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">Atajos de teclado</p>
+            <button onClick={() => setAyudaTeclado(false)} aria-label="Cerrar" className="text-zinc-400 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+            {(volando
+              ? [["D", "Directo a"], ["S", "Seguir al avión"], ["O", "Norte o nariz arriba"], ["N", "Modo noche"], ["T", "Tráfico cercano"], ["+ −", "Zoom"], ["C", "Capas"], ["Esc", "Cerrar"]]
+              : [["R", "Escribir la ruta"], ["V", "Volar"], ["+ −", "Zoom"], ["C", "Capas"], ["Esc", "Cerrar"]]
+            ).map(([tecla, que]) => (
+              <div key={tecla} className="contents">
+                <dt className="font-mono text-xs font-semibold text-aviation-cyan">{tecla}</dt>
+                <dd>{que}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
       {menuCapas && <MenuCapas visibles={visibles} onAlternar={alternar} opacidad={opacidadCarta} onOpacidad={cambiarOpacidad} onCerrar={() => setMenuCapas(false)} />}
     </div>,

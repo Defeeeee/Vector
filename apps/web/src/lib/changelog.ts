@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.59.0",
+    fecha: "2026-11-29",
+    titulo: "Atajos de teclado en el Mapa",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "El Mapa con el teclado del iPad o la compu",
+        texto: "R para escribir la ruta, V para volar, + y − para el zoom y C para las capas. En vuelo: D para Directo a, S para seguir al avión, O para norte o nariz arriba, N para el modo noche y T para el tráfico. Apretá ? para ver la lista.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+    ],
+  },
+  {
     version: "3.58.0",
     fecha: "2026-11-29",
     titulo: "Tráfico cerca y el aterrizaje, en vuelo",
