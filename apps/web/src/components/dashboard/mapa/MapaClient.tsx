@@ -28,6 +28,7 @@ import {
   type PuntoMapa,
 } from "@/lib/mapa-ruta";
 import type { ApiMapa, CapasMapa, Posicion } from "./MapaLeaflet";
+import { combustibleVfr, litrosPorTramo } from "@/lib/combustible";
 import { CLAVE_CRONOMETROS, leerCronometros, reloj, SIN_CRONOMETROS, type Cronometros } from "@/lib/cronometros";
 import { CLAVE_TRACK, fechaArgentina, gpxDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type TrackVuelo } from "@/lib/track-vuelo";
 import MenuCapas from "./MenuCapas";
@@ -584,6 +585,9 @@ export default function MapaClient({
     guardarTrack(final);
   };
   const [detallesVuelo, setDetallesVuelo] = useState(false);
+  // El combustible mínimo para salir (RAAC 91.151, 3.57.0): de día 30 min de reserva, de noche 45.
+  const [vueloNocturno, setVueloNocturno] = useState(false);
+  const minimo = tasNum && aeronave?.fuel_burn_lph && totalNm > 0 ? combustibleVfr({ minutosVuelo: (totalNm / tasNum) * 60, consumoLh: aeronave.fuel_burn_lph, noche: vueloNocturno }) : null;
   // El destino para la pestaña del panel: el último aeródromo de la ruta y la última dependencia.
   const llegada = useMemo(() => {
     const punto = [...puntos].reverse().find((x) => x.clase === "aerodromo");
@@ -789,6 +793,7 @@ export default function MapaClient({
                     {tramo && (
                       <span className="text-xs tabular-nums text-zinc-500 text-right shrink-0">
                         {tramo.distanciaNm.toFixed(1)} NM{tasNum ? ` · ${duracionCorta((tramo.distanciaNm / tasNum) * 60)}` : ""}
+                        {tasNum && aeronave?.fuel_burn_lph ? ` · ${litrosPorTramo([tramo.distanciaNm], tasNum, aeronave.fuel_burn_lph)[0].toFixed(1)} L` : ""}
                         <br />
                         {grados(tramo.rumboM ?? tramo.rumboT)}
                         {tramo.rumboM !== null ? "°M" : "°V"}
@@ -808,6 +813,12 @@ export default function MapaClient({
                       ≈ {Math.ceil((totalNm / tasNum) * aeronave.fuel_burn_lph)} L a {aeronave.fuel_burn_lph} L/h
                     </p>
                   ) : null}
+                  {minimo && (
+                    <p className={`text-[11px] tabular-nums ${aeronave?.fuel_capacity_l && minimo.minimoL > aeronave.fuel_capacity_l ? "text-red-500 font-semibold" : "text-zinc-500"}`}>
+                      Mínimo para salir: {minimo.minimoL} L ({minimo.reservaMin} min de reserva
+                      {aeronave?.fuel_capacity_l && minimo.minimoL > aeronave.fuel_capacity_l ? `; el tanque lleva ${aeronave.fuel_capacity_l} L` : ""})
+                    </p>
+                  )}
                   {aeronaves.length > 0 && (
                     <select
                       value={avionId}
@@ -845,7 +856,25 @@ export default function MapaClient({
                   />
                   kt
                 </label>
+                <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+                  <input type="checkbox" checked={vueloNocturno} onChange={(e) => setVueloNocturno(e.target.checked)} /> De noche
+                </label>
                 </div>
+              </div>
+            )}
+            {minimo && (
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                <p className="text-[11px] text-zinc-500 leading-snug">
+                  RAAC 91.151: llegar al destino con {minimo.reservaMin} min de reserva a crucero. Sin viento ni rodaje: sumá la meteo y las demoras.
+                </p>
+                {avionId && (
+                  <Link
+                    href={`/dashboard/tools/peso-balanceo?avion=${encodeURIComponent(avionId)}&quemado=${Math.ceil(minimo.vueloL)}`}
+                    className="text-[11px] font-semibold text-aviation-blue dark:text-aviation-cyan hover:underline"
+                  >
+                    Peso y balanceo →
+                  </Link>
+                )}
               </div>
             )}
           </section>

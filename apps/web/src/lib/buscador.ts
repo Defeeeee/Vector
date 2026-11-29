@@ -28,6 +28,7 @@ const OTRAS: { titulo: string; detalle: string; href: string; palabras: string }
   { titulo: "Registrar vuelo", detalle: "Cargar un vuelo nuevo", href: "/dashboard/log-flight", palabras: "nuevo vuelo cargar agregar anotar" },
   { titulo: "Importar tu libro", detalle: "PDF o fotos de las hojas", href: "/dashboard/log-flight/import", palabras: "importar pdf fotos hojas papel escaneado" },
   { titulo: "Pasar al CAD", detalle: "Tus vuelos al CAD de ANAC, y traerlos", href: "/dashboard/history/cad", palabras: "cad anac ddjj declaracion jurada traer marcador" },
+  { titulo: "Peso y balanceo", detalle: "La cuenta de tu avión al despegue y al aterrizaje", href: "/dashboard/tools/peso-balanceo", palabras: "peso balanceo centro de gravedad cg envolvente carga combustible" },
   { titulo: "Checklists", detalle: "Las de tu avión, para tildar en tierra y en vuelo", href: "/dashboard/tools/checklists", palabras: "checklist lista de chequeo procedimientos prevuelo puesta en marcha tecnam" },
   { titulo: "Tu año en vuelo", detalle: "Tus horas, aeródromos y aviones del año, para compartir", href: "/dashboard/summary/tu-ano", palabras: "wrapped resumen anual año historias instagram compartir estadisticas" },
   { titulo: "Tu mapa", detalle: "Todos tus aeródromos y rutas en un mapa, por año y por avión", href: "/dashboard/summary/mapa", palabras: "mapa carrera aerodromos rutas recorrido visitados compartir imagen provincias" },

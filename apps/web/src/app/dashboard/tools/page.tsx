@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, GraduationCap } from "lucide-react";
+import { ArrowRight, GraduationCap, Scale } from "lucide-react";
 import PageHeader from "@/components/dashboard/PageHeader";
 import ToolsClient from "@/components/dashboard/tools/ToolsClient";
 import { PREGUNTAS } from "@/lib/examen-ppa";
@@ -27,6 +27,18 @@ export default function ToolsPage() {
         </span>
         <ArrowRight className="w-4 h-4 text-zinc-400" />
       </Link>
+      <div className="max-w-2xl">
+        <Link href="/dashboard/tools/peso-balanceo" className="flex items-center gap-4 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon p-5 hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors">
+          <span className="w-11 h-11 rounded-2xl bg-aviation-blue/10 text-aviation-blue dark:text-aviation-cyan flex items-center justify-center shrink-0">
+            <Scale className="w-5 h-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold text-zinc-900 dark:text-white">Peso y balanceo</span>
+            <span className="block text-sm text-zinc-500 dark:text-zinc-400">Con los datos del manual de tu avión, al despegue y al aterrizaje.</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-zinc-400" />
+        </Link>
+      </div>
       <ToolsClient />
     </div>
   );

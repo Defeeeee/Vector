@@ -78,6 +78,27 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.57.0",
+    fecha: "2026-11-29",
+    titulo: "Peso y balanceo, y el combustible de la ruta",
+    novedades: [
+      {
+        icono: "avion",
+        titulo: "Peso y balanceo de tu avión",
+        texto: "Cargás una vez los datos del manual de tu avión (peso y brazo vacío, las estaciones, los máximos y la envolvente) y en cada vuelo ponés la carga: Vector te da el peso y el centro de gravedad al despegue y al aterrizaje, sobre la envolvente, y te avisa si algo se pasa.",
+        href: "/dashboard/tools/peso-balanceo",
+        cta: "Hacer la cuenta",
+      },
+      {
+        icono: "brujula",
+        titulo: "El combustible mínimo para salir",
+        texto: "En la ruta del Mapa, cada tramo muestra los litros que quema, y abajo el mínimo para salir según la RAAC 91.151: llegar con 30 minutos de reserva de día o 45 de noche. Si no entra en el tanque, te lo marca en rojo.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+    ],
+  },
+  {
     version: "3.56.0",
     fecha: "2026-11-29",
     titulo: "La piernera y el destino, al lado del mapa",

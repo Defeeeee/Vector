@@ -79,6 +79,8 @@ export interface Aircraft {
   potencia_hp?: number | null;
   /** Lo fijo del avión para el plan de vuelo (migración 024). Ver `lib/formulario-plan.ts`. */
   plan_vuelo?: import("@/lib/formulario-plan").PerfilAvionPlan | null;
+  /** Peso y balanceo del manual (migración 060); se lee con `leerPerfil`. */
+  peso_balanceo?: unknown;
   /**
    * `true` = dispositivo de entrenamiento, no aeronave.
    *

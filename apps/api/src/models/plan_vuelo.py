@@ -45,6 +45,21 @@ def validar_perfil_avion(valor: Optional[Dict[str, Any]]) -> Optional[Dict[str, 
     return valor
 
 
+#: El peso y balanceo de un avión (migración 060): unas pocas estaciones y una envolvente.
+MAX_PESO_BALANCEO_BYTES = 8_000
+
+
+def validar_peso_balanceo(valor: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Lo arma el frontend; acá sólo que sea un objeto y no demasiado grande."""
+    if valor is None:
+        return None
+    if not isinstance(valor, dict):
+        raise ValueError("El peso y balanceo del avión tiene que ser un objeto.")
+    if _tamano_json(valor) > MAX_PESO_BALANCEO_BYTES:
+        raise ValueError("El peso y balanceo del avión es demasiado grande.")
+    return valor
+
+
 def _texto(valor: Any, largo: int) -> Optional[str]:
     if not isinstance(valor, str):
         return None

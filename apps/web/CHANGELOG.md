@@ -6,6 +6,13 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.57.0 — Peso y balanceo, y el combustible de la ruta
+
+_29 de noviembre de 2026_
+
+- **Peso y balanceo de tu avión** — Cargás una vez los datos del manual de tu avión (peso y brazo vacío, las estaciones, los máximos y la envolvente) y en cada vuelo ponés la carga: Vector te da el peso y el centro de gravedad al despegue y al aterrizaje, sobre la envolvente, y te avisa si algo se pasa.
+- **El combustible mínimo para salir** — En la ruta del Mapa, cada tramo muestra los litros que quema, y abajo el mínimo para salir según la RAAC 91.151: llegar con 30 minutos de reserva de día o 45 de noche. Si no entra en el tanque, te lo marca en rojo.
+
 ## v3.56.0 — La piernera y el destino, al lado del mapa
 
 _29 de noviembre de 2026_

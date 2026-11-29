@@ -2,7 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Any, Dict, Optional
 from uuid import UUID
 
-from src.models.plan_vuelo import validar_perfil_avion
+from src.models.plan_vuelo import validar_perfil_avion, validar_peso_balanceo
 
 
 CLASES_SIMULADOR = {"ATD", "BATD", "PCATD", "A", "B", "C", "D", "1", "2", "3", "4", "5", "6", "7"}
@@ -62,6 +62,9 @@ class Aircraft(BaseModel):
     #: Lo fijo del avión para el plan de vuelo (migración 024): casilla 10,
     #: NAV/PBN/PER/OPR, color, ELT, observación fija. Lo arma y lo lee el frontend.
     plan_vuelo: Optional[Dict[str, Any]] = None
+    #: Peso y balanceo del avión (migración 060): vacío, estaciones, máximos y envolvente,
+    #: copiados del manual. Lo arma y lo lee el frontend (`lib/peso-balanceo.ts`).
+    peso_balanceo: Optional[Dict[str, Any]] = None
     #: Si es simulador, cuál es en el CAD de ANAC (migración 036).
     cad_simulador: Optional[Dict[str, Any]] = None
     #: La checklist asignada a este avión (migración 054). Se asigna desde `/checklists`.
@@ -101,6 +104,9 @@ class AircraftCreate(BaseModel):
     #: Lo fijo del avión para el plan de vuelo (migración 024): casilla 10,
     #: NAV/PBN/PER/OPR, color, ELT, observación fija. Lo arma y lo lee el frontend.
     plan_vuelo: Optional[Dict[str, Any]] = None
+    #: Peso y balanceo del avión (migración 060): vacío, estaciones, máximos y envolvente,
+    #: copiados del manual. Lo arma y lo lee el frontend (`lib/peso-balanceo.ts`).
+    peso_balanceo: Optional[Dict[str, Any]] = None
     #: `false` sólo desde el importador del libro (migración 059); el formulario del Hangar no lo manda.
     datos_completos: bool = True
 
@@ -108,6 +114,11 @@ class AircraftCreate(BaseModel):
     @classmethod
     def _plan_vuelo(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         return validar_perfil_avion(v)
+
+    @field_validator("peso_balanceo")
+    @classmethod
+    def _peso_balanceo(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        return validar_peso_balanceo(v)
 
 
 class AvionDelLibro(BaseModel):
@@ -157,11 +168,19 @@ class AircraftUpdate(BaseModel):
     #: Lo fijo del avión para el plan de vuelo (migración 024): casilla 10,
     #: NAV/PBN/PER/OPR, color, ELT, observación fija. Lo arma y lo lee el frontend.
     plan_vuelo: Optional[Dict[str, Any]] = None
+    #: Peso y balanceo del avión (migración 060): vacío, estaciones, máximos y envolvente,
+    #: copiados del manual. Lo arma y lo lee el frontend (`lib/peso-balanceo.ts`).
+    peso_balanceo: Optional[Dict[str, Any]] = None
 
     @field_validator("plan_vuelo")
     @classmethod
     def _plan_vuelo(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         return validar_perfil_avion(v)
+
+    @field_validator("peso_balanceo")
+    @classmethod
+    def _peso_balanceo(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        return validar_peso_balanceo(v)
 
 
     #: Si es simulador, cuál es en el CAD de ANAC (migración 036). Lo elige el panel.
