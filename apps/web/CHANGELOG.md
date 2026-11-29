@@ -6,6 +6,13 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.58.0 — Tráfico cerca y el aterrizaje, en vuelo
+
+_29 de noviembre de 2026_
+
+- **El tráfico cercano en el mapa** — En vuelo podés prender el tráfico: los aviones con ADS-B a menos de 20 NM aparecen en el mapa con su matrícula o indicativo, su rumbo y su altitud. Llega por internet con atraso y sólo ve a quien transmite: es una ayuda, no un anticolisión. Mirá afuera.
+- **Al aterrizar, terminar y registrar** — Cuando el GPS ve que aterrizaste y estás parado, Vector te ofrece terminar el vuelo (quien lo sigue recibe el aviso) y registrarlo con la ruta, el avión, la fecha y los aterrizajes que contó. Los horarios los ponés vos, con los del avión.
+
 ## v3.57.0 — Peso y balanceo, y el combustible de la ruta
 
 _29 de noviembre de 2026_

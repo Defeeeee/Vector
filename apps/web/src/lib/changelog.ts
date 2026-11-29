@@ -78,6 +78,25 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.58.0",
+    fecha: "2026-11-29",
+    titulo: "Tráfico cerca y el aterrizaje, en vuelo",
+    novedades: [
+      {
+        icono: "avion",
+        titulo: "El tráfico cercano en el mapa",
+        texto: "En vuelo podés prender el tráfico: los aviones con ADS-B a menos de 20 NM aparecen en el mapa con su matrícula o indicativo, su rumbo y su altitud. Llega por internet con atraso y sólo ve a quien transmite: es una ayuda, no un anticolisión. Mirá afuera.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+      {
+        icono: "libro",
+        titulo: "Al aterrizar, terminar y registrar",
+        texto: "Cuando el GPS ve que aterrizaste y estás parado, Vector te ofrece terminar el vuelo (quien lo sigue recibe el aviso) y registrarlo con la ruta, el avión, la fecha y los aterrizajes que contó. Los horarios los ponés vos, con los del avión.",
+      },
+    ],
+  },
+  {
     version: "3.57.0",
     fecha: "2026-11-29",
     titulo: "Peso y balanceo, y el combustible de la ruta",

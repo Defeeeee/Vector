@@ -16,6 +16,8 @@ deploy lo reinicia (`.github/workflows/api-deploy.yml`).
   aterrice", migración 046, `services/avisos_seguimiento.py`) y manda el push de despegue y de aterrizaje.
   Va en un hilo aparte y con su propio try/except: una falla o una demora de ahí no frena la grabación.
 - Una vez por hora borra lo que tiene más de 30 días (también los seguimientos en vivo, migración 041).
+- En cada vuelta deja la foto de todo el tráfico en `ADSB_TRAFICO` (3.58.0): el «tráfico cercano» de
+  la pantalla de vuelo de la web la lee de ahí.
 
 Los datos son de adsb.fi (uso no comercial, con cita) o de adsb.lol (ODbL). Si no contestan, espera y sigue: no hay nada que
 recuperar, lo que no se vio no se vio.
@@ -57,7 +59,39 @@ LIMPIAR_CADA = 3600
 #: El latido: cuándo fue la última vuelta y cómo salió. Lo muestra `GET /health`, para saber
 #: que el grabador sigue vivo sin entrar al VPS (`latido_del_grabador` en `services/adsb.py`).
 LATIDO = os.getenv("ADSB_LATIDO", "/tmp/grabador-adsb.json")
+#: La última foto del tráfico (3.58.0): todos los aviones de la vuelta, para el «tráfico cercano»
+#: de la pantalla de vuelo. La lee la web del mismo VPS (`/api/trafico`), así nadie le pide más a
+#: adsb.fi. Se pisa en cada vuelta y no se guarda en la base.
+TRAFICO = os.getenv("ADSB_TRAFICO", os.path.expanduser("~/Vector/datos/trafico-adsb.json"))
 UA = "Vector (vector.fdiaznem.com.ar; bitacora de vuelo; contacto fdiaznemeth@gmail.com)"
+
+
+def guardar_trafico(trafico: Dict[str, dict], ahora: datetime) -> None:
+    """La foto del tráfico, escrita de una vez (archivo temporal y `replace`): quien lee nunca ve una a medias."""
+    aviones = []
+    for h, a in trafico.items():
+        lat, lon = a.get("lat"), a.get("lon")
+        if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+            continue
+        aviones.append({
+            "hex": h,
+            "r": a.get("r"),
+            "vuelo": (a.get("flight") or "").strip() or None,
+            "tipo": a.get("t"),
+            "lat": lat,
+            "lon": lon,
+            "alt": a.get("alt_baro"),
+            "gs": a.get("gs"),
+            "track": a.get("track"),
+        })
+    try:
+        os.makedirs(os.path.dirname(TRAFICO), exist_ok=True)
+        temporal = f"{TRAFICO}.tmp"
+        with open(temporal, "w") as f:
+            json.dump({"t": ahora.isoformat(timespec="seconds"), "ac": aviones}, f)
+        os.replace(temporal, TRAFICO)
+    except OSError as exc:
+        log.warning("no pude guardar la foto del tráfico: %s", exc)
 
 
 def puntos() -> List[Tuple[float, float, int]]:
@@ -140,6 +174,7 @@ def main() -> None:
                     for a in r.json().get("ac") or []:
                         trafico[str(a.get("hex"))] = a
             ahora = datetime.now(timezone.utc)
+            guardar_trafico(trafico, ahora)
 
             filas = []
             for matricula, h, a in nuestros(trafico.values(), matriculas, hex_conocidos):

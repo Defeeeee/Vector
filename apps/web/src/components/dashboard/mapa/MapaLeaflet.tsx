@@ -1,6 +1,7 @@
 "use client";
 
 import { corrimientoRotado } from "@/lib/cronometros";
+import { rotuloTrafico, type AvionTrafico } from "@/lib/trafico";
 import { useEffect, useRef, type CSSProperties } from "react";
 import L from "leaflet";
 // Después de Leaflet, que deja `window.L`: el plugin lo extiende (rotar el mapa, "nariz arriba").
@@ -69,7 +70,7 @@ const ESTILO: Record<EspacioAereo["tipo"], L.PathOptions> = {
 type ClaveGrupo = Exclude<IdCapa, `carta-${string}` | `vis-${string}`> | "vis-vias" | "vis-proc" | "vis-referencias";
 const ORDEN_CAPAS: ClaveGrupo[] = ["firs", "tma", "ctr", "atz", "sectores-vfr", "corredores", "vis-vias", "vis-proc", "vis-referencias", "aerodromos", "radioayudas"];
 
-type Grupos = Record<ClaveGrupo, L.LayerGroup> & { ruta: L.LayerGroup; estela: L.LayerGroup; avion: L.LayerGroup };
+type Grupos = Record<ClaveGrupo, L.LayerGroup> & { ruta: L.LayerGroup; estela: L.LayerGroup; avion: L.LayerGroup; trafico: L.LayerGroup };
 
 /**
  * Una flechita de dirección (o la punta del final, más grande) para los procedimientos visuales.
@@ -145,6 +146,8 @@ interface Props {
    */
   rumbo?: number;
   margenes?: { arriba: number; abajo: number; izquierda?: number };
+  /** El tráfico cercano por ADS-B (3.58.0), en vuelo y si el piloto lo prendió. */
+  trafico?: AvionTrafico[];
   narizArriba?: boolean;
   /** Lo volado (el track del GPS), como una estela. */
   estela?: PuntoTrack[] | null;
@@ -169,6 +172,7 @@ export default function MapaLeaflet({
   opacidadCarta,
   rumbo = 0,
   margenes = SIN_MARGENES,
+  trafico,
   narizArriba = false,
   estela = null,
   onMapa,
@@ -220,6 +224,7 @@ export default function MapaLeaflet({
       radioayudas: grupo(),
       ruta: grupo().addTo(m),
       estela: grupo().addTo(m),
+      trafico: grupo().addTo(m),
       avion: grupo().addTo(m),
     };
     // Las cartas del AIP (3.9.0, `lib/cartas-aip.ts`): la carta tal cual, georreferenciada, en el
@@ -526,6 +531,27 @@ export default function MapaLeaflet({
       ];
     } else for (const linea of lineaEstela.current) linea.setLatLngs(coords);
   }, [estela]);
+
+  // El tráfico cercano: un avioncito ámbar con su rumbo y el rótulo (matrícula o indicativo y altitud).
+  useEffect(() => {
+    const c = capasRef.current;
+    const m = mapa.current;
+    if (!c || !m) return;
+    c.trafico.clearLayers();
+    for (const a of trafico ?? []) {
+      const giro = (a.track ?? 0) + m.getBearing();
+      L.marker([a.lat, a.lon], {
+        icon: L.divIcon({
+          className: "",
+          iconSize: [120, 22],
+          iconAnchor: [11, 11],
+          html: `<div style="display:flex;align-items:center;gap:4px;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(${a.track !== null ? giro : 0}deg)"><path d="M12 2 L14 10 L21 13 L21 15 L14 13.5 L13.5 19 L16 21 L16 22 L12 21 L8 22 L8 21 L10.5 19 L10 13.5 L3 15 L3 13 L10 10 Z" fill="#fbbf24" stroke="#0b0d10" stroke-width="1"/></svg><span style="font:600 11px/1 ui-monospace,monospace;color:#fbbf24;text-shadow:0 0 3px #000,0 0 3px #000">${escapar(rotuloTrafico(a))}</span></div>`,
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(c.trafico);
+    }
+  }, [trafico, rumbo]);
 
   // El avión propio y la línea al próximo punto.
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gpxDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type PuntoTrack } from "./track-vuelo";
+import { gpxDelTrack, movimientosDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type PuntoTrack } from "./track-vuelo";
 
 const l = (lat: number, lon: number, extra: Partial<{ altitudFt: number | null; gsKt: number | null; precisionM: number }> = {}) => ({
   lat,
@@ -65,5 +65,26 @@ describe("el track del vuelo", () => {
     expect(gpx).toContain('<trkpt lat="-34.500000" lon="-58.600000"><ele>1000.0</ele><time>2026-11-10T02:00:00.000Z</time></trkpt>');
     // A las 23 h del 9 en la Argentina: el archivo lleva la fecha argentina.
     expect(nombreDelGpx(t)).toBe("vuelo-2026-11-09-SADF-SADM.gpx");
+  });
+});
+
+describe("despegues y aterrizajes del track", () => {
+  // Un punto cada 5 s con la GS dada.
+  const serie = (gss: number[]): PuntoTrack[] => gss.map((gs, i) => [i * 5000, -34.5, -58.6, 100, gs]);
+  it("un vuelo: rodaje, despegue, crucero, aterrizaje y parado", () => {
+    const m = movimientosDelTrack(serie([5, 12, 15, 60, 70, 80, 90, 90, 90, 70, 30, 20, 15, 8, 4]));
+    expect(m.despegues).toEqual([15_000]);
+    expect(m.aterrizajes).toEqual([50_000]);
+    expect(m.enTierraDesde).toBe(50_000);
+    expect(m.quieto).toBe(true);
+  });
+  it("un toque y despegue cuenta como aterrizaje", () => {
+    const m = movimientosDelTrack(serie([5, 60, 70, 80, 90, 30, 30, 30, 30, 70, 80, 90, 90]));
+    expect(m.aterrizajes).toHaveLength(1);
+    expect(m.despegues).toHaveLength(2);
+    expect(m.enTierraDesde).toBeNull();
+  });
+  it("un pico de ruido no despega", () => {
+    expect(movimientosDelTrack(serie([5, 5, 80, 5, 5, 5])).despegues).toEqual([]);
   });
 });

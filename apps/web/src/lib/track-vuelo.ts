@@ -126,3 +126,50 @@ export function nombreDelGpx(track: TrackVuelo): string {
 export function fechaArgentina(t: number): string {
   return new Date(t - 3 * 3_600_000).toISOString().slice(0, 10);
 }
+
+/**
+ * Los despegues y aterrizajes del track (3.58.0), por la velocidad del GPS: en el aire con más de
+ * `AIRE_KT` sostenidos `SOSTENIDO_MS`, en tierra con menos de `TIERRA_KT` sostenidos. Un toque y
+ * despegue cuenta como aterrizaje (el libro los cuenta así). Es lo que ve el GPS del dispositivo:
+ * ayuda para el libro, que va con lo anotado en el avión.
+ */
+export const AIRE_KT = 50;
+export const TIERRA_KT = 35;
+export const SOSTENIDO_MS = 15_000;
+
+export interface Movimientos {
+  despegues: number[];
+  aterrizajes: number[];
+  /** Si está en tierra después de haber volado: desde cuándo (ms). */
+  enTierraDesde: number | null;
+  /** Si el último punto está casi quieto (menos de 10 kt). */
+  quieto: boolean;
+}
+
+export function movimientosDelTrack(puntos: PuntoTrack[]): Movimientos {
+  const despegues: number[] = [];
+  const aterrizajes: number[] = [];
+  let enElAire = false;
+  let candidato: { aire: boolean; desde: number } | null = null;
+  for (const [t, , , , gs] of puntos) {
+    if (gs === null) continue;
+    const quiere = gs > AIRE_KT ? true : gs < TIERRA_KT ? false : null;
+    if (quiere === null || quiere === enElAire) {
+      if (quiere === enElAire) candidato = null;
+      continue;
+    }
+    if (!candidato || candidato.aire !== quiere) candidato = { aire: quiere, desde: t };
+    if (t - candidato.desde >= SOSTENIDO_MS) {
+      enElAire = quiere;
+      (quiere ? despegues : aterrizajes).push(candidato.desde);
+      candidato = null;
+    }
+  }
+  const ultimo = puntos[puntos.length - 1];
+  return {
+    despegues,
+    aterrizajes,
+    enTierraDesde: !enElAire && aterrizajes.length ? aterrizajes[aterrizajes.length - 1] : null,
+    quieto: !!ultimo && ultimo[4] !== null && ultimo[4] < 10,
+  };
+}

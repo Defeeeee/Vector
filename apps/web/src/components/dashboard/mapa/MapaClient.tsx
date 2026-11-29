@@ -30,7 +30,8 @@ import {
 import type { ApiMapa, CapasMapa, Posicion } from "./MapaLeaflet";
 import { combustibleVfr, litrosPorTramo } from "@/lib/combustible";
 import { CLAVE_CRONOMETROS, leerCronometros, reloj, SIN_CRONOMETROS, type Cronometros } from "@/lib/cronometros";
-import { CLAVE_TRACK, fechaArgentina, gpxDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type TrackVuelo } from "@/lib/track-vuelo";
+import type { Trafico } from "@/lib/trafico";
+import { CLAVE_TRACK, fechaArgentina, movimientosDelTrack, gpxDelTrack, leerTrack, nombreDelGpx, resumenTrack, sigueElTrack, sumarPunto, type TrackVuelo } from "@/lib/track-vuelo";
 import MenuCapas from "./MenuCapas";
 import { desdeTrack, diaMesArgentina, hayMovimiento } from "@/lib/reproducir-vuelo";
 import { alternarCapa, CAPAS_POR_DEFECTO, CLAVE_CAPAS, leerCapas, OPACIDAD_CARTA_POR_DEFECTO, VERSION_CAPAS, type IdCapa } from "@/lib/capas-mapa";
@@ -97,6 +98,7 @@ const REAVISO_MS = 120_000;
 const ReproducirVuelo = dynamic(() => import("../repaso/ReproducirVuelo"), { ssr: false });
 
 const CLAVE_NOCHE = "vector-vuelo-noche";
+const CLAVE_TRAFICO = "vector-vuelo-trafico";
 const ROTULO = "font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400";
 const ANCHO_TARJETA = 380;
 /** El panel de vuelo a la izquierda, en horizontal desde 1024 px (3.55.0). */
@@ -602,6 +604,51 @@ export default function MapaClient({
       setNoche(localStorage.getItem(CLAVE_NOCHE) === "1");
     } catch {}
   }, []);
+  // El tráfico cercano por ADS-B (3.58.0): se prende en la pantalla de vuelo y se recuerda. Con la
+  // pantalla de vuelo abierta y posición, se pide cada 10 s (lo que tarda el grabador en renovarlo).
+  const [mostrarTrafico, setMostrarTrafico] = useState(false);
+  const [trafico, setTrafico] = useState<Trafico | null>(null);
+  useEffect(() => {
+    try {
+      setMostrarTrafico(localStorage.getItem(CLAVE_TRAFICO) === "1");
+    } catch {}
+  }, []);
+  const alternarTrafico = () => {
+    setMostrarTrafico((v) => {
+      try {
+        localStorage.setItem(CLAVE_TRAFICO, v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  };
+  const posicionParaTrafico = useRef<{ lat: number; lon: number } | null>(null);
+  posicionParaTrafico.current = lectura ? { lat: lectura.lat, lon: lectura.lon } : null;
+  const matriculaPropia = aeronave?.registration ?? "";
+  useEffect(() => {
+    if (!volando || !mostrarTrafico) {
+      setTrafico(null);
+      return;
+    }
+    let vivo = true;
+    const pedir = async () => {
+      const p = posicionParaTrafico.current;
+      if (!p) return;
+      try {
+        const q = new URLSearchParams({ lat: p.lat.toFixed(4), lon: p.lon.toFixed(4), excluir: matriculaPropia });
+        const r = await fetch(`/api/trafico?${q}`, { cache: "no-store" });
+        if (vivo && r.ok) setTrafico((await r.json()) as Trafico);
+      } catch {
+        if (vivo) setTrafico({ estado: "sin-datos", edadS: null, aviones: [] });
+      }
+    };
+    void pedir();
+    const id = setInterval(pedir, 10_000);
+    return () => {
+      vivo = false;
+      clearInterval(id);
+    };
+  }, [volando, mostrarTrafico, matriculaPropia]);
+
   // Se tiñe la página entera (`html.cabina-noche` en globals.css), también la barra lateral.
   useEffect(() => {
     const raiz = document.documentElement;
@@ -1018,6 +1065,7 @@ export default function MapaClient({
         margenes={volando ? margenes : undefined}
         narizArriba={volando && narizArriba}
         estela={track?.puntos ?? null}
+        trafico={volando && trafico?.estado === "ok" ? trafico.aviones : undefined}
         onMapa={(api) => (apiMapa.current = api)}
       />
       {volando ? (
@@ -1063,6 +1111,10 @@ export default function MapaClient({
           noche={noche}
           onNoche={alternarNoche}
           llegada={llegada}
+          mostrarTrafico={mostrarTrafico}
+          onTrafico={alternarTrafico}
+          trafico={trafico}
+          urlRegistrar={track ? urlRegistrar(track, avionId || null) : null}
         />
       ) : (
         tarjeta
@@ -1216,6 +1268,12 @@ function PantallaDeVuelo(p: {
   onNoche: () => void;
   /** El destino de la ruta (el último aeródromo) y con quién se habla al llegar (3.56.0). */
   llegada: { punto: PuntoMapa; dependencia: Dependencia | null } | null;
+  /** El tráfico cercano por ADS-B (3.58.0). */
+  mostrarTrafico: boolean;
+  onTrafico: () => void;
+  trafico: Trafico | null;
+  /** Registrar vuelo con lo grabado, para el aviso de aterrizaje. */
+  urlRegistrar: string | null;
   /** La ruta como texto, para editarla en los detalles. */
   rutaTexto: string;
   sinUbicar: string[];
@@ -1279,6 +1337,46 @@ function PantallaDeVuelo(p: {
   const [pestana, setPestana] = useState<"vuelo" | "checklist" | "piernera" | "destino">("vuelo");
   // En el teléfono la piernera se abre a pantalla completa.
   const [pierneraAbierta, setPierneraAbierta] = useState(false);
+
+  // El aviso de aterrizaje (3.58.0): con el GPS, el avión aterrizó y está quieto hace más de un
+  // minuto. Se ofrece terminar (y así avisar a quien sigue el vuelo) y registrarlo. No termina solo:
+  // un rodaje largo o una espera en la cabecera también son "quieto".
+  const mov = p.track ? movimientosDelTrack(p.track.puntos) : null;
+  const ultimoT = p.track?.puntos.length ? p.track.puntos[p.track.puntos.length - 1][0] : 0;
+  const [descartado, setDescartado] = useState<number | null>(null);
+  const aterrizado = mov && mov.enTierraDesde !== null && mov.quieto && ultimoT - mov.enTierraDesde > 60_000 && descartado !== mov.enTierraDesde ? mov : null;
+  const avisoAterrizaje = aterrizado && (
+    <div role="status" className="border-t border-emerald-400/40 bg-emerald-400/15 px-4 py-2.5 space-y-2">
+      <p className="text-sm font-semibold text-emerald-100">
+        Aterrizaste{aterrizado.aterrizajes.length > 1 ? ` (${aterrizado.aterrizajes.length} aterrizajes)` : ""}. ¿Terminás el vuelo?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {p.urlRegistrar ? (
+          <Link href={p.urlRegistrar} onClick={p.onTerminar} className="h-10 px-4 rounded-full bg-aviation-cyan text-noche text-sm font-bold inline-flex items-center gap-1.5">
+            <NotebookPen className="w-4 h-4" /> Terminar y registrar
+          </Link>
+        ) : (
+          <button onClick={p.onTerminar} className="h-10 px-4 rounded-full bg-aviation-cyan text-noche text-sm font-bold">
+            Terminar
+          </button>
+        )}
+        <button onClick={() => setDescartado(aterrizado.enTierraDesde)} className="h-10 px-4 rounded-full border border-white/20 text-sm font-semibold text-zinc-100">
+          Sigo
+        </button>
+      </div>
+      {p.seguimiento.estado === "compartiendo" && <p className="text-[11px] text-emerald-200/80">Al terminar, quien sigue tu vuelo recibe el aviso de que terminó.</p>}
+    </div>
+  );
+
+  const textoTrafico = !p.mostrarTrafico
+    ? "Apagado."
+    : !p.trafico
+      ? "Buscando…"
+      : p.trafico.estado === "ok"
+        ? `${p.trafico.aviones.length ? `${p.trafico.aviones.length} a menos de 20 NM` : "Ninguno a menos de 20 NM"} · de hace ${p.trafico.edadS} s.`
+        : p.trafico.estado === "viejo"
+          ? "Sin datos recientes del ADS-B."
+          : "Sin datos: sin señal o fuera de la cobertura.";
 
   const l = p.lectura;
   const magnetico = (t: number) => grados(p.variacion !== null ? aMagnetico(t, p.variacion) : t);
@@ -1475,6 +1573,15 @@ function PantallaDeVuelo(p: {
         </div>
         <p className="mt-2 text-[11px] leading-snug text-zinc-500">Cambiar la ruta no corta el vuelo: el track sigue grabando y, si compartís el vuelo, la familia ve la ruta nueva.</p>
       </div>
+      <button onClick={p.onTrafico} role="switch" aria-checked={p.mostrarTrafico} className="w-full flex items-center justify-between gap-3 py-1 text-left">
+        <span>
+          <span className="block text-sm text-zinc-200">Tráfico cercano (ADS-B)</span>
+          <span className="block text-[11px] text-zinc-500">{textoTrafico} Llega por internet con atraso y sólo ve a quien transmite: no es anticolisión, mirá afuera. Datos de adsb.fi.</span>
+        </span>
+        <span className={`shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider ${p.mostrarTrafico ? "text-aviation-cyan" : "text-zinc-500"}`}>
+          {p.mostrarTrafico ? "Prendido" : "Apagado"}
+        </span>
+      </button>
       <button onClick={p.onSonidoAviso} role="switch" aria-checked={p.sonidoAviso} className="w-full flex items-center justify-between gap-3 py-1 text-left">
         <span>
           <span className="block text-sm text-zinc-200">Pitido antes de entrar a un espacio</span>
@@ -1616,6 +1723,7 @@ function PantallaDeVuelo(p: {
               </>
             )}
             {avisoEspacio}
+            {avisoAterrizaje}
             {pestana === "vuelo" && (
               <>
                 <div className="border-t border-white/10 px-4 py-3">{radio(true)}</div>
@@ -1671,6 +1779,7 @@ function PantallaDeVuelo(p: {
         )}
         {/* Aviso de espacio aéreo: va adentro de la banda de arriba, así `onMargenes` la mide sola. */}
         {avisoEspacio}
+        {avisoAterrizaje}
       </div>
 
       {/* El medio es el mapa: sólo los botones y el estado del track. */}
@@ -1830,6 +1939,20 @@ function Instrumento({ rotulo, valor, unidad, grande = false }: { rotulo: string
 }
 
 /**
+ * Registrar vuelo con lo grabado: la ruta, la fecha, el avión y, desde la 3.58.0, los aterrizajes
+ * que vio el GPS (`movimientosDelTrack`). **Sin horarios**: el libro va con los del tacómetro.
+ */
+function urlRegistrar(track: TrackVuelo, avionId: string | null): string {
+  const ruta = track.ruta.trim().split(/\s+/).filter(Boolean);
+  const q = new URLSearchParams({ prefill: "true", date: fechaArgentina(track.inicio) });
+  if (ruta.length) q.set("route", ruta.length > 1 ? `${ruta[0]} ${ruta[ruta.length - 1]}` : ruta[0]);
+  if (avionId) q.set("aircraft_id", avionId);
+  const aterrizajes = movimientosDelTrack(track.puntos).aterrizajes.length;
+  if (aterrizajes > 0) q.set("landings", String(aterrizajes));
+  return `/dashboard/log-flight?${q}`;
+}
+
+/**
  * El último vuelo grabado, en la tarjeta de la ruta: cuánto duró, cuánto se voló, bajarlo como
  * GPX o ir a Registrar vuelo con la ruta, el avión y la fecha (sin horarios: el libro va con las
  * del tacómetro, como con el plan de vuelo).
@@ -1847,10 +1970,7 @@ function VueloGrabado({ track, avionId, variacion, onBorrar }: { track: TrackVue
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const ruta = track.ruta.trim().split(/\s+/).filter(Boolean);
-  const registrar = new URLSearchParams({ prefill: "true", date: fechaArgentina(track.inicio) });
-  if (ruta.length) registrar.set("route", ruta.length > 1 ? `${ruta[0]} ${ruta[ruta.length - 1]}` : ruta[0]);
-  if (avionId) registrar.set("aircraft_id", avionId);
+  const registrar = urlRegistrar(track, avionId);
   return (
     <section className="border-y border-white/10 -mx-4 px-4 py-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -1871,7 +1991,7 @@ function VueloGrabado({ track, avionId, variacion, onBorrar }: { track: TrackVue
       </p>
       <div className="flex flex-wrap gap-2">
         <Link
-          href={`/dashboard/log-flight?${registrar}`}
+          href={registrar}
           className="inline-flex items-center gap-1.5 rounded-full bg-aviation-cyan text-noche px-3 py-1.5 text-xs font-semibold"
         >
           <NotebookPen className="w-3.5 h-3.5" /> Registrar el vuelo
