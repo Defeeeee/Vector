@@ -78,6 +78,25 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.56.0",
+    fecha: "2026-11-29",
+    titulo: "La piernera y el destino, al lado del mapa",
+    novedades: [
+      {
+        icono: "libro",
+        titulo: "Una piernera para escribir con el dedo o el Apple Pencil",
+        texto: "En vuelo, la piernera tiene renglones para el ATIS, el QNH, la pista, la autorización y el transponder. Escribís con el dedo o con el lápiz (con el Apple Pencil la palma apoyada no ensucia), y queda guardada en el dispositivo hasta el próximo vuelo.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+      {
+        icono: "avion",
+        titulo: "En el iPad: Vuelo, Checklist, Piernera y Destino",
+        texto: "Con el iPad en horizontal, el panel de vuelo tiene pestañas para tener al lado del mapa la checklist, la piernera o el destino: elevación, pistas, con quién hablás al llegar y su METAR, TAF y NOTAM. El próximo punto y la distancia quedan siempre arriba.",
+      },
+    ],
+  },
+  {
     version: "3.55.0",
     fecha: "2026-11-29",
     titulo: "La cabina, en el iPad",

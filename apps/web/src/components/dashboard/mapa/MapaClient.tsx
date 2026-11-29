@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import ChecklistEnVuelo from "./ChecklistEnVuelo";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AlertTriangle, Layers, Lock, Moon, Timer, ChevronDown, ChevronLeft, ChevronRight, CloudSun, Crosshair, Download, Loader2, MapPin, Minus, Navigation, NotebookPen, Play, Plus, Radio, Square, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, Layers, Lock, Moon, PenLine, Timer, ChevronDown, ChevronLeft, ChevronRight, CloudSun, Crosshair, Download, Loader2, MapPin, Minus, Navigation, NotebookPen, Play, Plus, Radio, Square, Trash2, Undo2, X } from "lucide-react";
 import type { PuntoResuelto } from "@/lib/resolucion-puntos";
 import type { EspacioAereo } from "@/lib/espacios-aereos";
 import { aMagnetico } from "@/lib/navegacion";
@@ -25,6 +25,7 @@ import {
   tokensDeRuta,
   tramosDeRuta,
   variacionDeRuta,
+  type PuntoMapa,
 } from "@/lib/mapa-ruta";
 import type { ApiMapa, CapasMapa, Posicion } from "./MapaLeaflet";
 import { CLAVE_CRONOMETROS, leerCronometros, reloj, SIN_CRONOMETROS, type Cronometros } from "@/lib/cronometros";
@@ -44,6 +45,7 @@ import { useSeguimientoEnVivo, type SeguimientoEnVivo } from "./useSeguimientoEn
 import CompartirSeguimiento, { mandarLink } from "./CompartirSeguimiento";
 import { avisoDeSalteados, type PlanParaElMapa } from "@/lib/plan-al-mapa";
 import type { SeguimientoDelPlan } from "@/actions/seguimiento";
+import PierneraDibujo from "./PierneraDibujo";
 import HojaDirectoA, { type PuntoRestante } from "./HojaDirectoA";
 import {
   aerodromosMasCercanos,
@@ -582,6 +584,11 @@ export default function MapaClient({
     guardarTrack(final);
   };
   const [detallesVuelo, setDetallesVuelo] = useState(false);
+  // El destino para la pestaña del panel: el último aeródromo de la ruta y la última dependencia.
+  const llegada = useMemo(() => {
+    const punto = [...puntos].reverse().find((x) => x.clase === "aerodromo");
+    return punto ? { punto, dependencia: cambios.length ? cambios[cambios.length - 1].dependencia : null } : null;
+  }, [puntos, cambios]);
 
   // Modo noche de cabina (3.55.0): todo en rojo y tenue, para no perder la visión nocturna. Se
   // recuerda en el dispositivo; sólo se aplica en vuelo.
@@ -1026,6 +1033,7 @@ export default function MapaClient({
           avionId={avionId || null}
           noche={noche}
           onNoche={alternarNoche}
+          llegada={llegada}
         />
       ) : (
         tarjeta
@@ -1177,6 +1185,8 @@ function PantallaDeVuelo(p: {
   /** Modo noche de cabina: todo en rojo y tenue (3.55.0). */
   noche: boolean;
   onNoche: () => void;
+  /** El destino de la ruta (el último aeródromo) y con quién se habla al llegar (3.56.0). */
+  llegada: { punto: PuntoMapa; dependencia: Dependencia | null } | null;
   /** La ruta como texto, para editarla en los detalles. */
   rutaTexto: string;
   sinUbicar: string[];
@@ -1235,6 +1245,11 @@ function PantallaDeVuelo(p: {
     if (temporizador.current) clearTimeout(temporizador.current);
     setSoltando(false);
   };
+
+  // En el panel, al lado del mapa: el vuelo, la checklist, la piernera o el destino (3.56.0).
+  const [pestana, setPestana] = useState<"vuelo" | "checklist" | "piernera" | "destino">("vuelo");
+  // En el teléfono la piernera se abre a pantalla completa.
+  const [pierneraAbierta, setPierneraAbierta] = useState(false);
 
   const l = p.lectura;
   const magnetico = (t: number) => grados(p.variacion !== null ? aMagnetico(t, p.variacion) : t);
@@ -1356,9 +1371,14 @@ function PantallaDeVuelo(p: {
     </div>
   );
 
-  const detalles = (
+  const detalles = (conChecklist: boolean) => (
     <>
-      <ChecklistEnVuelo aircraftId={p.avionId} />
+      {conChecklist && <ChecklistEnVuelo aircraftId={p.avionId} />}
+      {conChecklist && (
+        <button onClick={() => setPierneraAbierta(true)} className="w-full h-11 rounded-xl border border-white/15 text-sm font-semibold text-zinc-200 inline-flex items-center justify-center gap-2">
+          <PenLine className="w-4 h-4" /> Abrir la piernera
+        </button>
+      )}
       <CompartirSeguimiento seguimiento={p.seguimiento} />
       <div>
         <p className={`${ROTULO} mb-1.5`}>Estás dentro de</p>
@@ -1536,21 +1556,61 @@ function PantallaDeVuelo(p: {
           style={{ width: ANCHO_PANEL }}
           className="pointer-events-auto h-full shrink-0 flex flex-col bg-noche/95 backdrop-blur-xl border-r border-white/10 pt-[max(env(safe-area-inset-top),0.5rem)] pb-[env(safe-area-inset-bottom)]"
         >
+          <div role="tablist" aria-label="Al lado del mapa" className="shrink-0 grid grid-cols-4 gap-1 px-2 pb-2 border-b border-white/10">
+            {(
+              [
+                ["vuelo", "Vuelo"],
+                ["checklist", "Checklist"],
+                ["piernera", "Piernera"],
+                ["destino", "Destino"],
+              ] as const
+            ).map(([id, nombre]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={pestana === id}
+                onClick={() => setPestana(id)}
+                className={`h-10 rounded-xl text-[13px] font-semibold ${pestana === id ? "bg-aviation-cyan text-noche" : "text-zinc-400 hover:text-white"}`}
+              >
+                {nombre}
+              </button>
+            ))}
+          </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar">
+            {/* Lo que se mira cada minuto queda arriba en todas las pestañas. */}
             {!l ? (
               sinGps
             ) : (
               <>
                 {proximoPunto(true)}
-                {instrumentos(true)}
+                {pestana === "vuelo" && instrumentos(true)}
               </>
             )}
             {avisoEspacio}
-            <div className="border-t border-white/10 px-4 py-3">{radio(true)}</div>
-            <div className="border-t border-white/10 px-4 py-3">
-              <CronometrosDeVuelo inicio={p.track?.inicio ?? null} />
-            </div>
-            <div className="border-t border-white/10 px-4 py-4 space-y-4">{detalles}</div>
+            {pestana === "vuelo" && (
+              <>
+                <div className="border-t border-white/10 px-4 py-3">{radio(true)}</div>
+                <div className="border-t border-white/10 px-4 py-3">
+                  <CronometrosDeVuelo inicio={p.track?.inicio ?? null} />
+                </div>
+                <div className="border-t border-white/10 px-4 py-4 space-y-4">{detalles(false)}</div>
+              </>
+            )}
+            {pestana === "checklist" && (
+              <div className="border-t border-white/10 px-4 py-4">
+                <ChecklistEnVuelo aircraftId={p.avionId} />
+              </div>
+            )}
+            {pestana === "piernera" && (
+              <div className="border-t border-white/10 px-4 py-4">
+                <PierneraDibujo vuelo={p.track?.inicio ?? null} alto={460} />
+              </div>
+            )}
+            {pestana === "destino" && (
+              <div className="border-t border-white/10 px-4 py-4">
+                <DestinoEnVuelo llegada={p.llegada} />
+              </div>
+            )}
           </div>
           <div className="shrink-0 flex items-center gap-2 border-t border-white/10 px-4 py-3">
             <button onClick={p.onDirecto} disabled={!p.lectura} className="flex-1 h-12 rounded-full bg-aviation-cyan text-noche text-base font-bold inline-flex items-center justify-center gap-2 disabled:opacity-40">
@@ -1605,7 +1665,7 @@ function PantallaDeVuelo(p: {
         {p.detalles && (
           <div className="max-h-[36vh] overflow-y-auto custom-scrollbar px-4 pt-4 pb-2 space-y-4 border-b border-white/10">
             <CronometrosDeVuelo inicio={p.track?.inicio ?? null} />
-            {detalles}
+            {detalles(true)}
           </div>
         )}
         <div className="flex items-center gap-2 px-4 py-2.5">
@@ -1621,7 +1681,63 @@ function PantallaDeVuelo(p: {
           {terminarBoton}
         </div>
       </div>
+      {pierneraAbierta && (
+        <div className="pointer-events-auto absolute inset-0 z-40 bg-noche flex flex-col pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),0.75rem)] px-4 gap-3">
+          <div className="flex items-center justify-between">
+            <p className={ROTULO}>Piernera</p>
+            <button onClick={() => setPierneraAbierta(false)} className="h-10 px-4 rounded-full bg-aviation-cyan text-noche text-sm font-bold">
+              Volver al mapa
+            </button>
+          </div>
+          <PierneraDibujo vuelo={p.track?.inicio ?? null} alto={Math.max(320, (typeof window !== "undefined" ? window.innerHeight : 700) - 190)} />
+        </div>
+      )}
       {capaBloqueo}
+    </div>
+  );
+}
+
+/**
+ * El destino, al lado del mapa (3.56.0): elevación, pistas y con quién se habla al llegar, y su
+ * METAR, TAF y NOTAM con el mismo briefing de la tarjeta de la ruta (necesita señal).
+ */
+function DestinoEnVuelo({ llegada }: { llegada: { punto: PuntoMapa; dependencia: Dependencia | null } | null }) {
+  if (!llegada) return <p className="text-sm text-zinc-400">La ruta no termina en un aeródromo.</p>;
+  const d = llegada.punto;
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className={ROTULO}>Destino</p>
+        <p className="leading-tight">
+          <span className="font-display text-[28px] font-bold text-white">{d.codigo}</span> <span className="text-sm text-zinc-400">{d.label !== d.codigo ? d.label : ""}</span>
+        </p>
+        {d.elevacionFt != null && <p className="text-sm text-zinc-300 tabular-nums">Elevación {miles(d.elevacionFt)} ft</p>}
+      </div>
+      {llegada.dependencia && (
+        <div>
+          <p className={`${ROTULO} mb-1`}>Al llegar</p>
+          <DependenciaFila d={llegada.dependencia} grande />
+        </div>
+      )}
+      {d.pistas && d.pistas.length > 0 && (
+        <div>
+          <p className={`${ROTULO} mb-1`}>Pistas</p>
+          <ul className="space-y-1">
+            {d.pistas.map((x) => (
+              <li key={`${x.le}-${x.he}`} className="flex justify-between gap-3 text-sm">
+                <span className="font-semibold text-white tabular-nums">
+                  {x.le}/{x.he}
+                </span>
+                <span className="text-zinc-400 tabular-nums">
+                  {x.largoFt ? `${miles(Math.round(x.largoFt * 0.3048))} m` : ""}
+                  {x.superficie ? ` · ${x.superficie}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <BriefingRuta puntos={[{ codigo: d.codigo, label: d.label, lat: d.lat, lon: d.lon, elevacionFt: d.elevacionFt, pistas: d.pistas, variacionW: d.variacionW }]} />
     </div>
   );
 }

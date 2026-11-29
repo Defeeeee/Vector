@@ -6,6 +6,13 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.56.0 — La piernera y el destino, al lado del mapa
+
+_29 de noviembre de 2026_
+
+- **Una piernera para escribir con el dedo o el Apple Pencil** — En vuelo, la piernera tiene renglones para el ATIS, el QNH, la pista, la autorización y el transponder. Escribís con el dedo o con el lápiz (con el Apple Pencil la palma apoyada no ensucia), y queda guardada en el dispositivo hasta el próximo vuelo.
+- **En el iPad: Vuelo, Checklist, Piernera y Destino** — Con el iPad en horizontal, el panel de vuelo tiene pestañas para tener al lado del mapa la checklist, la piernera o el destino: elevación, pistas, con quién hablás al llegar y su METAR, TAF y NOTAM. El próximo punto y la distancia quedan siempre arriba.
+
 ## v3.55.0 — La cabina, en el iPad
 
 _29 de noviembre de 2026_
