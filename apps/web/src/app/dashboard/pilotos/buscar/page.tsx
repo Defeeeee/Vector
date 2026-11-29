@@ -77,7 +77,7 @@ export default async function BuscarPilotosPage() {
       <BuscadorPilotos tieneHandle={!!handle} />
 
       {handle && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 ancho:grid-cols-2">
           <Lista titulo="Siguiendo" vacio="Todavía no seguís a nadie. Buscá a alguien arriba.">
             {siguiendo.map((p) => (
               <FilaPiloto

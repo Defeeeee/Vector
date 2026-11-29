@@ -50,7 +50,7 @@ export default function GraficosDeHoras({ monthlyData, cumulativeData }: Grafico
 
   // Con un solo mes no hay curva que dibujar; el de barras ocupa el ancho entero.
   const conCurva = cumulativeData.length > 1;
-  const grilla = `grid grid-cols-1 ${conCurva ? "lg:grid-cols-2" : ""} gap-6 w-full`;
+  const grilla = `grid grid-cols-1 ${conCurva ? "ancho:grid-cols-2" : ""} gap-6 w-full`;
 
   const CustomCumulativeTooltip = ({ active, payload }: any) => {
     if (!active || !payload?.length) return null;

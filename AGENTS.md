@@ -146,7 +146,11 @@ Actividad.
   `.github/workflows/madhel.yml` (de a uno, cada 2 s, presentándose como Vector, y se corta
   solo si ANAC no contesta). **El AIP gana** sobre MADHEL donde están los dos.
 - **El teléfono tiene su propio diseño** (3.4.0, Federico): distinto en el navegador y en la app
-  instalada. La variante `app:` de Tailwind (`globals.css`) es `display-mode: standalone` **y menos
+  instalada. **Desde la 3.54.0 (Federico, con su iPad) `lg` es 768 px, no 1024** (`--breakpoint-lg` en
+  `globals.css`): la tablet, también en vertical, toma el diseño de la compu. Las columnas de la compu
+  (`grid-cols-*`, `col-span`, `flex-row` de los bloques) se arman desde 1024 px con la variante propia
+  `ancho:` (`--breakpoint-ancho`); una pantalla nueva con dos columnas usa `ancho:`, no `lg:`. La barra
+  lateral se abre al pasar el mouse sólo con `hover: hover` (en el iPad el toque la dejaba abierta). La variante `app:` de Tailwind (`globals.css`) es `display-mode: standalone` **y menos
   de `lg`**: CSS puro, nunca JavaScript (invariante 1), y una PWA instalada en la compu sigue con el
   escritorio. **Desde la 3.14.0 el teléfono tiene la misma estética que la compu**: el inicio es
   `InicioEscritorio` en una columna, las pestañas son subrayadas en mono (también en la app), y abajo

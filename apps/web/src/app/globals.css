@@ -3,16 +3,16 @@
 @custom-variant dark (&:is(.dark *));
 /*
   `app:` — Vector abierta como app instalada (PWA, `display: standalone` del manifest), sin las
-  barras del navegador, **en el teléfono** (menos de `lg`): instalada en la compu sigue el diseño
-  del escritorio (3.4.0). Es CSS puro: el server no sabe cómo se abrió, así que nada de esto
+  barras del navegador, **en el teléfono** (menos de `lg`): instalada en la compu o en una tablet sigue
+  el diseño del escritorio (3.4.0; la tablet desde la 3.54.0, cuando `lg` bajó a 768 px). Es CSS puro: el server no sabe cómo se abrió, así que nada de esto
   puede depender de JavaScript sin romper la hidratación.
 */
-@custom-variant app (@media (display-mode: standalone) and (width < 64rem));
+@custom-variant app (@media (display-mode: standalone) and (width < 48rem));
 
 /*
   Vector Tracker: en el teléfono sólo funciona instalado. El layout del tracker dibuja la app
   (`tracker-app`) y la pantalla de instalar (`tracker-instalar`); acá se elige una. Es CSS puro por lo
-  mismo que `app:`: el server no sabe cómo se abrió. En la compu (puntero fino o más de 1023 px) no se
+  mismo que `app:`: el server no sabe cómo se abrió. En la compu o la tablet (puntero fino o más de 767 px) no se
   bloquea nada: Firefox de escritorio no instala PWA. Instalada, `display-mode` es standalone (o
   fullscreen / minimal-ui según el manifest y el sistema) y vuelve la app. Va fuera de las capas
   para ganarle a las utilidades (`flex`) del contenedor.
@@ -20,7 +20,7 @@
 .tracker-instalar {
   display: none;
 }
-@media (pointer: coarse) and (max-width: 1023px) and (not (display-mode: standalone)) and (not (display-mode: fullscreen)) and (not (display-mode: minimal-ui)) {
+@media (pointer: coarse) and (max-width: 767px) and (not (display-mode: standalone)) and (not (display-mode: fullscreen)) and (not (display-mode: minimal-ui)) {
   .tracker-app {
     display: none;
   }
@@ -79,6 +79,18 @@
 }
 
 @theme {
+  /*
+    El corte entre el diseño del teléfono y el de la compu (3.54.0, Federico con su iPad): desde 768 px
+    va la compu, con la barra lateral, el encabezado con el buscador y las pantallas sin cajas. Hasta
+    entonces era 1024 px y el iPad vertical recibía el teléfono estirado. `md` y `lg` quedan iguales.
+  */
+  --breakpoint-lg: 48rem;
+  /*
+    Y el de las columnas: las pantallas que en la compu van en dos o más columnas las arman recién
+    desde 1024 px (`ancho:`), como hasta la 3.53.0. En el iPad vertical (768–1023 px) el contenido va en
+    una columna adentro del diseño de la compu: en dos quedaba apretado.
+  */
+  --breakpoint-ancho: 64rem;
   --color-background: #ffffff;
   --color-foreground: #242424;
   
@@ -457,7 +469,7 @@
   (tarjetas de 20 px planas, sin borde en la app). Sólo adentro de `main`: lo que va en un portal
   (el Mapa, los diálogos) tiene su propio diseño, y lo que flota (`fixed`) conserva su caja.
 */
-@media (width < 64rem) {
+@media (width < 48rem) {
   main :is(.rounded-\[2rem\], .rounded-\[2\.5rem\], .rounded-\[3rem\], .rounded-\[1\.75rem\], .rounded-3xl, .md\:rounded-\[2rem\], .md\:rounded-\[2\.5rem\], .sm\:rounded-\[2rem\], .sm\:rounded-\[2\.5rem\]):not(.fixed, .fixed *, .absolute, [role="dialog"], [role="dialog"] *) {
     border-radius: 0;
     border-width: 1px 0 0;
@@ -502,7 +514,7 @@
   fuera de las capas y sólo adentro de `main`, para no tocar uno por uno ~140 componentes; lo que
   flota (un diálogo `fixed`) conserva su caja.
 */
-@media (width >= 64rem) {
+@media (width >= 48rem) {
   main :is(.rounded-\[2rem\], .rounded-\[2\.5rem\], .rounded-\[3rem\], .rounded-\[1\.75rem\], .rounded-3xl, .md\:rounded-\[2rem\], .md\:rounded-\[2\.5rem\], .sm\:rounded-\[2rem\], .sm\:rounded-\[2\.5rem\]):not(.fixed, .fixed *, .absolute, [role="dialog"], [role="dialog"] *) {
     border-radius: 0;
     border-width: 0;
@@ -538,7 +550,6 @@
   width: 5rem;
   transition: width 0.18s ease-out 0.08s, box-shadow 0.18s ease-out 0.08s;
 }
-.rail:hover,
 .rail:has(:focus-visible) {
   width: 15rem;
   box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
@@ -549,10 +560,22 @@
   white-space: nowrap;
   transition: opacity 0.08s linear;
 }
-.rail:hover .rail-rotulo,
 .rail:has(:focus-visible) .rail-rotulo {
   opacity: 1;
   transition: opacity 0.15s ease 0.12s;
+}
+/* Al pasar el mouse, sólo donde hay mouse: en el iPad un toque deja el `:hover` pegado y la barra
+   quedaba abierta tapando la página. */
+@media (hover: hover) {
+  .rail:hover {
+    width: 15rem;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+    transition-delay: 0s;
+  }
+  .rail:hover .rail-rotulo {
+    opacity: 1;
+    transition: opacity 0.15s ease 0.12s;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rail, .rail-rotulo { transition: none !important; }

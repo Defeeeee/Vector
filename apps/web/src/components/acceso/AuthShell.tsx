@@ -29,7 +29,7 @@ export default function AuthShell({
 }) {
   return (
     <div className="dark min-h-dvh w-full bg-noche text-white flex items-start">
-      <div className="relative flex flex-col min-h-dvh w-full lg:w-[min(560px,46%)] shrink-0 px-6 sm:px-10 lg:px-14 xl:px-16 py-8">
+      <div className="relative flex flex-col min-h-dvh w-full ancho:w-[min(560px,46%)] shrink-0 px-6 sm:px-10 lg:px-14 xl:px-16 py-8">
         <Link href={volverA} aria-label="Volver" className="self-start">
           <LogoVector sobreOscuro className="h-7 w-auto" />
         </Link>

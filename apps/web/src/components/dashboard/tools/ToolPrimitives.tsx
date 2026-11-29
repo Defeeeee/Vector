@@ -116,7 +116,7 @@ export function ResultTile({
 /** The input column / result column split every calculator shares. */
 export function ToolLayout({ inputs, results }: { inputs: ReactNode; results: ReactNode }) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-6 md:gap-10">
+    <div className="grid grid-cols-1 ancho:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-6 md:gap-10">
       <div className="space-y-5">{inputs}</div>
       <div className="space-y-4">{results}</div>
     </div>

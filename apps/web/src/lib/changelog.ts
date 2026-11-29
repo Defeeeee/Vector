@@ -78,6 +78,18 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.54.0",
+    fecha: "2026-11-29",
+    titulo: "Vector en el iPad",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "En el iPad, Vector se ve como en la compu",
+        texto: "En el iPad, también en vertical, Vector usa el diseño de la compu: la barra lateral, el buscador arriba y las pantallas sin cajas, en vez del diseño del teléfono estirado. En vertical el contenido va en una columna y en horizontal en dos. En el Mapa, las pestañas de Preparar vuelo bajan a la esquina cuando no entran al lado de la ruta.",
+      },
+    ],
+  },
+  {
     version: "3.53.0",
     fecha: "2026-11-24",
     titulo: "Las fotos de tu libro, cotejadas hoja por hoja",

@@ -367,7 +367,7 @@ export default function AirportsClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 ancho:grid-cols-6 gap-x-6 gap-y-5">
             <Fact
               icon={<Mountain className="w-3.5 h-3.5" />}
               label="Elevación"
@@ -469,7 +469,7 @@ export default function AirportsClient({
                 </p>
               )}
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid md:grid-cols-2 ancho:grid-cols-3 gap-6">
                 {/* Pistas */}
                 {madhelFull?.runways && madhelFull.runways.length > 0 && (
                   <div className="space-y-2">
@@ -697,7 +697,7 @@ export default function AirportsClient({
             </div>
           )}
 
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid ancho:grid-cols-2 gap-6">
             {/* Meteorología */}
             <div className="rounded-[2rem] border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon shadow-cal dark:shadow-none p-6 md:p-7 space-y-4">
               <div className="flex items-center justify-between gap-3">

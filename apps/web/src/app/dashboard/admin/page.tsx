@@ -100,7 +100,7 @@ function Mails({ m, generado }: { m: MailsAdmin; generado: string }) {
         <p className={`${tarjeta} text-sm text-zinc-600 dark:text-zinc-300`}>Todavía no salió ningún mail con seguimiento.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 ancho:grid-cols-4 gap-4">
             <Dato titulo="Enviados" valor={numero(t.enviados)} nota={`a ${m.pilotos.con_mails} ${m.pilotos.con_mails === 1 ? "piloto" : "pilotos"}`} />
             <Dato titulo="Abiertos" valor={pct(t.tasa_apertura)} nota={`${t.abiertos} de ${t.enviados} mails, con certeza`} />
             <Dato titulo="Con clic" valor={pct(t.tasa_clic)} nota={`${t.con_clic} mails · ${pct(t.clic_sobre_abiertos)} de los abiertos`} />
@@ -148,8 +148,8 @@ function Mails({ m, generado }: { m: MailsAdmin; generado: string }) {
             <GraficoMailsPorDia datos={series.porDia} />
           </Bloque>
 
-          <div className="grid lg:grid-cols-3 gap-6">
-            <Bloque titulo="A qué hora los abren" nota="La primera apertura de cada mail, en hora argentina." className="lg:col-span-2">
+          <div className="grid ancho:grid-cols-3 gap-6">
+            <Bloque titulo="A qué hora los abren" nota="La primera apertura de cada mail, en hora argentina." className="ancho:col-span-2">
               <GraficoHoras datos={series.porHora} />
             </Bloque>
             <Bloque titulo="Cuánto tardan en abrirlo" nota="Desde el envío.">
@@ -257,7 +257,7 @@ export default async function PanelAdmin({ searchParams }: { searchParams: Promi
         </p>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 ancho:grid-cols-4 gap-4">
         <Dato titulo="Cuentas" valor={numero(t.cuentas)} nota={`+${t.altas_7d} en 7 días · +${t.altas_30d} en 30`} />
         <Dato titulo="Altas hoy" valor={numero(t.altas_hoy)} nota="en hora argentina" />
         <Dato titulo="Activos 7 días" valor={numero(t.activos_7d)} nota={`${porcentaje(t.activos_7d, t.cuentas)} de las cuentas`} />
@@ -272,7 +272,7 @@ export default async function PanelAdmin({ searchParams }: { searchParams: Promi
         <GraficoAltas datos={series.altas} />
       </Bloque>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid ancho:grid-cols-2 gap-6">
         <Bloque titulo="Activación" nota="Cada paso se cuenta por separado: no es un embudo.">
           <GraficoBarras datos={e.activacion.map((a) => ({ nombre: a.paso, valor: a.cuentas, nota: `${String(a.pct).replace(".", ",")} %` }))} />
         </Bloque>
@@ -289,7 +289,7 @@ export default async function PanelAdmin({ searchParams }: { searchParams: Promi
         <GraficoVuelosPorMes datos={series.vuelosPorMes} />
       </Bloque>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid ancho:grid-cols-3 gap-6">
         <Bloque titulo="Licencias">
           <GraficoLicencias datos={e.licencias} />
         </Bloque>
@@ -301,7 +301,7 @@ export default async function PanelAdmin({ searchParams }: { searchParams: Promi
         </Bloque>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid ancho:grid-cols-2 gap-6">
         <Bloque titulo="La red">
           <div className="grid grid-cols-3 gap-4">
             {[["@ creados", t.con_arroba], ["Publicaciones", t.publicaciones], ["Seguimientos", t.seguimientos], ["Aplausos", t.aplausos], ["Comentarios", t.comentarios], ["Avisos push", t.con_push]].map(([n, v]) => (

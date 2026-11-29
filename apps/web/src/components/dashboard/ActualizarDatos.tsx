@@ -75,7 +75,7 @@ export default function ActualizarDatos({ servido }: { servido: number }) {
 
   // Tirar para actualizar: sólo instalada y en el teléfono.
   useEffect(() => {
-    const app = window.matchMedia("(display-mode: standalone) and (width < 64rem)");
+    const app = window.matchMedia("(display-mode: standalone) and (width < 48rem)");
     const empezar = (e: TouchEvent) => {
       if (!app.matches || actualizando || e.touches.length !== 1 || window.scrollY > 0) return;
       const t = e.target as Element | null;

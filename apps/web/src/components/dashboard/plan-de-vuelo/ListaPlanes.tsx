@@ -151,7 +151,7 @@ export default function ListaPlanes({
     <div className="space-y-10">
       <section className="space-y-4">
         <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Empezar un plan</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 ancho:grid-cols-3 gap-3">
           {aviones.map((a) => (
             <button
               key={a.id}

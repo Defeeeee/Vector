@@ -60,7 +60,7 @@ export default async function LogFlightPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-1000 w-full pb-20">
       <EncabezadoRegistrar importar={!alumno} guardar={alumno || aircraft.length > 0} />
-      <div className="max-lg:hidden flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
+      <div className="max-lg:hidden flex flex-col ancho:flex-row ancho:items-end justify-between gap-4 ancho:gap-8">
         {/* Como `PageHeader` (3.13.0): el rótulo con el punto cian arriba y el título grande. */}
         <div className="space-y-3">
           <p className="eyebrow flex items-center gap-2.5 tracking-[0.14em] text-zinc-500">

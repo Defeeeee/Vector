@@ -95,7 +95,7 @@ export default function ChecklistPantalla({ checklist, aviones, editarAlEntrar }
       </section>
 
       <section className="space-y-3 border-t border-white/10 pt-8">
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid ancho:grid-cols-2 gap-8">
           <div className="space-y-3 min-w-0">
             <label htmlFor="texto-checklist" className={rotulo}>Texto de la checklist</label>
             <textarea

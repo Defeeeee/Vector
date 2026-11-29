@@ -612,7 +612,7 @@ export default function MapaClient({
   const [briefing, setBriefing] = useState(false);
   const [escritorio, setEscritorio] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia("(min-width: 768px)");
     const leer = () => setEscritorio(mq.matches);
     leer();
     mq.addEventListener("change", leer);
@@ -625,7 +625,7 @@ export default function MapaClient({
 
   const tarjeta = (
     <div
-      className={`absolute z-10 top-3 left-3 right-3 lg:top-4 lg:left-4 lg:right-auto lg:w-[380px] max-h-[calc(100%-7.5rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100%-2rem)] flex flex-col rounded-3xl bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-2xl shadow-black/10 overflow-hidden`}
+      className={`absolute z-10 top-3 left-3 right-3 lg:top-4 lg:left-4 lg:right-auto lg:w-[380px] max-h-[calc(100%-7.5rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100%-6rem)] ancho:max-h-[calc(100%-2rem)] flex flex-col rounded-3xl bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-2xl shadow-black/10 overflow-hidden`}
     >
       {/* Encabezado: el modo y, en el teléfono, plegar para ver el mapa entero. */}
       <div className="flex items-center gap-2 px-4 pt-4 pb-3 shrink-0">
@@ -1015,12 +1015,13 @@ export default function MapaClient({
       {/*
         Las pestañas de Preparar vuelo (3.12.0). Desde que el Mapa es la primera, el ícono de la
         sección cae acá, y el mapa a pantalla completa tapaba las de la página. En el teléfono el
-        mapa empieza debajo de ellas (`top-24`); en la compu flotan a la derecha de la tarjeta.
+        mapa empieza debajo de ellas (`top-24`); en la compu flotan a la derecha de la tarjeta, y en el iPad
+        vertical (768–1023 px, no entran al lado) abajo a la izquierda.
       */}
       {!volando && preparar && (
         <nav
           aria-label="Preparar vuelo"
-          className="max-lg:hidden absolute z-10 top-4 left-[calc(380px+2rem)] flex gap-1 p-1 rounded-2xl bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-2xl shadow-black/10"
+          className="max-lg:hidden absolute z-10 bottom-4 left-4 ancho:bottom-auto ancho:top-4 ancho:left-[calc(380px+2rem)] flex gap-1 p-1 rounded-2xl bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-2xl shadow-black/10"
         >
           {preparar.pestanas.map((p) => {
             const activa = p.href === "/dashboard/mapa";

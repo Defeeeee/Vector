@@ -263,7 +263,7 @@ export default function LandingPage() {
 
         {/* La frase: qué es Vector y qué no ----------------------------------------- */}
         <section className="section-padding relative">
-          <div className="container-wide grid lg:grid-cols-[1.25fr_1fr] gap-12 lg:gap-20 items-center">
+          <div className="container-wide grid ancho:grid-cols-[1.25fr_1fr] gap-12 lg:gap-20 items-center">
             <Aparecer className="space-y-7">
               <h2 className="font-display font-extrabold tracking-[-0.035em] leading-[1] text-[clamp(36px,5vw,64px)] text-balance">
                 No es una planilla con alas.{" "}
@@ -378,7 +378,7 @@ export default function LandingPage() {
               <h2 className="font-display font-extrabold tracking-[-0.03em] leading-[1.05] text-3xl md:text-5xl text-balance max-w-3xl">
                 Y todo lo demás <span className="text-aviation-cyan">que hoy repartís entre planillas y notas.</span>
               </h2>
-              <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-9">
+              <div className="mt-12 grid sm:grid-cols-2 ancho:grid-cols-3 gap-x-10 gap-y-9">
                 {ADEMAS.map((a) => {
                   const Icono = a.icono;
                   return (
@@ -406,7 +406,7 @@ export default function LandingPage() {
               </h2>
               <p className="text-lg text-niebla leading-relaxed">Escritas contra la RAAC 61 vigente y las resoluciones de ANAC, con cada fuente citada.</p>
             </Aparecer>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-2 ancho:grid-cols-3 gap-4">
               {GUIAS.map((g) => (
                 <Link
                   key={g.slug}
@@ -424,7 +424,7 @@ export default function LandingPage() {
 
         {/* Preguntas frecuentes --------------------------------------------------- */}
         <section id="preguntas" className="section-padding border-t border-white/[0.06] scroll-mt-24">
-          <div className="container-wide grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-16">
+          <div className="container-wide grid ancho:grid-cols-[1fr_1.4fr] gap-10 lg:gap-16">
             <div className="space-y-4">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-aviation-cyan">Preguntas frecuentes</p>
               <h2 className="font-display font-extrabold tracking-[-0.035em] leading-[1] text-[clamp(34px,4.6vw,58px)] text-balance">

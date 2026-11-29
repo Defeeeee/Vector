@@ -197,10 +197,10 @@ export default function BalanceClient({
       )}
 
       {/* Main Grid Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10">
+      <div className="grid grid-cols-1 ancho:grid-cols-3 gap-8 md:gap-10">
         
         {/* Left / Center Area: Shows either Packs or Balance Transaction Log */}
-        <div className="lg:col-span-2 space-y-8 md:space-y-10">
+        <div className="ancho:col-span-2 space-y-8 md:space-y-10">
           
           {trackingMode === "packs" ? (
             <section className="space-y-6">

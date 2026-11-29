@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.54.0 — Vector en el iPad
+
+_29 de noviembre de 2026_
+
+- **En el iPad, Vector se ve como en la compu** — En el iPad, también en vertical, Vector usa el diseño de la compu: la barra lateral, el buscador arriba y las pantallas sin cajas, en vez del diseño del teléfono estirado. En vertical el contenido va en una columna y en horizontal en dos. En el Mapa, las pestañas de Preparar vuelo bajan a la esquina cuando no entran al lado de la ruta.
+
 ## v3.53.0 — Las fotos de tu libro, cotejadas hoja por hoja
 
 _24 de noviembre de 2026_

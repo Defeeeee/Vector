@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 const GraficosDeHoras = dynamic(() => import("./GraficosDeHoras"), {
   ssr: false,
   loading: () => (
-    <div className="grid lg:grid-cols-2 gap-6">
+    <div className="grid ancho:grid-cols-2 gap-6">
       <div className="h-[420px] w-full bg-zinc-100 dark:bg-white/5 rounded-[2.5rem] animate-pulse" />
       <div className="h-[420px] w-full bg-zinc-100 dark:bg-white/5 rounded-[2.5rem] animate-pulse" />
     </div>

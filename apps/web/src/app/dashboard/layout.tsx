@@ -145,7 +145,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         empuja) y muestra los nombres, y al lado del isotipo la palabra "vector".
       */}
       <aside className="hidden lg:block w-20 h-screen sticky top-0 z-40 shrink-0">
-        <div className="rail absolute inset-y-0 left-0 overflow-hidden bg-cabina border-r border-cabina-borde flex flex-col px-4 py-6">
+        <div className="rail absolute inset-y-0 left-0 overflow-hidden bg-cabina border-r border-cabina-borde flex flex-col px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <Link href="/dashboard" aria-label="Vector, inicio" className="flex items-center gap-3 h-11 pl-[9px] mb-8 shrink-0 hover:opacity-80 transition-opacity">
             <Isotipo sobreOscuro className="w-[30px] h-[30px] shrink-0" />
             <Logotipo className="rail-rotulo h-[22px] w-auto shrink-0 text-white" />
@@ -236,7 +236,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </header>
 
         {/* Main Content Area */}
-        <main className="relative z-10 flex-1 w-full p-4 md:p-8 lg:p-12 pt-[4.5rem] app:pt-[calc(max(58px,calc(env(safe-area-inset-top)+0.75rem))+3.75rem)] lg:pt-12 pb-[calc(7rem+env(safe-area-inset-bottom))] app:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 overflow-y-auto custom-scrollbar transition-colors">
+        <main className="relative z-10 flex-1 w-full p-4 md:p-8 lg:p-12 pt-[4.5rem] app:pt-[calc(max(58px,calc(env(safe-area-inset-top)+0.75rem))+3.75rem)] lg:pt-12 pb-[calc(7rem+env(safe-area-inset-bottom))] app:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 overflow-y-auto overflow-x-hidden custom-scrollbar transition-colors">
           <div className="w-full max-w-6xl mx-auto">
             {/* Las pestañas de la sección van antes que los carteles: son
                 navegación y no datos, y así no cambian de lugar cuando aparece

@@ -67,7 +67,7 @@ export default function CompartirMapa({ anio, avionId }: { anio: number | null; 
   const proporcion = FORMATOS.find((f) => f.id === formato)!.proporcion;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,360px)_1fr] items-start">
+    <div className="grid gap-8 ancho:grid-cols-[minmax(0,360px)_1fr] items-start">
       <div className={`relative w-full max-w-[360px] ${proporcion} rounded-2xl overflow-hidden bg-white/5 ring-1 ring-white/15`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

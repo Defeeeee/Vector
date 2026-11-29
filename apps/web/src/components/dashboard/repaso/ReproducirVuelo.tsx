@@ -259,7 +259,7 @@ export default function ReproducirVuelo({
       onPointerUp={frenar}
       onMouseDown={frenar}
       onMouseUp={frenar}
-      className="fixed inset-0 z-[300] flex flex-col lg:flex-row bg-noche text-white outline-none overscroll-none"
+      className="fixed inset-0 z-[300] flex flex-col ancho:flex-row bg-noche text-white outline-none overscroll-none"
     >
       <div className="relative isolate h-[46dvh] shrink-0 lg:h-auto lg:flex-1 lg:min-w-0">
         <ReproducirVueloMapa serie={serie} estado={estado} seguir={seguir} altitudMax={perfil.altMax} />
@@ -283,7 +283,7 @@ export default function ReproducirVuelo({
         </button>
       </div>
 
-      <div className="flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] lg:flex-none lg:w-[380px] lg:border-l lg:border-white/10 lg:px-6 lg:pt-[max(env(safe-area-inset-top),1.5rem)] lg:gap-5">
+      <div className="flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] lg:flex-none ancho:w-[380px] lg:border-l lg:border-white/10 lg:px-6 lg:pt-[max(env(safe-area-inset-top),1.5rem)] lg:gap-5">
         <div>
           <p className={ROTULO}>Repasar el vuelo</p>
           <h2 className="mt-0.5 text-base lg:text-lg font-bold leading-snug">{titulo}</h2>

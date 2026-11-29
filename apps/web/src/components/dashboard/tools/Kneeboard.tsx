@@ -146,7 +146,7 @@ export default function Kneeboard() {
     }));
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10">
+    <div className="grid grid-cols-1 ancho:grid-cols-2 gap-6 md:gap-10">
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Cronómetros</h4>

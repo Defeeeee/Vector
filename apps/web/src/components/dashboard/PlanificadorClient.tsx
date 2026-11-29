@@ -664,7 +664,7 @@ export default function PlanificadorClient({ aeronaves, rutaInicial, aeronaveIni
 
       <div
         data-imprimir="planilla"
-        className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 md:gap-10"
+        className="grid grid-cols-1 ancho:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 md:gap-10"
       >
         {/* ------------------------------------------------ Entradas ---- */}
         <div className="space-y-8" data-imprimir="no">

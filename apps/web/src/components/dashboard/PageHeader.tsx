@@ -14,7 +14,7 @@ interface PageHeaderProps {
 
 export default function PageHeader({ eyebrow, title, esLaSeccion = false, action, children }: PageHeaderProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-8 lg:gap-12">
+    <div className="flex flex-col ancho:flex-row ancho:items-end justify-between gap-3 md:gap-6 ancho:gap-12">
       {/* Eyebrow leads the title instead of trailing it: it says what section
           you are in, which is only useful *before* you read the heading. The
           accent bar that used to sit here is gone — with a neutral eyebrow the

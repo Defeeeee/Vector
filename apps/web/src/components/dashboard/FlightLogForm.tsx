@@ -586,7 +586,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
               sola, en el orden del diseño: avión y fecha, ruta, horarios, aterrizajes; lo que
               clasifica el vuelo (finalidad, libro, observaciones, CAD) va después (`order-1`).
             */}
-            <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start space-y-6 lg:space-y-0 max-lg:space-y-0 max-lg:contents">
+            <div className="lg:grid ancho:grid-cols-2 lg:gap-x-10 lg:items-start space-y-6 lg:space-y-0 max-lg:space-y-0 max-lg:contents">
               {/* Left column — the flight itself. */}
               <div className="space-y-6 max-lg:space-y-0 max-lg:contents">
               <section className="lg:hidden flex flex-col gap-2">
@@ -954,7 +954,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
           {/* 02 and 03 side by side too: both are short now, and stacking two
               short blocks was what still forced a scroll after the breakdown
               moved into the panel. */}
-          <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start space-y-8 lg:space-y-0 md:space-y-10 lg:md:space-y-0 max-lg:space-y-0 max-lg:contents">
+          <div className="lg:grid ancho:grid-cols-2 lg:gap-x-10 lg:items-start space-y-8 lg:space-y-0 md:space-y-10 lg:md:space-y-0 max-lg:space-y-0 max-lg:contents">
 
           {/* 02 — now a trigger, not thirteen rows.
               The whole breakdown lives in the slide-over below. Inline, those

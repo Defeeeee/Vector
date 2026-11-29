@@ -406,7 +406,7 @@ export default function SeguimientoVivo({ token, inicial, enTracker = false }: {
 function Pantalla({ children, enTracker = false }: { children: React.ReactNode; enTracker?: boolean }) {
   // En el tracker, menos el encabezado de 56 px (más la muesca, si hay).
   const alto = enTracker ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-top))]" : "h-[100dvh]";
-  return <main className={`dark flex ${alto} w-full flex-col overflow-hidden bg-noche text-white lg:grid lg:grid-cols-[380px_1fr]`}>{children}</main>;
+  return <main className={`dark flex ${alto} w-full flex-col overflow-hidden bg-noche text-white lg:grid ancho:grid-cols-[380px_1fr]`}>{children}</main>;
 }
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {

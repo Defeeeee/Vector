@@ -235,7 +235,7 @@ export default function FlightCard({ flight, aircraft, allAircraft, costo = null
 
           <div className="space-y-4 md:space-y-6 pt-4 border-t border-zinc-200 dark:border-white/10">
             <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Desglose</p>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 ancho:grid-cols-6 gap-3 md:gap-4">
               <MiniEdit name="pic_day_loc" label="PIC Dia Loc" val={flight.pic_day_loc} />
               <MiniEdit name="pic_day_tra" label="PIC Dia Trav" val={flight.pic_day_tra} />
               <MiniEdit name="pic_night_loc" label="PIC Noc Loc" val={flight.pic_night_loc} />
