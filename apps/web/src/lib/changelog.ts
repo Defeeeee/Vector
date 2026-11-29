@@ -1985,6 +1985,11 @@ export const CHANGELOG: VersionPublicada[] = [
  */
 export const VERSIONES_SIN_NOVEDADES: { version: string; fecha: string; motivo: string }[] = [
   {
+    version: "3.54.1",
+    fecha: "2026-11-29",
+    motivo: "En el iPad, tocar un ícono de la barra lateral la dejaba abierta: ahora se abre sólo al pasar el mouse o con el teclado, y nunca en una pantalla táctil.",
+  },
+  {
     version: "3.50.2",
     fecha: "2026-11-18",
     motivo: "El importador leía la capota como horas de simulador y vuelos de día como nocturnos. Ahora el lector lee el encabezado de cada columna, y al terminar se corrige: horas de simulador en un avión pasan a capota, y lo nocturno con el sol arriba en el despegue y el aterrizaje pasa a diurno (y lo diurno con el sol más de 6° abajo, a nocturno). Los vuelos que cruzan la puesta no se tocan.",

@@ -550,29 +550,22 @@
   width: 5rem;
   transition: width 0.18s ease-out 0.08s, box-shadow 0.18s ease-out 0.08s;
 }
-.rail:has(:focus-visible) {
-  width: 15rem;
-  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
-  transition-delay: 0s;
-}
 .rail-rotulo {
   opacity: 0;
   white-space: nowrap;
   transition: opacity 0.08s linear;
 }
-.rail:has(:focus-visible) .rail-rotulo {
-  opacity: 1;
-  transition: opacity 0.15s ease 0.12s;
-}
-/* Al pasar el mouse, sólo donde hay mouse: en el iPad un toque deja el `:hover` pegado y la barra
-   quedaba abierta tapando la página. */
+/* Sólo donde hay mouse: en el iPad un toque deja el `:hover` pegado, y con el teclado conectado Safari
+   puede dar el foco del toque por visible; las dos cosas dejaban la barra abierta tapando la página. */
 @media (hover: hover) {
-  .rail:hover {
+  .rail:hover,
+  .rail:has(:focus-visible) {
     width: 15rem;
     box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
     transition-delay: 0s;
   }
-  .rail:hover .rail-rotulo {
+  .rail:hover .rail-rotulo,
+  .rail:has(:focus-visible) .rail-rotulo {
     opacity: 1;
     transition: opacity 0.15s ease 0.12s;
   }
