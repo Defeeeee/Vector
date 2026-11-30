@@ -5,6 +5,9 @@ import { NotamEnSimple } from "@/components/dashboard/NotamEnSimple";
 import { AlertTriangle, CloudSun, Loader2 } from "lucide-react";
 import FranjaGuardado from "../FranjaGuardado";
 import { origenGuardado } from "@/lib/dato-guardado";
+import { MetarCompacto, TafEnFranjas } from "../ClimaAerodromo";
+import { horaArgentina } from "@/lib/clima-piloto";
+import type { Pista } from "@/lib/briefing";
 
 /**
  * METAR, TAF y NOTAM de los aeródromos del plan, a la hora del vuelo
@@ -28,7 +31,9 @@ interface Aerodromo {
   codigo: string;
   hora: string;
   metar: { estacion: string; distanciaNm: number | null; texto: string; hace: string | null; viejo: boolean; observadoEn?: string | null } | null;
-  taf: { estacion: string; distanciaNm: number | null; lineas: string[] | null; aviso: string | null } | null;
+  taf: { estacion: string; distanciaNm: number | null; lineas: string[] | null; aviso: string | null; crudo?: string; horaMs?: number } | null;
+  elevacionFt?: number;
+  pistas?: Pista[];
   notams: { afectan: Notam[]; revisar: Notam[]; noEnTuHorario: Notam[]; permanentes: Notam[] } | null;
 }
 
@@ -121,7 +126,15 @@ export default function MeteoDelVuelo({
               <FranjaGuardado dato="metar" observadoEn={a.metar.observadoEn} capturadoEn={guardado.capturadoEn} />
             )}
             {a.metar ? (
-              <p className="data text-[11px] leading-relaxed text-zinc-800 dark:text-zinc-200 break-words">{a.metar.texto}</p>
+              <>
+                {/* Leído como en la ficha de Aeródromos (3.62.0); el crudo, siempre abajo. */}
+                <MetarCompacto
+                  metar={a.metar.texto}
+                  elevacionFt={a.metar.estacion === a.codigo ? a.elevacionFt : undefined}
+                  pistas={a.metar.estacion === a.codigo ? a.pistas : []}
+                />
+                <p className="data text-[10px] leading-relaxed text-zinc-500 break-words pt-1">{a.metar.texto}</p>
+              </>
             ) : (
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Sin METAR en {a.codigo} ni a menos de 60 NM.</p>
             )}
@@ -130,9 +143,12 @@ export default function MeteoDelVuelo({
           <div className="space-y-1">
             <p className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
               TAF a las <span className="data">{a.hora.slice(-5)}</span>
+              {a.taf?.horaMs !== undefined && <span className="font-normal text-zinc-500"> ({horaArgentina(a.taf.horaMs).slice(-5)} argentina)</span>}
               {a.taf && <span className="font-normal text-zinc-500 dark:text-zinc-400">{de(a.taf.estacion, a.codigo, a.taf.distanciaNm)}</span>}
             </p>
-            {a.taf?.lineas ? (
+            {a.taf?.lineas && a.taf.crudo && a.taf.horaMs !== undefined ? (
+              <TafEnFranjas crudo={a.taf.crudo} referenciaIso={new Date().toISOString()} alrededorDe={a.taf.horaMs} />
+            ) : a.taf?.lineas ? (
               <ul className="space-y-0.5">
                 {a.taf.lineas.map((l, i) => (
                   <li key={i} className="data text-[11px] leading-relaxed text-zinc-800 dark:text-zinc-200 break-words">

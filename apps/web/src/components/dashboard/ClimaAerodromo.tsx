@@ -104,11 +104,9 @@ function arco(a: number, b: number): string {
 const cabecera = (x: string) => x.replace(/^(\d)(?!\d)/, "0$1");
 
 /** Cada cabecera con su viento de frente (o de cola) y su cruzado; la que conviene, primero. */
-function VientoEnPistas({ pistas, viento, estimada }: { pistas: Pista[]; viento: NonNullable<Condiciones["viento"]>; estimada: boolean }) {
-  if (viento.dirT === null || viento.kt === 0) {
-    return <p className="text-[13px] text-zinc-400">{viento.kt === 0 ? "Calma: cualquier cabecera." : "Viento variable: no hay una cabecera que convenga."}</p>;
-  }
-  const cabeceras = pistas
+export function cabecerasConViento(pistas: Pista[], viento: NonNullable<Condiciones["viento"]>) {
+  if (viento.dirT === null || viento.kt === 0) return [];
+  return pistas
     .flatMap((p) => [
       { nombre: cabecera(p.le), rumboT: p.rumboT },
       { nombre: cabecera(p.he), rumboT: (p.rumboT + 180) % 360 },
@@ -119,6 +117,13 @@ function VientoEnPistas({ pistas, viento, estimada }: { pistas: Pista[]; viento:
       return { ...c, frente: w.headwind, cruzado: Math.abs(w.crosswind), lado: w.crosswind >= 0 ? "derecha" : "izquierda", cruzadoRafaga: r ? Math.abs(r.crosswind) : null };
     })
     .sort((a, b) => b.frente - a.frente || a.cruzado - b.cruzado);
+}
+
+function VientoEnPistas({ pistas, viento, estimada }: { pistas: Pista[]; viento: NonNullable<Condiciones["viento"]>; estimada: boolean }) {
+  if (viento.dirT === null || viento.kt === 0) {
+    return <p className="text-[13px] text-zinc-400">{viento.kt === 0 ? "Calma: cualquier cabecera." : "Viento variable: no hay una cabecera que convenga."}</p>;
+  }
+  const cabeceras = cabecerasConViento(pistas, viento);
   const max = Math.max(viento.rafagaKt ?? viento.kt, 10);
   return (
     <div className="space-y-2.5">
@@ -163,20 +168,20 @@ function FilaTaf({ f, conDia }: { f: ReturnType<typeof franjasDelTaf>[number]; c
     f.cond.tiempo.length ? f.cond.tiempo.join(", ") : f.cond.sinTiempo ? "termina el mal tiempo" : null,
   ].filter(Boolean);
   return (
-    <div className={`grid grid-cols-[5.5rem_1fr] sm:grid-cols-[8.5rem_6.5rem_1fr] gap-x-3 gap-y-1 py-3 border-t border-white/[0.06] ${cambio ? "sm:pl-0" : ""}`}>
+    <div className={`grid grid-cols-[5.5rem_1fr] @xl:grid-cols-[8.5rem_6.5rem_1fr] gap-x-3 gap-y-1 py-3 border-t border-white/[0.06]`}>
       <p className="font-mono text-[12px] leading-snug text-zinc-300">
         {conDia && <span className="block text-[10px] uppercase tracking-wider text-zinc-500">{diaArgentina(f.desde)}</span>}
         {relojArgentina(f.desde)}–{diaArgentina(f.hasta) !== diaArgentina(f.desde) ? `${diaArgentina(f.hasta).split(" ")[0]} ` : ""}
         {relojArgentina(f.hasta)}
       </p>
-      <p className={`hidden sm:flex items-center gap-1.5 font-mono text-[11px] font-bold ${f.categoria ? TONO[f.categoria].texto : "text-zinc-500"}`}>
+      <p className={`hidden @xl:flex items-center gap-1.5 font-mono text-[11px] font-bold ${f.categoria ? TONO[f.categoria].texto : "text-zinc-500"}`}>
         {f.categoria && <span className={`w-2 h-2 rounded-full ${TONO[f.categoria].punto}`} />}
         {f.categoria ?? "—"}
       </p>
       <div className="min-w-0">
         <p className="text-[13px] leading-snug text-zinc-200">
           <span className={`mr-1.5 font-mono text-[10px] uppercase tracking-wider ${cambio ? "text-amber-400" : "text-zinc-500"}`}>{f.como}</span>
-          <span className={`sm:hidden mr-1.5 font-mono text-[10px] font-bold ${f.categoria ? TONO[f.categoria].texto : "text-zinc-500"}`}>{f.categoria}</span>
+          <span className={`@xl:hidden mr-1.5 font-mono text-[10px] font-bold ${f.categoria ? TONO[f.categoria].texto : "text-zinc-500"}`}>{f.categoria}</span>
           {partes.length ? partes.join(" · ") : "Sin cambios que Vector sepa leer: mirá el original."}
         </p>
       </div>
@@ -333,7 +338,7 @@ export function ClimaAerodromo({
             {taf && <p className="font-mono text-[11px] text-zinc-500">hasta {horaArgentina(taf.hasta)} · hora argentina</p>}
           </div>
           {taf && franjas.length > 0 ? (
-            <div>
+            <div className="@container">
               {franjas.map((f, i) => (
                 <Fragment key={i}>
                   <FilaTaf f={f} conDia={i === 0 || diaArgentina(f.desde) !== diaArgentina(franjas[i - 1].desde)} />
@@ -356,5 +361,116 @@ export function ClimaAerodromo({
         </p>
       )}
     </section>
+  );
+}
+
+/* ------------------------------------------- versión compacta (3.62.0) */
+
+/**
+ * El mismo METAR leído, en chico: para la tarjeta de cada aeródromo de la ruta (Mapa) y del plan
+ * de vuelo. Cinco datos en una fila, el mal tiempo, la cabecera que conviene y nada más; el crudo
+ * lo pone quien lo usa (cada pantalla tiene su forma de copiarlo o marcar que es guardado).
+ */
+export function MetarCompacto({
+  metar,
+  categoria,
+  elevacionFt,
+  pistas = [],
+  estimada,
+}: {
+  metar: string;
+  categoria?: string | null;
+  elevacionFt?: number;
+  pistas?: Pista[];
+  estimada?: boolean;
+}) {
+  const c = leerMetar(metar);
+  const cat: Categoria | null = esCategoria(categoria) ? categoria : categoriaDe(c);
+  const techo = techoFt(c);
+  const densidad =
+    c.qnhHpa !== null && c.tempC !== null && elevacionFt !== undefined
+      ? computeAltitude({ elevationFt: elevacionFt, qnhHpa: c.qnhHpa, oatC: c.tempC }).densityAltitude
+      : null;
+  const mejor = c.viento ? cabecerasConViento(pistas, c.viento)[0] : undefined;
+  const datos: [string, string, string | null][] = [
+    ["Viento", textoViento(c.viento ? { ...c.viento, rafagaKt: null } : null) ?? "—", c.viento?.rafagaKt ? `ráf. ${c.viento.rafagaKt}` : c.viento?.variaEntre ? `${c.viento.variaEntre[0]}–${c.viento.variaEntre[1]}°` : null],
+    ["Visib.", c.visibilidadM === null ? "—" : c.visibilidadM >= 10000 ? "10 km+" : (textoVisibilidad(c) ?? "—"), null],
+    ["Techo", techo !== null ? `${miles(techo)} ft` : c.sinNubes || c.nubes.length ? "Sin techo" : "—", null],
+    ["Temp.", c.tempC !== null ? `${c.tempC}°` : "—", c.rocioC !== null ? `rocío ${c.rocioC}°` : null],
+    ["QNH", c.qnhHpa !== null ? String(c.qnhHpa) : "—", densidad !== null ? `DA ${miles(Math.round(densidad / 100) * 100)}` : null],
+  ];
+  return (
+    <div className="@container space-y-2.5">
+      {cat && (
+        <p className="flex items-center gap-2 text-[12px] text-zinc-400">
+          <span className={`w-2 h-2 rounded-full ${TONO[cat].punto}`} />
+          <span className={`font-mono font-bold ${TONO[cat].texto}`}>{cat}</span>
+          <span>{SIGNIFICADO[cat]}</span>
+        </p>
+      )}
+      <div className="grid grid-cols-3 @lg:grid-cols-5 gap-x-4 gap-y-2.5">
+        {datos.map(([r, v, a]) => (
+          <div key={r} className="min-w-0">
+            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">{r}</p>
+            <p className="font-display text-[15px] leading-tight font-bold text-white truncate">{v}</p>
+            {a && <p className="font-mono text-[10px] text-zinc-500 truncate">{a}</p>}
+          </div>
+        ))}
+      </div>
+      {c.nubes.length > 0 && <p className="text-[12px] text-zinc-400">{textoNubes(c)}</p>}
+      {(c.tiempo.length > 0 || c.nubes.some((n) => n.tipo === "CB")) && (
+        <p className="flex items-center gap-1.5 text-[12px] text-amber-300">
+          <CloudRain className="w-3.5 h-3.5 shrink-0" />
+          {[...c.tiempo, ...(c.nubes.some((n) => n.tipo === "CB") ? ["nubes de tormenta (CB)"] : [])].map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(", ")}
+        </p>
+      )}
+      {mejor ? (
+        <p className="text-[12px] text-zinc-300">
+          Conviene la <span className="font-mono font-bold text-aviation-cyan">{mejor.nombre}</span>:{" "}
+          <span className={mejor.frente < -0.5 ? "text-red-300" : ""}>
+            {Math.round(Math.abs(mejor.frente))} kt {mejor.frente < -0.5 ? "de cola" : "de frente"}
+          </span>
+          , {Math.round(mejor.cruzado)} kt cruzado{mejor.cruzado >= 0.5 ? ` de la ${mejor.lado}` : ""}
+          {mejor.cruzadoRafaga !== null && Math.round(mejor.cruzadoRafaga) > Math.round(mejor.cruzado) ? ` (${Math.round(mejor.cruzadoRafaga)} con ráfaga)` : ""}.
+          {estimada && <span className="text-zinc-500"> Rumbo estimado de la pista, ±5°.</span>}
+        </p>
+      ) : (
+        c.viento && c.viento.kt > 0 && c.viento.dirT !== null && pistas.length === 0 && (
+          <p className="text-[11px] text-zinc-500">No conocemos las pistas de este aeródromo para cruzarlas con el viento.</p>
+        )
+      )}
+    </div>
+  );
+}
+
+/**
+ * El TAF por franjas en hora argentina, con el original plegado. `alrededorDe` deja sólo lo que
+ * vale a esa hora (el plan de vuelo: el TAF a la hora de la salida o de la llegada).
+ */
+export function TafEnFranjas({ crudo, referenciaIso, alrededorDe }: { crudo: string; referenciaIso: string; alrededorDe?: number }) {
+  const taf = parsearTaf(crudo, referenciaIso);
+  const ahora = Date.parse(referenciaIso);
+  let franjas = taf ? franjasDelTaf(taf).filter((f) => f.hasta > ahora) : [];
+  if (taf && alrededorDe !== undefined) {
+    const vigente = [...franjas].reverse().find((f) => (f.tipo === "BASE" || f.tipo === "FM") && f.desde <= alrededorDe);
+    franjas = franjas.filter(
+      (f) =>
+        f === vigente ||
+        (f.tipo === "BECMG" && vigente && f.desde >= vigente.desde && f.desde <= alrededorDe) ||
+        ((f.tipo === "TEMPO" || f.tipo === "PROB") && f.desde <= alrededorDe && alrededorDe < f.hasta),
+    );
+  }
+  return (
+    <div className="@container">
+      {taf && franjas.length > 0 ? (
+        franjas.map((f, i) => <FilaTaf key={i} f={f} conDia={i === 0 || diaArgentina(f.desde) !== diaArgentina(franjas[i - 1].desde)} />)
+      ) : (
+        <p className="text-[12px] text-zinc-400">{taf ? "El TAF no cubre esa hora." : "No pudimos leer este TAF: está abajo tal cual."}</p>
+      )}
+      <details className="pt-1">
+        <summary className="cursor-pointer font-mono text-[11px] text-zinc-500 hover:text-zinc-300">el TAF original</summary>
+        <p className="mt-2 font-mono text-[10px] leading-relaxed text-zinc-500 break-words select-all whitespace-pre-line">{crudo}</p>
+      </details>
+    </div>
   );
 }

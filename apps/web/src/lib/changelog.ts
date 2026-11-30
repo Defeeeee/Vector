@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.62.0",
+    fecha: "2026-11-30",
+    titulo: "El tiempo, leído también en la ruta y en el plan",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "El METAR y el TAF leídos en el Mapa y en el plan de vuelo",
+        texto: "El briefing de la ruta y la meteo del plan de vuelo muestran el tiempo como la ficha del aeródromo: viento, visibilidad, techo, temperatura y QNH con la altitud de densidad, la cabecera que conviene y el TAF por franjas en hora argentina (en el plan, lo que vale a tu hora de salida o de llegada). El original sigue abajo.",
+        href: "/dashboard/mapa",
+        cta: "Abrir el Mapa",
+      },
+    ],
+  },
+  {
     version: "3.61.0",
     fecha: "2026-11-29",
     titulo: "El tiempo del aeródromo, rehecho",

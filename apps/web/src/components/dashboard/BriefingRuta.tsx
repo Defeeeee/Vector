@@ -11,22 +11,19 @@ import {
   Copy,
   HelpCircle,
   RefreshCw,
-  Wind,
 } from "lucide-react";
 import {
-  mejorPista,
   pistasDesdeMadhel,
   veredictoDeRuta,
   type CategoriaVuelo,
   type EstacionRuta,
   type Pista,
 } from "@/lib/briefing";
-import { computeAltitude } from "@/lib/aviation";
-import { fmt } from "./tools/ToolPrimitives";
 import { fichaDesdeElNavegador } from "@/lib/anac-navegador";
 import { origenGuardado, type CausaGuardado } from "@/lib/dato-guardado";
 import { horaDeObservacion } from "@/lib/frescura";
 import FranjaGuardado from "./FranjaGuardado";
+import { MetarCompacto, TafEnFranjas } from "./ClimaAerodromo";
 
 /**
  * El briefing meteorológico de la ruta, adentro del planificador.
@@ -318,24 +315,18 @@ function TarjetaEstacion({ punto, datos }: { punto: Punto; datos: DatosEstacion 
       ? punto.pistas
       : pistasDesdeMadhel(datos.madhel?.runways ?? [], punto.variacionW);
 
-  const cruzado = mejorPista(pistas, datos.vientoDir, datos.vientoKt);
   const estimada = pistas.some((p) => p.fuente === "estimada");
-
-  // Densidad de altitud: `computeAltitude` existía y nadie la usaba en el preflight.
-  // Ahora el QNH viene del METAR en vez de tipearse a mano.
-  const densidad =
-    punto.elevacionFt !== undefined && datos.qnhHpa !== null && datos.tempC !== null
-      ? computeAltitude({ elevationFt: punto.elevacionFt, qnhHpa: datos.qnhHpa, oatC: datos.tempC })
-      : null;
 
   return (
     <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-carbon px-4 py-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold text-zinc-900 dark:text-white">{punto.codigo}</span>
         <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{punto.label}</span>
-        <span className={`font-mono text-[11px] font-bold ml-auto ${COLOR_CATEGORIA[datos.categoria]}`}>
-          {datos.categoria === "UNK" ? "sin datos" : datos.categoria}
-        </span>
+        {!datos.metar && (
+          <span className={`font-mono text-[11px] font-bold ml-auto ${COLOR_CATEGORIA[datos.categoria]}`}>
+            {datos.categoria === "UNK" ? "sin datos" : datos.categoria}
+          </span>
+        )}
       </div>
 
       {/* Bug 3 de la pantalla vieja: el METAR podía ser de otra estación y no se decía. */}
@@ -346,37 +337,17 @@ function TarjetaEstacion({ punto, datos }: { punto: Punto; datos: DatosEstacion 
         </p>
       )}
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 font-mono text-[11px] text-zinc-600 dark:text-zinc-300">
-        {datos.vientoKt !== null && (
-          <span className="inline-flex items-center gap-1">
-            <Wind className="w-3 h-3 text-zinc-400" />
-            {datos.vientoDir !== null ? String(datos.vientoDir).padStart(3, "0") : "VRB"}/{datos.vientoKt} kt
-          </span>
-        )}
-        {datos.tempC !== null && <span>{datos.tempC} °C</span>}
-        {datos.qnhHpa !== null && <span>Q{datos.qnhHpa}</span>}
-        {densidad && <span>DA {fmt(densidad.densityAltitude, 0)} ft</span>}
-      </div>
-
-      {/* El viento cruzado de verdad, contra el rumbo verdadero de la pista. */}
-      {cruzado ? (
-        <p className="text-[12px] text-zinc-700 dark:text-zinc-200 mt-2">
-          Pista <strong>{cruzado.cabecera}</strong>: {fmt(cruzado.cruzadoKt, 0)} kt cruzado por la{" "}
-          {cruzado.desde}, {fmt(cruzado.frenteKt, 0)} kt de frente.
-          {estimada && (
-            <span className="text-zinc-400 dark:text-zinc-500">
-              {" "}— rumbo estimado del designador, ±5°.
-            </span>
-          )}
-        </p>
-      ) : (
-        pistas.length === 0 &&
-        datos.vientoKt !== null &&
-        datos.vientoKt > 0 && (
-          <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-2">
-            No tenemos el rumbo de la pista de este aeródromo, así que no podemos calcular el cruzado.
-          </p>
-        )
+      {/* El METAR leído (3.62.0), con el mismo diseño que la ficha de Aeródromos. */}
+      {datos.metar && (
+        <div className="mt-3">
+          <MetarCompacto
+            metar={datos.metar}
+            categoria={datos.categoria === "UNK" ? null : datos.categoria}
+            elevacionFt={punto.elevacionFt}
+            pistas={pistas}
+            estimada={estimada}
+          />
+        </div>
       )}
 
       {/* Sin señal (3.46.0): el METAR y el TAF son los de la última vez, con su edad a la vista. */}
@@ -415,7 +386,7 @@ function TarjetaEstacion({ punto, datos }: { punto: Punto; datos: DatosEstacion 
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-aviation-blue mt-2"
         >
           <ChevronDown className={`w-3 h-3 transition-transform ${abierto ? "rotate-180" : ""}`} />
-          {abierto ? "Menos" : "TAF, NOTAMs y datos del aeródromo"}
+          {abierto ? "Menos" : "Pronóstico, NOTAM y datos del aeródromo"}
           {datos.notams?.length ? ` (${datos.notams.length} NOTAM)` : ""}
         </button>
       )}
@@ -429,10 +400,8 @@ function TarjetaEstacion({ punto, datos }: { punto: Punto; datos: DatosEstacion 
                   <FranjaGuardado dato="taf" capturadoEn={datos.climaGuardado.capturadoEn} />
                 </div>
               )}
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">TAF</p>
-              <p className="font-mono text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-400 break-all select-all">
-                {datos.taf}
-              </p>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Pronóstico · TAF · hora argentina</p>
+              <TafEnFranjas crudo={datos.taf} referenciaIso={new Date().toISOString()} />
             </div>
           )}
 

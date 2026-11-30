@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.62.0 — El tiempo, leído también en la ruta y en el plan
+
+_30 de noviembre de 2026_
+
+- **El METAR y el TAF leídos en el Mapa y en el plan de vuelo** — El briefing de la ruta y la meteo del plan de vuelo muestran el tiempo como la ficha del aeródromo: viento, visibilidad, techo, temperatura y QNH con la altitud de densidad, la cabecera que conviene y el TAF por franjas en hora argentina (en el plan, lo que vale a tu hora de salida o de llegada). El original sigue abajo.
+
 ## v3.61.0 — El tiempo del aeródromo, rehecho
 
 _29 de noviembre de 2026_

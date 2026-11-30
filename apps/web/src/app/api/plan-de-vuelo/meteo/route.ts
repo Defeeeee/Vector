@@ -103,6 +103,9 @@ export async function GET(req: NextRequest) {
           estacion: t.icao,
           distanciaNm: t.distanciaNm ? Math.round(t.distanciaNm) : null,
           lineas,
+          // El crudo y la hora (3.62.0): la pantalla lo dibuja por franjas en hora argentina.
+          crudo: tafDe.get(t.icao)!,
+          horaMs: hora,
           // Fuera de la validez: se dice hasta cuándo llega, no se inventa.
           aviso: lineas ? null : hora >= parseado.hasta ? `El TAF llega hasta las ${horaZ(parseado.hasta)}: todavía no cubre tu hora.` : `El TAF empieza a las ${horaZ(parseado.desde)}.`,
         }
@@ -118,6 +121,9 @@ export async function GET(req: NextRequest) {
       rol: ROLES[rol],
       codigo,
       hora: horaZ(hora),
+      // Para leer el METAR como en la ficha: la altitud de densidad y la cabecera que conviene.
+      elevacionFt: getAirport(codigo)?.elevation ?? undefined,
+      pistas: getAirport(codigo)?.pistas ?? [],
       metar,
       taf,
       notams: lista === null || lista === undefined
