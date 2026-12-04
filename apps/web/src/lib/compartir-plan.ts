@@ -74,8 +74,8 @@ export function salidaIso(f: Pick<FormularioPlan, "dofUtc" | "eobtUtc">, demoras
   return Number.isNaN(t) || new Date(t).toISOString() !== iso ? null : iso;
 }
 
-/** Cuánto antes de la salida el backend deja compartir (24 h) y cuánto después (12 h). */
-export const MAXIMO_ADELANTO_MS = 24 * 3600_000;
+/** Cuánto antes de la salida el backend deja compartir (7 días) y cuánto después (12 h). */
+export const MAXIMO_ADELANTO_MS = 7 * 24 * 3600_000;
 export const MAXIMO_ATRASO_MS = 12 * 3600_000;
 
 /**
@@ -94,7 +94,7 @@ export function motivoParaNoCompartir(
   const salida = salidaIso(f, demoras);
   if (!salida) return "Para compartir el vuelo hace falta la fecha y la hora de salida (en UTC).";
   const dif = Date.parse(salida) - Date.parse(ahoraIso);
-  if (dif > MAXIMO_ADELANTO_MS) return "Se puede compartir hasta 24 horas antes de la salida: volvé más cerca.";
+  if (dif > MAXIMO_ADELANTO_MS) return "Se puede compartir hasta 7 días antes de la salida: volvé más cerca.";
   if (-dif > MAXIMO_ATRASO_MS) return "La salida de este plan fue hace más de 12 horas.";
   return null;
 }

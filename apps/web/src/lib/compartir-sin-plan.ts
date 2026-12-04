@@ -13,7 +13,7 @@ import { distanciaNmPrecisa } from "@/lib/distance";
 
 const DESFASE_MS = 3 * 3600_000;
 /** Los mismos topes que el backend: `SALIDA_MAXIMA_ADELANTO` y `SALIDA_MAXIMA_ATRASO`. */
-const MAXIMO_ADELANTO_MS = 24 * 3600_000;
+const MAXIMO_ADELANTO_MS = 7 * 24 * 3600_000;
 const MAXIMO_ATRASO_MS = 12 * 3600_000;
 export const DURACION_MINIMA_MIN = 10;
 export const DURACION_MAXIMA_MIN = 720;
@@ -141,7 +141,7 @@ export function validarSinPlan(b: BorradorSinPlan, ahoraIso: string): { error: s
   const salida = salidaArgentinaAUtc(b.fecha, b.hora);
   if (!salida) return { error: "Escribí la fecha y la hora de salida (hora argentina, 24 h: 09:30)." };
   const dif = Date.parse(salida) - Date.parse(ahoraIso);
-  if (dif > MAXIMO_ADELANTO_MS) return { error: "Se puede compartir hasta 24 horas antes de la salida: volvé más cerca." };
+  if (dif > MAXIMO_ADELANTO_MS) return { error: "Se puede compartir hasta 7 días antes de la salida: volvé más cerca." };
   if (-dif > MAXIMO_ATRASO_MS) return { error: "Esa salida fue hace más de 12 horas." };
   const min = minutosDeDuracion(b.duracion);
   if (min === null) return { error: "Escribí la duración en horas y minutos (1:30)." };

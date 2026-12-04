@@ -135,9 +135,10 @@ ADSB_ULTIMAS = 800
 MARGEN_DE_VENCIMIENTO = timedelta(hours=2)
 #: El plan sin duración (casilla 16) vale por esto.
 DURACION_POR_DEFECTO_MIN = 120
-#: Se puede compartir un vuelo que sale dentro de 24 h como mucho (si no, el link ocuparía el
-#: "uno activo por piloto" y tomaría el Mapa de hoy) y uno que salió hace 12 h como mucho.
-SALIDA_MAXIMA_ADELANTO = timedelta(hours=24)
+#: Se puede compartir un vuelo que sale dentro de 7 días como mucho y uno que salió hace 12 h como
+#: mucho. Hasta el 2026-12-04 eran 24 h, por el "uno activo por piloto"; desde la migración 055 hay
+#: `TOPE_ACTIVOS`, y un link armado el jueves para el sábado no le estorba a nadie.
+SALIDA_MAXIMA_ADELANTO = timedelta(days=7)
 SALIDA_MAXIMA_ATRASO = timedelta(hours=12)
 
 #: Migración 055: cuántos seguimientos sin terminar (y sin vencer) puede tener una cuenta a la vez.
@@ -549,7 +550,7 @@ def vencimiento_desde_plan(salida: datetime, duracion_min: int, ahora: datetime)
 def salida_aceptable(salida: datetime, ahora: datetime) -> Optional[str]:
     """`None` si se puede compartir un vuelo que sale a esa hora, o por qué no."""
     if salida - ahora > SALIDA_MAXIMA_ADELANTO:
-        return "Ese vuelo sale dentro de más de 24 horas: compartilo más cerca de la salida."
+        return "Ese vuelo sale dentro de más de 7 días: compartilo más cerca de la salida."
     if ahora - salida > SALIDA_MAXIMA_ATRASO:
         return "La salida de ese plan fue hace más de 12 horas."
     return None

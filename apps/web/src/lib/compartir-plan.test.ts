@@ -71,8 +71,9 @@ describe("cuándo todavía no se puede compartir", () => {
   it("cancelado", () => {
     expect(motivoParaNoCompartir(plan, [], ahora, true)).toMatch(/cancelado/);
   });
-  it("más de 24 horas antes o 12 horas después", () => {
-    expect(motivoParaNoCompartir({ ...plan, dofUtc: "2026-11-13" }, [], ahora, false)).toMatch(/24 horas/);
+  it("más de 7 días antes o 12 horas después", () => {
+    expect(motivoParaNoCompartir({ ...plan, dofUtc: "2026-11-13" }, [], ahora, false)).toBeNull();
+    expect(motivoParaNoCompartir({ ...plan, dofUtc: "2026-11-19" }, [], ahora, false)).toMatch(/7 días/);
     expect(motivoParaNoCompartir({ ...plan, dofUtc: "2026-11-10" }, [], ahora, false)).toMatch(/12 horas/);
   });
 });

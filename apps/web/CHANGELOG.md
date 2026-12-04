@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.62.2 — Compartir con días de anticipación
+
+_4 de diciembre de 2026_
+
+- **Un vuelo se comparte hasta 7 días antes** — Antes había que esperar a estar a 24 horas de la salida. Ahora el link se puede armar hasta una semana antes, desde un plan o sin plan.
+
 ## v3.62.1 — Compartir un vuelo local
 
 _4 de diciembre de 2026_

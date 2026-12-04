@@ -102,7 +102,8 @@ describe("validarSinPlan", () => {
     expect(validarSinPlan({ ...base, destino: { codigo: "LAD2013", nombre: "x" } }, AHORA)).toHaveProperty("error");
   });
   it("respeta los topes de salida del backend", () => {
-    expect(validarSinPlan({ ...base, fecha: "2026-11-17" }, AHORA)).toHaveProperty("error");
+    expect(validarSinPlan({ ...base, fecha: "2026-11-17" }, AHORA)).toHaveProperty("datos");
+    expect(validarSinPlan({ ...base, fecha: "2026-11-23" }, AHORA)).toHaveProperty("error");
     expect(validarSinPlan({ ...base, fecha: "2026-11-14", hora: "10:00" }, AHORA)).toHaveProperty("error");
     expect(validarSinPlan({ ...base, fecha: "2026-11-15", hora: "05:00" }, AHORA)).toHaveProperty("datos");
   });

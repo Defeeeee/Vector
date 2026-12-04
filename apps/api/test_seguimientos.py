@@ -299,7 +299,8 @@ check("vence a la salida + duración + el margen", vencimiento_desde_plan(sal, 9
 check("no es 12 horas desde que se creó", vencimiento_desde_plan(sal, 90, T0) - T0 != timedelta(hours=12))
 check("un vuelo que ya salió vence al menos en una hora", vencimiento_desde_plan(sal, 30, sal + timedelta(hours=5)) == sal + timedelta(hours=6))
 check("se puede compartir uno que sale en 23 h", salida_aceptable(T0 + timedelta(hours=23), T0) is None)
-check("no uno que sale en 25 h", salida_aceptable(T0 + timedelta(hours=25), T0) is not None)
+check("sí uno que sale en 25 h", salida_aceptable(T0 + timedelta(hours=25), T0) is None)
+check("no uno que sale en 8 días", salida_aceptable(T0 + timedelta(days=8), T0) is not None)
 check("ni uno que salió hace 13 h", salida_aceptable(T0 - timedelta(hours=13), T0) is not None and salida_aceptable(T0 - timedelta(hours=11), T0) is None)
 check("el pedido desde un plan limpia la ruta y exige un id de plan", SeguimientoDesdePlan(plan_id="11111111-1111-1111-1111-111111111111", ruta=" SADF  SADM ").ruta == "SADF SADM" and falla(lambda: SeguimientoDesdePlan(plan_id="no-es-un-uuid")))
 check("y no trae matrícula, salida ni duración: salen del plan", not ({"matricula", "salida", "salida_prevista", "duracion"} & set(SeguimientoDesdePlan.model_fields)))
@@ -501,7 +502,7 @@ check("sin plan: menos de 10 minutos se rechaza", falla(lambda: SeguimientoSinPl
 check("sin plan: más de 12 horas se rechaza", falla(lambda: SeguimientoSinPlan(**{**_base, "duracion_min": 721})))
 check("sin plan: sin avión se rechaza", falla(lambda: SeguimientoSinPlan(**{k: x for k, x in _base.items() if k != "aircraft_id"})))
 check("sin plan: vence a la salida más la duración más el margen", vencimiento_desde_plan(sp.salida, 90, sp.salida - timedelta(hours=1)) == sp.salida + timedelta(minutes=90) + MARGEN_DE_VENCIMIENTO)
-check("sin plan: vale la misma regla de salida que un plan", salida_aceptable(sp.salida + timedelta(hours=30), sp.salida) is not None and salida_aceptable(sp.salida, sp.salida) is None)
+check("sin plan: vale la misma regla de salida que un plan", salida_aceptable(sp.salida + timedelta(days=8), sp.salida) is not None and salida_aceptable(sp.salida, sp.salida) is None)
 _fila_sp = {"nombre": "Lucía", "ruta": "SADM SAEZ", "puntos": puntos_sin_plan(_o, _d), "ruta_orientativa": True, "salida_prevista": sp.salida.isoformat(), "matricula_adsb": "LVABC", "avion_matricula": None, "mostrar_matricula": False,
             "vence_at": (sp.salida + timedelta(hours=4)).isoformat(), "terminado_at": None, "created_at": T0.isoformat(), "plan_id": None, "user_id": "u-secreto"}
 _vsp = vista_publica(_fila_sp, sp.salida - timedelta(minutes=20))

@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.62.2",
+    fecha: "2026-12-04",
+    titulo: "Compartir con días de anticipación",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "Un vuelo se comparte hasta 7 días antes",
+        texto: "Antes había que esperar a estar a 24 horas de la salida. Ahora el link se puede armar hasta una semana antes, desde un plan o sin plan.",
+        href: "/dashboard/mapa/compartir",
+        cta: "Compartir un vuelo",
+      },
+    ],
+  },
+  {
     version: "3.62.1",
     fecha: "2026-12-04",
     titulo: "Compartir un vuelo local",
