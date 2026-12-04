@@ -97,8 +97,8 @@ describe("validarSinPlan", () => {
     expect(validarSinPlan({ ...base, hora: "" }, AHORA)).toHaveProperty("error");
     expect(validarSinPlan({ ...base, duracion: "" }, AHORA)).toHaveProperty("error");
   });
-  it("no acepta el mismo aeródromo ni uno sin lugar", () => {
-    expect(validarSinPlan({ ...base, destino: MORON }, AHORA)).toHaveProperty("error");
+  it("acepta un local y no acepta un aeródromo sin lugar", () => {
+    expect(validarSinPlan({ ...base, destino: MORON }, AHORA)).toHaveProperty("datos");
     expect(validarSinPlan({ ...base, destino: { codigo: "LAD2013", nombre: "x" } }, AHORA)).toHaveProperty("error");
   });
   it("respeta los topes de salida del backend", () => {

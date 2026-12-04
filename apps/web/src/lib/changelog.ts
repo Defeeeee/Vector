@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.62.1",
+    fecha: "2026-12-04",
+    titulo: "Compartir un vuelo local",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "Los locales también se comparten",
+        texto: "«Compartir tu vuelo» ya acepta la misma salida y el mismo destino. Quien mira ve el avión en vivo, y el aterrizaje se detecta cuando vuelve después de haber volado un rato.",
+        href: "/dashboard/mapa/compartir",
+        cta: "Compartir un vuelo",
+      },
+    ],
+  },
+  {
     version: "3.62.0",
     fecha: "2026-11-30",
     titulo: "El tiempo, leído también en la ruta y en el plan",

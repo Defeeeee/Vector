@@ -135,7 +135,9 @@ export function validarSinPlan(b: BorradorSinPlan, ahoraIso: string): { error: s
   if (!b.destino) return { error: "Falta el aeródromo de destino." };
   const sinLugar = [b.origen, b.destino].find((p) => p.lat === undefined || p.lon === undefined);
   if (sinLugar) return { error: `No sé dónde queda ${sinLugar.codigo}: elegí otro aeródromo o cargá sus coordenadas.` };
-  if (b.origen.codigo.trim().toUpperCase() === b.destino.codigo.trim().toUpperCase()) return { error: "La salida y el destino son el mismo aeródromo." };
+  // Un local (salida y destino iguales) se comparte igual (3.62.1): el backend no toma como aterrizaje la
+  // vuelta al mismo aeródromo antes de `VUELO_MINIMO_PARA_VOLVER_S`, y sin largo de ruta el link no
+  // muestra avance y usa la llegada prevista.
   const salida = salidaArgentinaAUtc(b.fecha, b.hora);
   if (!salida) return { error: "Escribí la fecha y la hora de salida (hora argentina, 24 h: 09:30)." };
   const dif = Date.parse(salida) - Date.parse(ahoraIso);

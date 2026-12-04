@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.62.1 — Compartir un vuelo local
+
+_4 de diciembre de 2026_
+
+- **Los locales también se comparten** — «Compartir tu vuelo» ya acepta la misma salida y el mismo destino. Quien mira ve el avión en vivo, y el aterrizaje se detecta cuando vuelve después de haber volado un rato.
+
 ## v3.62.0 — El tiempo, leído también en la ruta y en el plan
 
 _30 de noviembre de 2026_
