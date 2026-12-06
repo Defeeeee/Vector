@@ -1,6 +1,8 @@
 import ActivityKit
 import CoreLocation
 import Foundation
+import UIKit
+import UserNotifications
 
 /*
  El grabador del vuelo: el GPS con la app en segundo plano y la pantalla bloqueada.
@@ -21,6 +23,12 @@ import Foundation
 
  **La Live Activity (0.4.0).** Se empieza con "Empezar a grabar" (iOS sólo deja empezarla con la
  app adelante) y se actualiza desde acá cada 15 s como mucho.
+
+ **La navegación (0.5.0).** Con cada lectura, acá y no en la pantalla (así anda con el teléfono
+ bloqueado): el próximo punto de la ruta, el aviso de espacios aéreos (con vibración y, con la app
+ atrás, una notificación) y con quién hablás, todo con `EnVuelo.swift` y el paquete de
+ `DatosParaVolar`, sin red. Los cronómetros de tramo y tanque se guardan como la hora en que
+ arrancaron (como `lib/cronometros.ts`): si iOS cierra la app, al volver siguen bien.
  */
 @MainActor
 final class Grabador: ObservableObject {
@@ -51,6 +59,18 @@ final class Grabador: ObservableObject {
     /// Algo que el piloto tiene que saber del link ("terminó", "sin señal").
     @Published private(set) var avisoCompartir: String?
 
+    // La navegación (0.5.0).
+    @Published private(set) var ruta: [PuntoRuta] = []
+    @Published private(set) var proximo = 0
+    /// Del primer aeródromo del AIP de la ruta: para dar los rumbos en magnético.
+    @Published private(set) var variacionW: Double?
+    /// Lo que se escribió en la ruta y no se pudo ubicar.
+    @Published private(set) var sinUbicar: [String] = []
+    @Published private(set) var aviso: Aviso.Estado?
+    @Published private(set) var dependencia: Dependencia?
+    @Published private(set) var tramoDesde: Date?
+    @Published private(set) var tanqueDesde: Date?
+
     /// La sesión para mandar la posición. La pone la raíz; sin sesión se graba igual.
     weak var sesion: Sesion?
 
@@ -65,6 +85,18 @@ final class Grabador: ObservableObject {
     private static var archivo: URL { URL.applicationSupportDirectory.appending(path: "track-vuelo.json") }
     private static let claveGrabando = "vector.grabando"
     private static let claveCompartido = "vector.compartido"
+    private static let claveRuta = "vector.ruta"
+    private static let claveCronometros = "vector.cronometros"
+    private var navegadoEn: Date?
+
+    private struct RutaGuardada: Codable {
+        var puntos: [PuntoRuta]
+        var proximo: Int
+        var variacionW: Double?
+        var sinUbicar: [String]
+    }
+
+    private struct Cronometros: Codable { var tramo: Date?; var tanque: Date? }
     static let cadaEnvio: TimeInterval = 15
 
     init() {
@@ -73,6 +105,14 @@ final class Grabador: ObservableObject {
             compartido = try? JSONDecoder().decode(Compartido.self, from: d)
         }
         actividad = Activity<ActividadVuelo>.activities.first
+        if let d = UserDefaults.standard.data(forKey: Self.claveRuta), let r = try? JSONDecoder().decode(RutaGuardada.self, from: d) {
+            ruta = r.puntos; proximo = r.proximo; variacionW = r.variacionW; sinUbicar = r.sinUbicar
+        }
+        if let d = UserDefaults.standard.data(forKey: Self.claveCronometros), let c = try? JSONDecoder().decode(Cronometros.self, from: d) {
+            // Lo de hace más de 12 h es de otro día de vuelo (`leerCronometros`).
+            let vale = { (f: Date?) in f.flatMap { Date.now.timeIntervalSince($0) < 12 * 3600 && $0 <= .now ? $0 : nil } }
+            tramoDesde = vale(c.tramo); tanqueDesde = vale(c.tanque)
+        }
         if UserDefaults.standard.bool(forKey: Self.claveGrabando), let t = track, t.terminado == nil,
            Track.sigue(t, ahora: Self.ahoraMs) {
             arrancarGps()
@@ -85,6 +125,10 @@ final class Grabador: ObservableObject {
         // Para probar con `simctl location` sin tocar la pantalla: VECTOR_GRABAR=SADF SADM.
         if let ruta = ProcessInfo.processInfo.environment["VECTOR_GRABAR"], estado == .quieto {
             empezar(ruta: ruta, avionId: nil)
+            Task {
+                let r = await RutaEscrita.resolver(ruta, datos: DatosParaVolar.shared.datos)
+                self.fijarRuta(r.puntos, proximo: 0, variacionW: r.variacionW, sinUbicar: r.sinUbicar)
+            }
         }
         #endif
     }
@@ -94,9 +138,17 @@ final class Grabador: ObservableObject {
     var movimientos: Track.Movimientos { Track.movimientos(track?.puntos ?? []) }
 
     /// Empieza un vuelo, o sigue el anterior si terminó hace menos de 30 min y es la misma ruta.
-    func empezar(ruta: String, avionId: String?, compartir: Compartido? = nil) {
+    func empezar(ruta: String, avionId: String?, compartir: Compartido? = nil, resuelta: RutaEscrita.Resultado? = nil) {
         let ahora = Self.ahoraMs
         let ruta = ruta.uppercased()
+        if let resuelta {
+            fijarRuta(resuelta.puntos, proximo: 0, variacionW: resuelta.variacionW, sinUbicar: resuelta.sinUbicar)
+        } else if let t = track, Track.sigue(t, ahora: ahora), t.ruta == ruta {
+            // Sigue el vuelo anterior: la ruta guardada sirve.
+        } else {
+            fijarRuta([], proximo: 0, variacionW: nil, sinUbicar: [])
+        }
+        pedirPermisoDeAvisos()
         if let t = track, Track.sigue(t, ahora: ahora), t.ruta == ruta {
             track?.terminado = nil
         } else {
@@ -132,6 +184,8 @@ final class Grabador: ObservableObject {
     /// Borra el vuelo grabado (después de bajarlo o registrarlo).
     func descartar() {
         terminar()
+        fijarRuta([], proximo: 0, variacionW: nil, sinUbicar: [])
+        tramoDesde = nil; tanqueDesde = nil; guardarCronometros()
         track = nil
         ultima = nil
         try? FileManager.default.removeItem(at: Self.archivo)
@@ -210,6 +264,7 @@ final class Grabador: ObservableObject {
         if anterior == nil || loc.distance(from: anterior!) > 30 { anterior = loc }
         ultima = lectura
         ultimaEn = loc.timestamp
+        navegar(lectura)
         if var t = track {
             let antes = t.puntos.count
             t.puntos = Track.sumarPunto(t.puntos, lectura, loc.timestamp.timeIntervalSince1970 * 1000)
@@ -266,7 +321,9 @@ final class Grabador: ObservableObject {
             compartiendo: compartido != nil,
             mirando: mirando,
             sinGps: ultimaEn.map { Date.now.timeIntervalSince($0) > 30 } ?? false,
-            aterrizajes: movimientos.aterrizajes.count
+            aterrizajes: movimientos.aterrizajes.count,
+            proximo: textoProximo(),
+            aviso: aviso.map { Aviso.texto($0.aviso) }
         )
     }
 
@@ -283,6 +340,131 @@ final class Grabador: ObservableObject {
         actividadEn = .now
         let estado = estadoActividad()
         Task { await actividad.update(.init(state: estado, staleDate: Date.now.addingTimeInterval(120))) }
+    }
+
+    // MARK: Navegación
+
+    var puntoProximo: PuntoRuta? { ruta.indices.contains(proximo) ? ruta[proximo] : nil }
+
+    /// "SADM · 12 NM · 8 min", para la Live Activity.
+    private func textoProximo() -> String? {
+        guard let p = puntoProximo, let l = ultima else { return nil }
+        let h = Ruta.hacia(Punto(lat: l.lat, lon: l.lon), p.punto, l.gsKt)
+        return "\(p.codigo) · \(Int(h.distanciaNm.rounded())) NM" + (h.eteMin.map { " · \(Ruta.duracionCorta($0))" } ?? "")
+    }
+
+    private func fijarRuta(_ puntos: [PuntoRuta], proximo: Int, variacionW: Double?, sinUbicar: [String]) {
+        ruta = puntos
+        self.proximo = proximo
+        self.variacionW = variacionW
+        self.sinUbicar = sinUbicar
+        guardarRuta()
+    }
+
+    private func guardarRuta() {
+        if ruta.isEmpty && sinUbicar.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.claveRuta)
+        } else if let d = try? JSONEncoder().encode(RutaGuardada(puntos: ruta, proximo: proximo, variacionW: variacionW, sinUbicar: sinUbicar)) {
+            UserDefaults.standard.set(d, forKey: Self.claveRuta)
+        }
+    }
+
+    private func navegar(_ l: Lectura) {
+        let p = Punto(lat: l.lat, lon: l.lon)
+        if ruta.count > 1 {
+            let n = Ruta.proximo(ruta.map(\.punto), p, proximo)
+            if n != proximo { proximo = n; guardarRuta() }
+        }
+        guard let datos = DatosParaVolar.shared.datos else { return }
+        // Cada 2 s alcanza: el horizonte del aviso es de 3 min.
+        if let en = navegadoEn, Date.now.timeIntervalSince(en) < 2 { return }
+        navegadoEn = .now
+        let lv = LecturaVuelo(lat: l.lat, lon: l.lon, altitudFt: l.altitudFt, gsKt: l.gsKt, trackT: l.rumbo)
+        let antes = aviso?.aviso.espacioId
+        aviso = Aviso.sostener(aviso, Aviso.calcular(lv, datos), lv, .now, datos)
+        if let a = aviso?.aviso, a.espacioId != antes {
+            alertar(a)
+            actualizarActividad(forzar: true)
+        } else if antes != nil && aviso == nil {
+            actualizarActividad(forzar: true)
+        }
+        dependencia = EnVuelo.dependencias(p, l.altitudFt, datos).first
+    }
+
+    private func pedirPermisoDeAvisos() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    /// Vibra y, con la app atrás o el teléfono bloqueado, manda una notificación.
+    private func alertar(_ a: AvisoEspacio) {
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        guard UIApplication.shared.applicationState != .active else { return }
+        let c = UNMutableNotificationContent()
+        c.title = "Espacio aéreo adelante"
+        c.body = Aviso.texto(a)
+        c.sound = .default
+        c.interruptionLevel = .timeSensitive
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "espacio-\(a.espacioId)", content: c, trigger: nil))
+    }
+
+    /// "Directo a": desde la posición, al punto (y lo que sigue de la ruta, si es uno de ella).
+    func directoA(_ destino: PuntoRuta) {
+        guard let l = ultima else { return }
+        let aqui = PuntoRuta(codigo: Self.tokenDePosicion(l.lat, l.lon), nombre: "Posición", lat: l.lat, lon: l.lon)
+        let desde = max(0, proximo)
+        let resto: [PuntoRuta]
+        if let i = ruta.indices.first(where: { $0 >= desde && ruta[$0].codigo == destino.codigo }) {
+            resto = Array(ruta[i...])
+        } else {
+            resto = [destino]
+        }
+        fijarRuta(Array(([aqui] + resto).prefix(RutaEscrita.maxTokens)), proximo: 1, variacionW: variacionW, sinUbicar: [])
+        let codigos = ruta.map(\.codigo)
+        if var t = track {
+            t.ruta = Self.rutaDelTrack(t.ruta, codigos)
+            track = t
+            guardar()
+        }
+        if let c = compartido, let sesion {
+            let puntos = ruta
+            Task { await sesion.cambiarRutaSeguimiento(c.id, ruta: codigos.joined(separator: " "), puntos: puntos) }
+        }
+        aviso = nil
+        actualizarActividad(forzar: true)
+    }
+
+    /// `tokenDePosicion` de la web: "S34.4532/W58.5896".
+    static func tokenDePosicion(_ lat: Double, _ lon: Double) -> String {
+        "\(lat < 0 ? "S" : "N")\(String(format: "%.4f", abs(lat)))/\(lon < 0 ? "W" : "E")\(String(format: "%.4f", abs(lon)))"
+    }
+
+    /// `rutaDelTrack`: la salida original y el destino de ahora (una coordenada no es un aeródromo del libro).
+    static func rutaDelTrack(_ antes: String, _ nueva: [String]) -> String {
+        let salida = antes.split(separator: " ").first.map(String.init)
+        let esCoord = nueva.first.map { $0.range(of: #"^[NS]\d{1,2}(\.\d+)?/[EW]\d{1,3}(\.\d+)?$"#, options: .regularExpression) != nil } ?? false
+        let sinPosicion = esCoord ? Array(nueva.dropFirst()) : nueva
+        guard let salida else { return sinPosicion.joined(separator: " ") }
+        return ([salida] + (sinPosicion.first == salida ? Array(sinPosicion.dropFirst()) : sinPosicion)).joined(separator: " ")
+    }
+
+    func elegirProximo(_ i: Int) {
+        guard ruta.indices.contains(i) else { return }
+        proximo = i
+        guardarRuta()
+        actualizarActividad(forzar: true)
+    }
+
+    // MARK: Cronómetros
+
+    func arrancarTramo() { tramoDesde = .now; guardarCronometros() }
+    func pararTramo() { tramoDesde = nil; guardarCronometros() }
+    func cambieDeTanque() { tanqueDesde = .now; guardarCronometros() }
+    func olvidarTanque() { tanqueDesde = nil; guardarCronometros() }
+
+    private func guardarCronometros() {
+        if let d = try? JSONEncoder().encode(Cronometros(tramo: tramoDesde, tanque: tanqueDesde)) {
+            UserDefaults.standard.set(d, forKey: Self.claveCronometros)
+        }
     }
 
     // MARK: Archivos

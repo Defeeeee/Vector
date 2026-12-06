@@ -40,6 +40,7 @@ struct RaizView: View {
         .task {
             grabador.sesion = sesion
             await sesion.arrancar()
+            await DatosParaVolar.shared.actualizarSiHaceFalta()
             #if DEBUG
             // Para probar compartir sin tocar la pantalla (con VECTOR_GRABAR).
             if ProcessInfo.processInfo.environment["VECTOR_COMPARTIR"] != nil, grabador.compartido == nil,

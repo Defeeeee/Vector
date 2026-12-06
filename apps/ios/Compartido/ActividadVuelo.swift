@@ -14,6 +14,10 @@ struct ActividadVuelo: ActivityAttributes {
         /// Más de 30 s sin una lectura del GPS.
         var sinGps: Bool
         var aterrizajes: Int
+        /// "SADM · 12 NM · 8 min" (0.5.0).
+        var proximo: String? = nil
+        /// El aviso de espacio aéreo, si hay uno.
+        var aviso: String? = nil
     }
 
     /// "SADF SADM", o vacío.

@@ -66,8 +66,22 @@ struct PosicionAceptada: Decodable {
 private struct SeguimientoNuevo: Encodable {
     struct AvionCompartido: Encodable { let tipo: String; let icao: String; let matricula: String }
     let ruta: String
+    let puntos: [PuntoRuta]
     let avion: AvionCompartido?
     let mostrar_matricula = false
+}
+
+extension PuntoRuta {
+    /// Con los topes del backend (`PuntoRuta`: código de 20, nombre de 60, hasta 60 puntos).
+    static func paraElLink(_ p: [PuntoRuta]) -> [PuntoRuta] {
+        p.prefix(60).map { var q = $0; q.codigo = String(q.codigo.prefix(20)); q.nombre = String(q.nombre.prefix(60)); return q }
+    }
+}
+
+/// La ruta cambiada en vuelo (`POST /seguimientos/{id}/ruta`): reemplaza la que ve la familia.
+private struct RutaNueva: Encodable {
+    let ruta: String
+    let puntos: [PuntoRuta]
 }
 
 struct PosicionEnVivo: Encodable {
@@ -90,9 +104,10 @@ extension Sesion {
         try Decodificar.json([SeguimientoActivo].self, try await pedir(Config.api.appending(path: "seguimientos/activos")))
     }
 
-    func crearSeguimiento(ruta: String, avion: Avion?) async throws -> SeguimientoCreado {
+    func crearSeguimiento(ruta: String, puntos: [PuntoRuta] = [], avion: Avion?) async throws -> SeguimientoCreado {
         let cuerpo = SeguimientoNuevo(
             ruta: ruta,
+            puntos: PuntoRuta.paraElLink(puntos),
             avion: avion.map { .init(tipo: $0.type ?? "", icao: $0.icao ?? "", matricula: $0.registration) }
         )
         let (data, code) = try await enviar("POST", Config.api.appending(path: "seguimientos"), cuerpo: cuerpo)
@@ -101,6 +116,12 @@ extension Sesion {
             throw ErrorCompartir.servidor(detalle ?? "No se pudo crear el link (\(code)).")
         }
         return try Decodificar.json(SeguimientoCreado.self, data)
+    }
+
+    /// La ruta nueva del vuelo compartido (un "directo a"). Sin red no pasa nada: el link sigue con la anterior.
+    func cambiarRutaSeguimiento(_ id: String, ruta: String, puntos: [PuntoRuta]) async {
+        _ = try? await enviar("POST", Config.api.appending(path: "seguimientos/\(id)/ruta"),
+                              cuerpo: RutaNueva(ruta: ruta, puntos: PuntoRuta.paraElLink(puntos)))
     }
 
     /// La posición del vuelo compartido. Devuelve nil si el link ya terminó (410).

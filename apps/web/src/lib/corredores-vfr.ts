@@ -44,7 +44,7 @@ export interface SectorVfr {
 const DENTRO_CTR = { mediaNm: 1250 / 1852, techoFt: 1000 };
 const FUERA_CTR = { mediaNm: 2500 / 1852, techoFt: 2000 };
 /** El Nº 2 entre Benavídez y el límite de la CTR Aeroparque: 300 m del lado sur. */
-const SUR_DEL_2 = 300 / 1852;
+export const SUR_DEL_2 = 300 / 1852;
 
 /**
  * Córdoba (ENR 3.3, TABLA 1): 2.000 m de ancho dentro de la CTR (1.000 m a cada lado), 2.500 m
@@ -54,7 +54,8 @@ const SUR_DEL_2 = 300 / 1852;
  */
 const CORDOBA = { dentro: { mediaNm: 1000 / 1852, techoFt: 1500 }, fuera: { mediaNm: 1250 / 1852, techoFt: 1500 } };
 
-function reglas(c: Pick<CorredorVfr, "zona">) {
+/** El ancho y el techo de un corredor, dentro y fuera de una CTR (también los usa `datos-vuelo.ts`). */
+export function reglas(c: Pick<CorredorVfr, "zona">) {
   return c.zona === "cordoba" ? { ...CORDOBA, agl: true } : { dentro: DENTRO_CTR, fuera: FUERA_CTR, agl: false };
 }
 

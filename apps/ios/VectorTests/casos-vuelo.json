@@ -1,0 +1,2962 @@
+{
+ "dependencias": [
+  {
+   "lat": -34.453,
+   "lon": -58.59,
+   "altitudFt": 800,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "ATZ SAN FERNANDO (I)",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.6,
+   "lon": -58.42,
+   "altitudFt": 1500,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -36,
+   "lon": -61,
+   "altitudFt": 3000,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 125.20 · 124.10"
+    }
+   ]
+  },
+  {
+   "lat": -31.32,
+   "lon": -64.21,
+   "altitudFt": 4500,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -38,
+   "lon": -65,
+   "altitudFt": 30000,
+   "resultado": [
+    {
+     "tipo": "centro",
+     "donde": "FIR EZEIZA · Sector sur",
+     "distintivo": "EZEIZA CENTRO",
+     "mhz": [
+      "125.20",
+      "124.10"
+     ],
+     "nota": null
+    }
+   ]
+  },
+  {
+   "lat": -34.35,
+   "lon": -58.686,
+   "altitudFt": 900,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Sector VFR Escuela de San Fernando",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Sector VFR de ENR 3.3: hasta 1.000 ft. Información de vuelo: TWR AER."
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.68,
+   "lon": -58.64,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "ATZ MORÓN",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "torre",
+     "donde": "CTR EZEIZA",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -27.45,
+   "lon": -59.05,
+   "altitudFt": 2000,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR RESISTENCIA",
+     "distintivo": "Resistencia Torre",
+     "mhz": [
+      "118.70",
+      "118.10"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR RESISTENCIA",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: RESISTENCIA CENTRO 134.30 · 125.75"
+    }
+   ]
+  },
+  {
+   "lat": -45,
+   "lon": -68,
+   "altitudFt": 5000,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA COMODORO RIVADAVIA",
+     "distintivo": "COMODORO CONTROL",
+     "mhz": [
+      "124.30",
+      "126.75"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR COMODORO RIVADAVIA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: COMODORO CENTRO 125.70 · 133.80"
+    }
+   ]
+  },
+  {
+   "lat": -26,
+   "lon": -65,
+   "altitudFt": 8000,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA TUCUMÁN",
+     "distintivo": "TUCUMÁN TORRE",
+     "mhz": [
+      "123.85",
+      "122.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.25 · 125.10"
+    }
+   ]
+  },
+  {
+   "lat": -31.6,
+   "lon": -64.6,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.41,
+   "lon": -58.725,
+   "altitudFt": 1800,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.69,
+   "lon": -58.35,
+   "altitudFt": 3100,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -30.900000000000002,
+   "lon": -64.44999999999999,
+   "altitudFt": 4400,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.48,
+   "lon": -58.575,
+   "altitudFt": 5700,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.76,
+   "lon": -58.2,
+   "altitudFt": 7000,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -30.970000000000002,
+   "lon": -64.3,
+   "altitudFt": 8300,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Corredor VFR Nº 2 (Córdoba)",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Corredor VFR de ENR 3.3: hasta 1.500 ft sobre el terreno. Información de vuelo: APP/TWR Córdoba."
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.55,
+   "lon": -58.425000000000004,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.83,
+   "lon": -59.025,
+   "altitudFt": 1900,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.040000000000003,
+   "lon": -64.14999999999999,
+   "altitudFt": 3200,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.62,
+   "lon": -58.275,
+   "altitudFt": 4500,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.9,
+   "lon": -58.875,
+   "altitudFt": 5800,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 125.20 · 124.10"
+    }
+   ]
+  },
+  {
+   "lat": -31.110000000000003,
+   "lon": -63.99999999999999,
+   "altitudFt": 7100,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.69,
+   "lon": -59.1,
+   "altitudFt": 8400,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (II)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.199999999999996,
+   "lon": -58.725,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.18,
+   "lon": -63.849999999999994,
+   "altitudFt": 2000,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.76,
+   "lon": -58.95,
+   "altitudFt": 3300,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.269999999999996,
+   "lon": -58.575,
+   "altitudFt": 4600,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.25,
+   "lon": -63.699999999999996,
+   "altitudFt": 5900,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.83,
+   "lon": -58.800000000000004,
+   "altitudFt": 7200,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.339999999999996,
+   "lon": -58.425000000000004,
+   "altitudFt": 8500,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.32,
+   "lon": -64.52499999999999,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.9,
+   "lon": -58.65,
+   "altitudFt": 2100,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR EZEIZA",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 125.20 · 124.10"
+    }
+   ]
+  },
+  {
+   "lat": -34.41,
+   "lon": -58.275,
+   "altitudFt": 3400,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.39,
+   "lon": -64.375,
+   "altitudFt": 4700,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.199999999999996,
+   "lon": -58.5,
+   "altitudFt": 6000,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.48,
+   "lon": -59.1,
+   "altitudFt": 7300,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (II)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.46,
+   "lon": -64.225,
+   "altitudFt": 8600,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.269999999999996,
+   "lon": -58.35,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.55,
+   "lon": -58.95,
+   "altitudFt": 2200,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.53,
+   "lon": -64.07499999999999,
+   "altitudFt": 3500,
+   "resultado": [
+    {
+     "tipo": "claseG",
+     "donde": "Corredor VFR Nº 8 (Córdoba)",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Corredor VFR de ENR 3.3: hasta 1.500 ft sobre el terreno. Información de vuelo: APP/TWR Córdoba."
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.339999999999996,
+   "lon": -58.2,
+   "altitudFt": 4800,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.62,
+   "lon": -58.800000000000004,
+   "altitudFt": 6100,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.6,
+   "lon": -63.925,
+   "altitudFt": 7400,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.41,
+   "lon": -59.025,
+   "altitudFt": 8700,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.69,
+   "lon": -58.65,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "ATZ MORÓN",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "torre",
+     "donde": "CTR EZEIZA",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -30.900000000000002,
+   "lon": -63.77499999999999,
+   "altitudFt": 2300,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.48,
+   "lon": -58.875,
+   "altitudFt": 3600,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.76,
+   "lon": -58.5,
+   "altitudFt": 4900,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR EZEIZA",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -30.970000000000002,
+   "lon": -64.6,
+   "altitudFt": 6200,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.55,
+   "lon": -58.725,
+   "altitudFt": 7500,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.83,
+   "lon": -58.35,
+   "altitudFt": 8800,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.040000000000003,
+   "lon": -64.44999999999999,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.62,
+   "lon": -58.575,
+   "altitudFt": 2400,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "ATZ EL PALOMAR",
+     "distintivo": "EL PALOMAR TORRE",
+     "mhz": [
+      "120.30",
+      "118.90"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.9,
+   "lon": -58.2,
+   "altitudFt": 3700,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR EZEIZA",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 125.20 · 124.10"
+    }
+   ]
+  },
+  {
+   "lat": -31.110000000000003,
+   "lon": -64.3,
+   "altitudFt": 5000,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.69,
+   "lon": -58.425000000000004,
+   "altitudFt": 6300,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.199999999999996,
+   "lon": -59.025,
+   "altitudFt": 7600,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (II)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.18,
+   "lon": -64.14999999999999,
+   "altitudFt": 8900,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.76,
+   "lon": -58.275,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.269999999999996,
+   "lon": -58.875,
+   "altitudFt": 2500,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.25,
+   "lon": -63.99999999999999,
+   "altitudFt": 3800,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR CÓRDOBA",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.83,
+   "lon": -59.1,
+   "altitudFt": 5100,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (II)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.339999999999996,
+   "lon": -58.725,
+   "altitudFt": 6400,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.32,
+   "lon": -63.849999999999994,
+   "altitudFt": 7700,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.9,
+   "lon": -58.95,
+   "altitudFt": 9000,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 125.20 · 124.10"
+    }
+   ]
+  },
+  {
+   "lat": -34.41,
+   "lon": -58.575,
+   "altitudFt": null,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "ATZ SAN FERNANDO (I)",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -31.39,
+   "lon": -63.699999999999996,
+   "altitudFt": 2600,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA CÓRDOBA",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR CÓRDOBA · Sector sur",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: CÓRDOBA CENTRO 128.80 · 126.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.199999999999996,
+   "lon": -58.800000000000004,
+   "altitudFt": 3900,
+   "resultado": [
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  },
+  {
+   "lat": -34.48,
+   "lon": -58.425000000000004,
+   "altitudFt": 5200,
+   "resultado": [
+    {
+     "tipo": "torre",
+     "donde": "CTR AEROPARQUE JORGE NEWBERY",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "tma",
+     "donde": "TMA BAIRES (I)",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ],
+     "nota": null
+    },
+    {
+     "tipo": "claseG",
+     "donde": "Clase G · FIR EZEIZA · Sector norte",
+     "distintivo": "Sin control (clase G)",
+     "mhz": [],
+     "nota": "Información de vuelo: EZEIZA CENTRO 135.50 · 134.50"
+    }
+   ]
+  }
+ ],
+ "avisos": [
+  {
+   "lectura": {
+    "lat": -34.453,
+    "lon": -58.59,
+    "altitudFt": 800,
+    "gsKt": 60,
+    "trackT": 0
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.6,
+    "lon": -58.42,
+    "altitudFt": 1500,
+    "gsKt": 77,
+    "trackT": 37
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -36,
+    "lon": -61,
+    "altitudFt": 3000,
+    "gsKt": 94,
+    "trackT": 74
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.32,
+    "lon": -64.21,
+    "altitudFt": 4500,
+    "gsKt": 111,
+    "trackT": 111
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -38,
+    "lon": -65,
+    "altitudFt": 30000,
+    "gsKt": 128,
+    "trackT": 148
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.35,
+    "lon": -58.686,
+    "altitudFt": 900,
+    "gsKt": 145,
+    "trackT": 185
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.68,
+    "lon": -58.64,
+    "altitudFt": null,
+    "gsKt": 72,
+    "trackT": 222
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -27.45,
+    "lon": -59.05,
+    "altitudFt": 2000,
+    "gsKt": 89,
+    "trackT": 259
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -45,
+    "lon": -68,
+    "altitudFt": 5000,
+    "gsKt": 106,
+    "trackT": 296
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -26,
+    "lon": -65,
+    "altitudFt": 8000,
+    "gsKt": 123,
+    "trackT": 333
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.6,
+    "lon": -64.6,
+    "altitudFt": null,
+    "gsKt": 140,
+    "trackT": 10
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.41,
+    "lon": -58.725,
+    "altitudFt": 1800,
+    "gsKt": 67,
+    "trackT": 47
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.69,
+    "lon": -58.35,
+    "altitudFt": 3100,
+    "gsKt": 84,
+    "trackT": 84
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -30.900000000000002,
+    "lon": -64.44999999999999,
+    "altitudFt": 4400,
+    "gsKt": 101,
+    "trackT": 121
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.48,
+    "lon": -58.575,
+    "altitudFt": 5700,
+    "gsKt": 118,
+    "trackT": 158
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.76,
+    "lon": -58.2,
+    "altitudFt": 7000,
+    "gsKt": 135,
+    "trackT": 195
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -30.970000000000002,
+    "lon": -64.3,
+    "altitudFt": 8300,
+    "gsKt": 62,
+    "trackT": 232
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.55,
+    "lon": -58.425000000000004,
+    "altitudFt": null,
+    "gsKt": 79,
+    "trackT": 269
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.83,
+    "lon": -59.025,
+    "altitudFt": 1900,
+    "gsKt": 96,
+    "trackT": 306
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.040000000000003,
+    "lon": -64.14999999999999,
+    "altitudFt": 3200,
+    "gsKt": 113,
+    "trackT": 343
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.62,
+    "lon": -58.275,
+    "altitudFt": 4500,
+    "gsKt": 130,
+    "trackT": 20
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.9,
+    "lon": -58.875,
+    "altitudFt": 5800,
+    "gsKt": 147,
+    "trackT": 57
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.110000000000003,
+    "lon": -63.99999999999999,
+    "altitudFt": 7100,
+    "gsKt": 74,
+    "trackT": 94
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.69,
+    "lon": -59.1,
+    "altitudFt": 8400,
+    "gsKt": 91,
+    "trackT": 131
+   },
+   "resultado": {
+    "id": "TMA-BAIRES-I",
+    "distanciaNm": 4.484375,
+    "minutos": 2.956730769230769,
+    "dependencia": {
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    "condicionVertical": null
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.199999999999996,
+    "lon": -58.725,
+    "altitudFt": null,
+    "gsKt": 108,
+    "trackT": 168
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.18,
+    "lon": -63.849999999999994,
+    "altitudFt": 2000,
+    "gsKt": 125,
+    "trackT": 205
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.76,
+    "lon": -58.95,
+    "altitudFt": 3300,
+    "gsKt": 142,
+    "trackT": 242
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.269999999999996,
+    "lon": -58.575,
+    "altitudFt": 4600,
+    "gsKt": 69,
+    "trackT": 279
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.25,
+    "lon": -63.699999999999996,
+    "altitudFt": 5900,
+    "gsKt": 86,
+    "trackT": 316
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.83,
+    "lon": -58.800000000000004,
+    "altitudFt": 7200,
+    "gsKt": 103,
+    "trackT": 353
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.339999999999996,
+    "lon": -58.425000000000004,
+    "altitudFt": 8500,
+    "gsKt": 120,
+    "trackT": 30
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.32,
+    "lon": -64.52499999999999,
+    "altitudFt": null,
+    "gsKt": 137,
+    "trackT": 67
+   },
+   "resultado": {
+    "id": "SACO-CTR",
+    "distanciaNm": 1.6328125,
+    "minutos": 0.7151003649635037,
+    "dependencia": {
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    "condicionVertical": "si estás por debajo de 6.500 ft"
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.9,
+    "lon": -58.65,
+    "altitudFt": 2100,
+    "gsKt": 64,
+    "trackT": 104
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.41,
+    "lon": -58.275,
+    "altitudFt": 3400,
+    "gsKt": 81,
+    "trackT": 141
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.39,
+    "lon": -64.375,
+    "altitudFt": 4700,
+    "gsKt": 98,
+    "trackT": 178
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.199999999999996,
+    "lon": -58.5,
+    "altitudFt": 6000,
+    "gsKt": 115,
+    "trackT": 215
+   },
+   "resultado": {
+    "id": "SABE-CTR",
+    "distanciaNm": 5.5078125,
+    "minutos": 2.873641304347826,
+    "dependencia": {
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    "condicionVertical": "si estás por debajo de 5.500 ft"
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.48,
+    "lon": -59.1,
+    "altitudFt": 7300,
+    "gsKt": 132,
+    "trackT": 252
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.46,
+    "lon": -64.225,
+    "altitudFt": 8600,
+    "gsKt": 149,
+    "trackT": 289
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.269999999999996,
+    "lon": -58.35,
+    "altitudFt": null,
+    "gsKt": 76,
+    "trackT": 326
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.55,
+    "lon": -58.95,
+    "altitudFt": 2200,
+    "gsKt": 93,
+    "trackT": 3
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.53,
+    "lon": -64.07499999999999,
+    "altitudFt": 3500,
+    "gsKt": 110,
+    "trackT": 40
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.339999999999996,
+    "lon": -58.2,
+    "altitudFt": 4800,
+    "gsKt": 127,
+    "trackT": 77
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.62,
+    "lon": -58.800000000000004,
+    "altitudFt": 6100,
+    "gsKt": 144,
+    "trackT": 114
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.6,
+    "lon": -63.925,
+    "altitudFt": 7400,
+    "gsKt": 71,
+    "trackT": 151
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.41,
+    "lon": -59.025,
+    "altitudFt": 8700,
+    "gsKt": 88,
+    "trackT": 188
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.69,
+    "lon": -58.65,
+    "altitudFt": null,
+    "gsKt": 105,
+    "trackT": 225
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -30.900000000000002,
+    "lon": -63.77499999999999,
+    "altitudFt": 2300,
+    "gsKt": 122,
+    "trackT": 262
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.48,
+    "lon": -58.875,
+    "altitudFt": 3600,
+    "gsKt": 139,
+    "trackT": 299
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.76,
+    "lon": -58.5,
+    "altitudFt": 4900,
+    "gsKt": 66,
+    "trackT": 336
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -30.970000000000002,
+    "lon": -64.6,
+    "altitudFt": 6200,
+    "gsKt": 83,
+    "trackT": 13
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.55,
+    "lon": -58.725,
+    "altitudFt": 7500,
+    "gsKt": 100,
+    "trackT": 50
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.83,
+    "lon": -58.35,
+    "altitudFt": 8800,
+    "gsKt": 117,
+    "trackT": 87
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.040000000000003,
+    "lon": -64.44999999999999,
+    "altitudFt": null,
+    "gsKt": 134,
+    "trackT": 124
+   },
+   "resultado": {
+    "id": "SACO-CTR",
+    "distanciaNm": 6.1875,
+    "minutos": 2.7705223880597014,
+    "dependencia": {
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    "condicionVertical": "si estás por debajo de 6.500 ft"
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.62,
+    "lon": -58.575,
+    "altitudFt": 2400,
+    "gsKt": 61,
+    "trackT": 161
+   },
+   "resultado": {
+    "id": "SAEZ-CTR",
+    "distanciaNm": 0.6953125,
+    "minutos": 0.6839139344262295,
+    "dependencia": {
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    "condicionVertical": null
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.9,
+    "lon": -58.2,
+    "altitudFt": 3700,
+    "gsKt": 78,
+    "trackT": 198
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.110000000000003,
+    "lon": -64.3,
+    "altitudFt": 5000,
+    "gsKt": 95,
+    "trackT": 235
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.69,
+    "lon": -58.425000000000004,
+    "altitudFt": 6300,
+    "gsKt": 112,
+    "trackT": 272
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.199999999999996,
+    "lon": -59.025,
+    "altitudFt": 7600,
+    "gsKt": 129,
+    "trackT": 309
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.18,
+    "lon": -64.14999999999999,
+    "altitudFt": 8900,
+    "gsKt": 146,
+    "trackT": 346
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.76,
+    "lon": -58.275,
+    "altitudFt": null,
+    "gsKt": 73,
+    "trackT": 23
+   },
+   "resultado": {
+    "id": "SABE-CTR",
+    "distanciaNm": 3.1171875,
+    "minutos": 2.562071917808219,
+    "dependencia": {
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    "condicionVertical": "si estás por debajo de 5.500 ft"
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.269999999999996,
+    "lon": -58.875,
+    "altitudFt": 2500,
+    "gsKt": 90,
+    "trackT": 60
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.25,
+    "lon": -63.99999999999999,
+    "altitudFt": 3800,
+    "gsKt": 107,
+    "trackT": 97
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.83,
+    "lon": -59.1,
+    "altitudFt": 5100,
+    "gsKt": 124,
+    "trackT": 134
+   },
+   "resultado": {
+    "id": "TMA-BAIRES-I",
+    "distanciaNm": 4.2265625,
+    "minutos": 2.0451108870967745,
+    "dependencia": {
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    "condicionVertical": null
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.339999999999996,
+    "lon": -58.725,
+    "altitudFt": 6400,
+    "gsKt": 141,
+    "trackT": 171
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.32,
+    "lon": -63.849999999999994,
+    "altitudFt": 7700,
+    "gsKt": 68,
+    "trackT": 208
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.9,
+    "lon": -58.95,
+    "altitudFt": 9000,
+    "gsKt": 85,
+    "trackT": 245
+   },
+   "resultado": {
+    "id": "TMA-BAIRES-II",
+    "distanciaNm": 4.15625,
+    "minutos": 2.9338235294117645,
+    "dependencia": {
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    "condicionVertical": null
+   }
+  },
+  {
+   "lectura": {
+    "lat": -34.41,
+    "lon": -58.575,
+    "altitudFt": null,
+    "gsKt": 102,
+    "trackT": 282
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -31.39,
+    "lon": -63.699999999999996,
+    "altitudFt": 2600,
+    "gsKt": 119,
+    "trackT": 319
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.199999999999996,
+    "lon": -58.800000000000004,
+    "altitudFt": 3900,
+    "gsKt": 136,
+    "trackT": 356
+   },
+   "resultado": null
+  },
+  {
+   "lectura": {
+    "lat": -34.48,
+    "lon": -58.425000000000004,
+    "altitudFt": 5200,
+    "gsKt": 63,
+    "trackT": 33
+   },
+   "resultado": null
+  }
+ ],
+ "cercanos": [
+  {
+   "lat": -34.453,
+   "lon": -58.59,
+   "altitudFt": 800,
+   "codigos": [
+    "SADF",
+    "SADO",
+    "SADP",
+    "SABE",
+    "SADJ",
+    "SADM"
+   ]
+  },
+  {
+   "lat": -34.6,
+   "lon": -58.42,
+   "altitudFt": 1500,
+   "codigos": [
+    "SABE",
+    "SADZ",
+    "SADP",
+    "SADQ",
+    "SADM",
+    "SADF"
+   ]
+  },
+  {
+   "lat": -36,
+   "lon": -61,
+   "altitudFt": 3000,
+   "codigos": [
+    "SAZI",
+    "CCO",
+    "CCH",
+    "SRZC",
+    "CCM",
+    "SAZX"
+   ]
+  },
+  {
+   "lat": -31.32,
+   "lon": -64.21,
+   "altitudFt": 4500,
+   "codigos": [
+    "SACO",
+    "MEZ",
+    "JCM",
+    "SACA",
+    "SACE",
+    "SACD"
+   ]
+  },
+  {
+   "lat": -38,
+   "lon": -65,
+   "altitudFt": 30000,
+   "codigos": [
+    "RTC",
+    "SAEA",
+    "SAZU",
+    "CHR",
+    "SMT",
+    "GTE"
+   ]
+  },
+  {
+   "lat": -34.35,
+   "lon": -58.686,
+   "altitudFt": 900,
+   "codigos": [
+    "SRDE",
+    "SADF",
+    "SADO",
+    "SADJ",
+    "SADP",
+    "SABE"
+   ]
+  },
+  {
+   "lat": -34.68,
+   "lon": -58.64,
+   "altitudFt": null,
+   "codigos": [
+    "SADM",
+    "SADP",
+    "SADR",
+    "SADZ",
+    "SRDV",
+    "SADO"
+   ]
+  },
+  {
+   "lat": -27.45,
+   "lon": -59.05,
+   "altitudFt": 2000,
+   "codigos": [
+    "SARE",
+    "RES",
+    "ENV",
+    "SARC",
+    "CQZ",
+    "LPP"
+   ]
+  },
+  {
+   "lat": -45,
+   "lon": -68,
+   "altitudFt": 5000,
+   "codigos": [
+    "SAVC",
+    "CDF",
+    "SRM",
+    "SAVM",
+    "ICO",
+    "SAVP"
+   ]
+  },
+  {
+   "lat": -26,
+   "lon": -65,
+   "altitudFt": 8000,
+   "codigos": [
+    "FRO",
+    "SASM",
+    "MTN",
+    "GYT",
+    "LRE",
+    "CAF"
+   ]
+  }
+ ],
+ "ruta": [
+  {
+   "lat": -34.4532,
+   "lon": -58.5896
+  },
+  {
+   "lat": -34.5,
+   "lon": -58.9
+  },
+  {
+   "lat": -34.7,
+   "lon": -59.2
+  },
+  {
+   "lat": -34.6762,
+   "lon": -58.6428
+  }
+ ],
+ "proximos": [
+  {
+   "posicion": {
+    "lat": -34.4532,
+    "lon": -58.5896
+   },
+   "actual": 0,
+   "resultado": 1,
+   "hacia": {
+    "distanciaNm": 15.618027212176852,
+    "rumboT": 259.6352840434223,
+    "eteMin": 9.864017186638012
+   }
+  },
+  {
+   "posicion": {
+    "lat": -34.47,
+    "lon": -58.7
+   },
+   "actual": 0,
+   "resultado": 1,
+   "hacia": {
+    "distanciaNm": 10.060517641813547,
+    "rumboT": 259.6862772220576,
+    "eteMin": 6.35401114219803
+   }
+  },
+  {
+   "posicion": {
+    "lat": -34.51,
+    "lon": -58.92
+   },
+   "actual": 1,
+   "resultado": 2,
+   "hacia": {
+    "distanciaNm": 17.93327702062436,
+    "rumboT": 230.49703138952853,
+    "eteMin": 11.326280223552228
+   }
+  },
+  {
+   "posicion": {
+    "lat": -34.6,
+    "lon": -59
+   },
+   "actual": 1,
+   "resultado": 2,
+   "hacia": {
+    "distanciaNm": 11.55985035453255,
+    "rumboT": 238.70880561867085,
+    "eteMin": 7.3009581186521375
+   }
+  },
+  {
+   "posicion": {
+    "lat": -34.69,
+    "lon": -59
+   },
+   "actual": 2,
+   "resultado": 2,
+   "hacia": {
+    "distanciaNm": 9.891215594174533,
+    "rumboT": 266.51996213546806,
+    "eteMin": 6.247083533162862
+   }
+  },
+  {
+   "posicion": {
+    "lat": -34.68,
+    "lon": -58.65
+   },
+   "actual": 3,
+   "resultado": 3,
+   "hacia": {
+    "distanciaNm": 0.42241474792827316,
+    "rumboT": 57.30833738365379,
+    "eteMin": 0.26678826184943566
+   }
+  }
+ ]
+}
