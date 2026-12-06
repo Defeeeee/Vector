@@ -5,6 +5,7 @@ import { AlertTriangle, CloudRain, Loader2 } from "lucide-react";
 import { computeAltitude, windComponents } from "@/lib/aviation";
 import type { Pista } from "@/lib/briefing";
 import {
+  cabecerasConViento,
   categoria as categoriaDe,
   diaArgentina,
   franjasDelTaf,
@@ -100,24 +101,8 @@ function arco(a: number, b: number): string {
   return `M ${punto(a)} A 20 20 0 ${barrido > 180 ? 1 : 0} 1 ${punto(b)}`;
 }
 
-/** "5" → "05": runways.tsv no trae el cero. */
-const cabecera = (x: string) => x.replace(/^(\d)(?!\d)/, "0$1");
-
-/** Cada cabecera con su viento de frente (o de cola) y su cruzado; la que conviene, primero. */
-export function cabecerasConViento(pistas: Pista[], viento: NonNullable<Condiciones["viento"]>) {
-  if (viento.dirT === null || viento.kt === 0) return [];
-  return pistas
-    .flatMap((p) => [
-      { nombre: cabecera(p.le), rumboT: p.rumboT },
-      { nombre: cabecera(p.he), rumboT: (p.rumboT + 180) % 360 },
-    ])
-    .map((c) => {
-      const w = windComponents(c.rumboT, viento.dirT!, viento.kt);
-      const r = viento.rafagaKt ? windComponents(c.rumboT, viento.dirT!, viento.rafagaKt) : null;
-      return { ...c, frente: w.headwind, cruzado: Math.abs(w.crosswind), lado: w.crosswind >= 0 ? "derecha" : "izquierda", cruzadoRafaga: r ? Math.abs(r.crosswind) : null };
-    })
-    .sort((a, b) => b.frente - a.frente || a.cruzado - b.cruzado);
-}
+/** Movida a `lib/clima-piloto.ts` (la usa también la app de iOS, `/api/app/aerodromo`). */
+export { cabecerasConViento };
 
 function VientoEnPistas({ pistas, viento, estimada }: { pistas: Pista[]; viento: NonNullable<Condiciones["viento"]>; estimada: boolean }) {
   if (viento.dirT === null || viento.kt === 0) {

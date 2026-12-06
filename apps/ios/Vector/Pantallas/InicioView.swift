@@ -8,6 +8,7 @@ struct InicioView: View {
     @State private var inicio: Inicio?
     @State private var error: String?
     @State private var registrar = false
+    @State private var cuenta = false
 
     var body: some View {
         ScrollView {
@@ -32,12 +33,24 @@ struct InicioView: View {
         .task { if inicio == nil { await cargar() } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button { cuenta = true } label: { Image(systemName: "person.crop.circle") }
+                    .accessibilityLabel("Cuenta")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button { registrar = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Registrar vuelo")
             }
         }
         .sheet(isPresented: $registrar) {
             NavigationStack { RegistrarVueloView(modo: .nuevo(nil)) }
+        }
+        // La cuenta sale de las pestañas (0.8): la quinta es la búsqueda de aeródromos.
+        .sheet(isPresented: $cuenta) {
+            NavigationStack {
+                CuentaView().toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Listo") { cuenta = false } }
+                }
+            }
         }
         .onChange(of: sesion.cambiosEnLibro) { Task { await cargar() } }
     }

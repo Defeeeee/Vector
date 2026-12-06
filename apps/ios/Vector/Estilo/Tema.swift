@@ -118,4 +118,20 @@ enum Formato {
     static func entero(_ n: Int) -> String {
         numero(0, 0).string(from: NSNumber(value: n)) ?? String(n)
     }
+    /// "hace 20 minutos", en castellano y sin segundos.
+    static func hace(_ d: Date, ahora: Date = .now) -> String {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "es_AR")
+        f.unitsStyle = .full
+        let s = ahora.timeIntervalSince(d)
+        return s < 60 ? "recién" : f.localizedString(for: d, relativeTo: ahora)
+    }
+    /// Una fecha ISO de la web, con o sin milisegundos.
+    static func iso(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
 }

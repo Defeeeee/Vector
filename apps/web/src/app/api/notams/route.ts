@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { anacIndicator } from "@/lib/madhel-reference";
-import { datosAip } from "@/lib/aip";
 import { fetchAnac } from "@/lib/anac";
-import { leerMadhel, leerNotams, type FichaAnac } from "@/lib/ficha-anac";
-import { USER_AGENT_VECTOR, deIndicador, notamsCrudos, notamsDelPais } from "@/lib/notams-descargados";
+import { componerFicha, fichaConLoDelPiloto } from "@/lib/ficha-servidor";
+import { USER_AGENT_VECTOR, notamsCrudos } from "@/lib/notams-descargados";
 import { fichaMadhel } from "@/lib/madhel-descargado";
 
 /** El tope del cuerpo del POST: una ficha de MADHEL y sus NOTAM pesan unos KB. */
@@ -14,20 +13,6 @@ function icaoValido(valor: unknown): string | null {
   return /^[A-Z0-9]{3,4}$/.test(icao) ? icao : null;
 }
 
-function componer(
-  icao: string,
-  madhel: unknown,
-  notams: unknown,
-  deDonde: Pick<FichaAnac, "notamsFuente" | "notamsActualizacion" | "notamsCapturadosEn"> = {},
-): FichaAnac {
-  return {
-    icao,
-    indicator: anacIndicator(icao),
-    madhel: leerMadhel(madhel, icao, datosAip(icao)),
-    notams: leerNotams(notams),
-    ...deDonde,
-  };
-}
 
 /**
  * GET /api/notams?icao=SADF — la ficha y los NOTAM, desde el servidor.
@@ -61,7 +46,7 @@ export async function GET(req: NextRequest) {
   ]);
 
   return NextResponse.json(
-    componer(icao, madhel, notams.items, {
+    componerFicha(icao, madhel, notams.items, {
       notamsFuente: notams.fuente,
       notamsActualizacion: notams.actualizacion,
       notamsCapturadosEn: notams.capturadoEn,
@@ -86,17 +71,5 @@ export async function POST(req: NextRequest) {
   const icao = icaoValido(cuerpo?.icao);
   if (!icao) return NextResponse.json({ error: "Código ICAO inválido" }, { status: 400 });
   // La ficha de MADHEL de la copia mensual gana si está al día; si no, la que trajo el navegador.
-  const madhel = fichaMadhel(anacIndicator(icao)) ?? cuerpo.madhel ?? null;
-  // Los NOTAM de la descarga ganan si están al día: son de ANAC, del país entero.
-  const pais = notamsDelPais();
-  if (pais) {
-    return NextResponse.json(
-      componer(icao, madhel, deIndicador(pais.items, anacIndicator(icao)), {
-        notamsFuente: "descarga",
-        notamsActualizacion: pais.actualizacion,
-        notamsCapturadosEn: pais.verificado,
-      }),
-    );
-  }
-  return NextResponse.json(componer(icao, madhel, cuerpo.notams ?? null, { notamsFuente: cuerpo.notams ? "navegador" : null }));
+  return NextResponse.json(fichaConLoDelPiloto(icao, cuerpo.madhel, cuerpo.notams));
 }

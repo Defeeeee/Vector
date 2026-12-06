@@ -19,8 +19,10 @@ struct PrincipalView: View {
             Tab("Volar", systemImage: "location.north.line.fill", value: 2) {
                 NavigationStack { VolarView() }
             }
-            Tab("Cuenta", systemImage: "person.crop.circle.fill", value: 3) {
-                NavigationStack { CuentaView() }
+            // La búsqueda de aeródromos es la pestaña de buscar de iOS, aparte de las secciones. La cuenta
+            // se abre desde el inicio: con seis pestañas, iOS las metía en «More».
+            Tab("Aeródromos", systemImage: "magnifyingglass", value: 5, role: .search) {
+                NavigationStack { AerodromosView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)

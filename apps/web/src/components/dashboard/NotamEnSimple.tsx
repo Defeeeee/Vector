@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { notamSimple, type NotamSimple } from "@/lib/notam-simple";
+import { notamSimple, relevantesPrimero, type NotamSimple } from "@/lib/notam-simple";
 
 /**
  * Un NOTAM en palabras simples con el original abajo, siempre (3.60.0, `lib/notam-simple.ts`). Si
@@ -36,35 +36,5 @@ export function NotamEnSimple({ texto, original, tamano = "chico" }: { texto: st
 }
 
 /** Qué se lee primero: lo que cierra algo, después lo que cambia cómo se opera, al final lo fijo. */
-const ORDEN: Record<NotamSimple["tipo"], number> = {
-  cierre: 0,
-  pista: 0,
-  actividad: 1,
-  rodaje: 2,
-  combustible: 2,
-  luces: 3,
-  radioayuda: 3,
-  meteo: 3,
-  horario: 4,
-  obstaculo: 5,
-  contacto: 6,
-  bomberos: 6,
-  carta: 7,
-  aip: 7,
-};
-
-/**
- * Lo que le importa a un VFR primero, y los cierres antes que los obstáculos permanentes. Lo que
- * no se reconoce va entre lo relevante y lo que no (no se sabe qué es: no se lo esconde abajo).
- */
-export function relevantesPrimero<T>(lista: T[], texto: (x: T) => string): T[] {
-  const peso = (x: T) => {
-    const n: NotamSimple | null = notamSimple(texto(x));
-    if (!n) return 5.5;
-    return n.relevante ? ORDEN[n.tipo] : 10 + ORDEN[n.tipo];
-  };
-  return lista
-    .map((x, i) => ({ x, i, p: peso(x) }))
-    .sort((a, b) => a.p - b.p || a.i - b.i)
-    .map((e) => e.x);
-}
+/** Movida a `lib/notam-simple.ts` (la usa también la app de iOS). */
+export { relevantesPrimero };

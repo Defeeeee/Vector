@@ -70,6 +70,7 @@ final class Sesion: ObservableObject {
         renovando = nil
         tokens = nil
         Llavero.borrar()
+        Sesion.borrarJeppesen()
         estado = .afuera
     }
 

@@ -729,6 +729,26 @@ function pegatinasQr(req, ruta, json) {
   if (req.method === "PATCH") Object.assign(p, { etiqueta: json.etiqueta, asignado_at: json.etiqueta ? new Date().toISOString() : null });
   return filaPegatina(p);
 }
+/** Un PDF de una página con un texto, para probar el visor de cartas sin una carta real. */
+function pdfDePrueba(texto) {
+  const t = texto.replace(/[()\\]/g, "").normalize("NFD").replace(/[^\x20-\x7e]/g, "");
+  const flujo = `BT /F1 18 Tf 40 760 Td (${t}) Tj ET 0.2 0.7 0.9 RG 4 w 40 80 515 650 re S`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const pos = [];
+  objs.forEach((o, i) => { pos.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + pos.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
 if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res) => {
   const ruta = new URL(req.url, "http://x").pathname;
   let crudo = "";
@@ -743,6 +763,22 @@ if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res
     return res.end(JSON.stringify(ok
       ? { access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "u1", email: CUENTA_DE_PRUEBA.email, exp: Math.floor(Date.now() / 1000) + 86400 })}.prueba` }
       : { detail: "Usuario o contraseña inválidos." }));
+  }
+  // Las cartas Jeppesen (`/charts` del backend): con `JEPPESEN=0`, sin acceso (403), como la mayoría.
+  // El PDF es uno de prueba armado acá: nunca una carta real (son pagas).
+  const carta = /^\/api\/charts\/([A-Z]{4})(?:\/([^/]+)\/([^/]+))?$/.exec(ruta);
+  if (carta) {
+    if (process.env.JEPPESEN === "0") { res.writeHead(403, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ detail: "No tenés acceso a las cartas Jeppesen." })); }
+    if (!carta[2]) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify([
+        { categoria: "Aeropuerto", archivo: `10-9 ${carta[1]} Plano del aeródromo.pdf` },
+        { categoria: "Aproximaciones", archivo: `11-1 ${carta[1]} RNP RWY 05.pdf` },
+        { categoria: "Salidas", archivo: `10-3 ${carta[1]} SID.pdf` },
+      ]));
+    }
+    res.writeHead(200, { "Content-Type": "application/pdf" });
+    return res.end(pdfDePrueba(`${carta[1]} · ${decodeURIComponent(carta[3])} (carta de prueba)`));
   }
   if (ruta === "/api/login/google" || ruta === "/api/auth/login/google") {
     res.writeHead(200, { "Content-Type": "application/json" });
