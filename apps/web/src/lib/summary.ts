@@ -1,5 +1,6 @@
 import { celdasDeAperturaPPA } from "@/lib/apertura-alumno";
 import { Flight, Aircraft, Logbook } from "@/types";
+import { horasAlMando } from "@/lib/piloto-al-mando";
 
 // Vive en lib/route.ts. Se reexporta para no tocar a todos los que la
 // importan desde acá desde antes de unificarla.
@@ -134,7 +135,7 @@ export function openingTotals(logbooks: Logbook[], opciones: { alumno?: boolean 
 export function headlineStats(flights: Flight[]): HeadlineStats {
   return {
     totalHours: sum(flights, (f) => f.duration),
-    pic: sum(flights, (f) => n(f.pic_day_loc) + n(f.pic_day_tra) + n(f.pic_night_loc) + n(f.pic_night_tra)),
+    pic: sum(flights, (f) => horasAlMando(f).total),
     imc: sum(flights, (f) => n(f.imc_pil) + n(f.imc_cop)),
     night: sum(
       flights,
@@ -296,7 +297,7 @@ export function byAircraft(flights: Flight[], aircraft: Aircraft[], limit = 6): 
     const cur = acc.get(reg) || { registration: reg, type: ac?.type || "—", flights: 0, pic: 0, total: 0 };
     cur.flights += 1;
     cur.total += f.duration;
-    cur.pic += n(f.pic_day_loc) + n(f.pic_day_tra) + n(f.pic_night_loc) + n(f.pic_night_tra);
+    cur.pic += horasAlMando(f).total;
     acc.set(reg, cur);
   }
   return [...acc.values()].sort((a, b) => b.total - a.total).slice(0, limit);

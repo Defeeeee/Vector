@@ -99,6 +99,12 @@ def main() -> bool:
     ok &= check("travesía suma las de travesía de PIC y SIC", h["travesia"] == 2.0 + 7.5)
     ok &= check("noche suma las nocturnas de PIC y SIC", h["noche"] == 1.3 + 1.5)
     ok &= check("instrumentos lee las columnas con espacios", h["instrumentos"] == 0.7 + 1.5)
+    con_instructor = social.estadisticas_publicas(
+        [vuelo(duration=1.5, pic_day_loc=1.5, purpose="INST"),
+         vuelo(duration=1.0, pic_day_tra=1.0, purpose="adap "),
+         vuelo(duration=0.7, pic_day_loc=0.7, purpose="EXA")], [], aeronaves)
+    ok &= check("PIC no cuenta INST ni ADAP, que sí suman al total",
+                con_instructor["pic"] == 0.7 and con_instructor["total"] == 3.2)
     ok &= check("sin nada cargado, todo es cero",
                 social.estadisticas_publicas([], [], []) == {
                     "total": 0, "pic": 0, "travesia": 0, "noche": 0, "instrumentos": 0})

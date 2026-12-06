@@ -1,6 +1,7 @@
 import { nightLandingsOf } from "@/lib/landings";
 import type { Aircraft, Flight, Logbook } from "@/types";
 import { idsDeSimuladores, separarSimuladores } from "@/lib/simulador";
+import { horasAlMando } from "@/lib/piloto-al-mando";
 
 /**
  * El progreso hacia la PCA **y la HVI**, convertido de informe en respuesta.
@@ -82,9 +83,10 @@ export interface Requisito {
  */
 const EXTRACTORES: Record<string, (f: Flight) => number> = {
   total: (f) => f.duration || 0,
-  pic: (f) =>
-    (f.pic_day_loc || 0) + (f.pic_day_tra || 0) + (f.pic_night_loc || 0) + (f.pic_night_tra || 0),
-  picTravesia: (f) => (f.pic_day_tra || 0) + (f.pic_night_tra || 0),
+  // Sin los vuelos con instructor (INST, ADAP, READ): son horas de vuelo, no de piloto
+  // al mando (RAAC 61.120(c)(2)(i)). Ver `lib/piloto-al-mando.ts`.
+  pic: (f) => horasAlMando(f).total,
+  picTravesia: (f) => horasAlMando(f).travesia,
   // El simulado cuenta hasta 5 h, y el tope se aplica sobre el acumulado, no vuelo
   // por vuelo: por eso `instrumentos` se arma abajo y no acá.
   instrumentoReal: (f) => (f.imc_pil || 0) + (f.capota || 0),
@@ -104,7 +106,7 @@ const EXTRACTORES: Record<string, (f: Flight) => number> = {
     alternativa —callarse— y está dicho acá para que el que lo afine sepa por qué.
   */
   instrumentos: (f) => (f.imc_pil || 0) + (f.capota || 0) + (f.sim_pil_en_inst || 0),
-  nocturno: (f) => (f.pic_night_loc || 0) + (f.pic_night_tra || 0),
+  nocturno: (f) => horasAlMando(f).noche,
   aterrizajesNocturnos: (f) => nightLandingsOf(f),
 };
 

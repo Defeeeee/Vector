@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.62.4",
+    fecha: "2026-12-06",
+    titulo: "Las horas al mando, sin la instrucción",
+    novedades: [
+      {
+        icono: "reloj",
+        titulo: "PIC ya no cuenta los vuelos con instructor",
+        texto: "Los vuelos de instrucción, adaptación y readaptación siguen sumando a tus horas totales, pero ya no como piloto al mando: ni en el camino a la PCA, ni en el Resumen, ni en tu perfil. Así lo dice la RAAC 61.120.",
+        href: "/dashboard/summary",
+        cta: "Ver el Resumen",
+      },
+    ],
+  },
+  {
     version: "3.62.2",
     fecha: "2026-12-04",
     titulo: "Compartir con días de anticipación",

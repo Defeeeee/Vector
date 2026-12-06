@@ -117,13 +117,17 @@ _PIC = ("pic_day_loc", "pic_day_tra", "pic_night_loc", "pic_night_tra")
 _SIC = ("sic_day_loc", "sic_day_tra", "sic_night_loc", "sic_night_tra")
 _TRAVESIA = ("pic_day_tra", "pic_night_tra", "sic_day_tra", "sic_night_tra")
 _NOCHE = ("pic_night_loc", "pic_night_tra", "sic_night_loc", "sic_night_tra")
+#: Los vuelos con instructor a bordo: sus horas van en las columnas de piloto del libro,
+#: pero no son de piloto al mando (RAAC 61.120(c)(2)(i)). Lo mismo en la web,
+#: `apps/web/src/lib/piloto-al-mando.ts`.
+FINALIDADES_CON_INSTRUCTOR = frozenset({"INST", "ADAP", "READ"})
 #: Así se llaman las columnas en `flights`, con espacios. Ver `src/models/flight.py`.
 _IMC = ("IMC Pil", "IMC Cop")
 
 #: Las columnas que `estadisticas_publicas` necesita de `flights`, entre comillas las
 #: que tienen espacios. Es lo único que se pide: ni fechas, ni rutas, ni horarios.
 COLUMNAS_VUELO = ", ".join(
-    ["aircraft_id", "duration", *_PIC, *_SIC] + [f'"{c}"' for c in _IMC]
+    ["aircraft_id", "duration", "purpose", *_PIC, *_SIC] + [f'"{c}"' for c in _IMC]
 )
 COLUMNAS_LIBRO = ", ".join(
     [f"opening_{c}" for c in (*_PIC, *_SIC)] + ["opening_imc_pil", "opening_imc_cop"]
@@ -164,7 +168,11 @@ def estadisticas_publicas(
 
     horas = {
         "total": sum(_n(f.get("duration")) for f in volados) + apertura_pic + apertura_sic,
-        "pic": _suma(volados, _PIC) + apertura_pic,
+        "pic": _suma(
+            [f for f in volados if str(f.get("purpose") or "").strip().upper() not in FINALIDADES_CON_INSTRUCTOR],
+            _PIC,
+        )
+        + apertura_pic,
         "travesia": _suma(volados, _TRAVESIA) + _suma(logbooks, _TRAVESIA, "opening_"),
         "noche": _suma(volados, _NOCHE) + _suma(logbooks, _NOCHE, "opening_"),
         "instrumentos": _suma(volados, _IMC)

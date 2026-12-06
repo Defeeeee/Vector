@@ -440,3 +440,23 @@ describe("ritmoMensual · instrumentos", () => {
     expect(ritmoMensual([vuelo({ duration: 9 })], "inventada", HOY)).toBe(0);
   });
 });
+
+describe("PIC sin los vuelos con instructor (RAAC 61.120(c)(2)(i))", () => {
+  const req = (fs: Flight[], clave: string) => requisitosLicencia(fs).find((r) => r.clave === clave)!.actual;
+  const vuelos = [
+    vuelo({ duration: 1.5, pic_day_tra: 1.5, purpose: "INST" }),
+    vuelo({ duration: 1.0, pic_night_loc: 1.0, purpose: "ADAP" }),
+    vuelo({ duration: 0.8, pic_day_loc: 0.8, purpose: "read" }),
+    vuelo({ duration: 2.0, pic_day_tra: 1.5, pic_night_tra: 0.5, purpose: "VP" }),
+    vuelo({ duration: 1.2, pic_day_loc: 1.2, purpose: "EXA" }),
+  ];
+
+  it("INST, ADAP y READ suman a la experiencia total", () => {
+    expect(req(vuelos, "total")).toBeCloseTo(6.5);
+  });
+  it("pero no a PIC, PIC travesía ni PIC nocturno", () => {
+    expect(req(vuelos, "pic")).toBeCloseTo(3.2);
+    expect(req(vuelos, "picTravesia")).toBeCloseTo(2.0);
+    expect(req(vuelos, "nocturno")).toBeCloseTo(0.5);
+  });
+});
