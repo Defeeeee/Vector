@@ -22,49 +22,73 @@ struct BitacoraView: View {
 
     var body: some View {
         List {
-            if let error, vuelos.isEmpty {
-                Falla(texto: error) { await cargar(desdeCero: true) }.listRowBackground(Tema.noche)
-            }
             ForEach(meses, id: \.0) { mes, lista in
                 Section {
                     ForEach(lista) { v in
-                        NavigationLink(value: v) { FilaVuelo(vuelo: v, avion: v.aircraft_id.flatMap { aviones[$0] }) }
-                            .listRowBackground(Tema.noche)
-                            .onAppear { if v.id == vuelos.last?.id { Task { await cargar(desdeCero: false) } } }
+                        NavigationLink(value: v) {
+                            FilaDeVuelo(tipo: tipo(v), ruta: v.rutaTexto, detalle: [v.fechaCorta, avion(v)?.registration ?? ""].filter { !$0.isEmpty }.joined(separator: " · "), horas: Formato.horas(v.duration))
+                        }
+                        .listRowBackground(Tema.tarjeta)
+                        .onAppear { if v.id == vuelos.last?.id { Task { await cargar(desdeCero: false) } } }
                     }
                 } header: {
                     HStack {
-                        Text(Vuelo.mesTexto(mes).uppercased()).font(Tema.mono(11, fuerte: true)).tracking(1.4)
+                        Text(Vuelo.mesTexto(mes))
                         Spacer()
-                        Text("\(Formato.horas(lista.reduce(0) { $0 + $1.duration })) h").font(Tema.mono(11))
+                        Text("\(Formato.horas(lista.reduce(0) { $0 + $1.duration })) h").monospacedDigit()
                     }
-                    .foregroundStyle(Tema.apagado)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .textCase(nil)
                 }
             }
-            if cargando { ProgressView().frame(maxWidth: .infinity).listRowBackground(Tema.noche) }
-            if !cargando && vuelos.isEmpty && error == nil {
-                Text(buscar.isEmpty ? "Todavía no cargaste vuelos." : "Ningún vuelo con \"\(buscar)\".")
-                    .font(Tema.display(15, .regular)).foregroundStyle(Tema.tenue).listRowBackground(Tema.noche)
+            if cargando && !vuelos.isEmpty {
+                HStack { Spacer(); ProgressView(); Spacer() }.listRowBackground(Color.clear)
             }
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
+        .overlay {
+            if vuelos.isEmpty {
+                if let error {
+                    ContentUnavailableView {
+                        Label("No pudimos leer el libro", systemImage: "wifi.exclamationmark")
+                    } description: { Text(error) } actions: {
+                        Button("Reintentar") { Task { await cargar(desdeCero: true) } }.buttonStyle(.borderedProminent)
+                    }
+                } else if cargando {
+                    ProgressView().controlSize(.large)
+                } else if !buscar.isEmpty {
+                    ContentUnavailableView.search(text: buscar)
+                } else {
+                    ContentUnavailableView("Todavía no hay vuelos", systemImage: "airplane", description: Text("Los vuelos que cargues en Vector aparecen acá."))
+                }
+            }
+        }
         .navigationTitle("Bitácora")
-        .navigationDestination(for: Vuelo.self) { v in VueloView(vuelo: v, avion: v.aircraft_id.flatMap { aviones[$0] }) }
+        .navigationDestination(for: Vuelo.self) { v in VueloView(vuelo: v, avion: avion(v)) }
         .searchable(text: $buscar, prompt: "Ruta u observaciones")
         .onSubmit(of: .search) { Task { await cargar(desdeCero: true) } }
         .onChange(of: buscar) { _, nuevo in if nuevo.isEmpty { Task { await cargar(desdeCero: true) } } }
         .refreshable { await cargar(desdeCero: true) }
         .task {
             if vuelos.isEmpty { await cargar(desdeCero: true) }
-            if aviones.isEmpty, let a = try? await sesion.aviones() { aviones = Dictionary(uniqueKeysWithValues: a.map { ($0.id, $0) }) }
+            if aviones.isEmpty, let a = try? await sesion.aviones() { aviones = Dictionary(a.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x }) }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if total > 0 { Text("\(Formato.entero(total)) renglones").font(Tema.mono(11)).foregroundStyle(Tema.apagado) }
+            if total > 0 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Text("\(Formato.entero(total)) vuelos").font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
+    }
+
+    private func avion(_ v: Vuelo) -> Avion? { v.aircraft_id.flatMap { aviones[$0] } }
+    private func tipo(_ v: Vuelo) -> String {
+        if avion(v)?.is_simulator == true { return "SIM" }
+        return v.esLocal ? "LOC" : "TRV"
     }
 
     private func cargar(desdeCero: Bool) async {
@@ -83,93 +107,81 @@ struct BitacoraView: View {
     }
 }
 
-struct FilaVuelo: View {
-    let vuelo: Vuelo
-    let avion: Avion?
-    var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(vuelo.rutaTexto).font(Tema.display(16, .semibold)).foregroundStyle(Tema.texto)
-                Text([vuelo.fechaTexto, avion?.registration ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(Tema.mono(11)).foregroundStyle(Tema.apagado)
-            }
-            Spacer()
-            Text(Formato.horas(vuelo.duration)).font(Tema.mono(16, fuerte: true)).foregroundStyle(Tema.texto)
-        }
-        .padding(.vertical, 4)
-    }
-}
-
 /// Un vuelo, con el desglose como en el libro.
 struct VueloView: View {
     let vuelo: Vuelo
     let avion: Avion?
 
+    private var desglose: [(String, Double)] {
+        [
+            ("Piloto · día · local", vuelo.pic_day_loc), ("Piloto · día · travesía", vuelo.pic_day_tra),
+            ("Piloto · noche · local", vuelo.pic_night_loc), ("Piloto · noche · travesía", vuelo.pic_night_tra),
+            ("Copiloto · día · local", vuelo.sic_day_loc), ("Copiloto · día · travesía", vuelo.sic_day_tra),
+            ("Copiloto · noche · local", vuelo.sic_night_loc), ("Copiloto · noche · travesía", vuelo.sic_night_tra),
+            ("Instrumentos (IMC)", vuelo.imc_pil), ("Capota", vuelo.capota),
+        ].compactMap { r in guard let v = r.1, v > 0 else { return nil }; return (r.0, v) }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Rotulo(texto: vuelo.fechaTexto, punto: true)
-                    Text(vuelo.rutaTexto).font(Tema.display(30)).foregroundStyle(Tema.texto)
-                    if let a = avion {
-                        Text([a.registration, a.type ?? a.icao ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(Tema.mono(13)).foregroundStyle(Tema.tenue)
-                    }
-                }
-                Bloque(titulo: "Tiempo") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 18) {
-                        dato("Total", "\(Formato.horas(vuelo.duration)) h")
-                        dato("Despegue", "\(Vuelo.horaUtc(vuelo.takeoff)) UTC")
-                        dato("Aterrizaje", "\(Vuelo.horaUtc(vuelo.landing)) UTC")
-                        dato("Aterrizajes", "\(vuelo.landings)")
-                        if let p = vuelo.purpose { dato("Finalidad", p) }
-                    }
-                }
-                let desglose = [
-                    ("Piloto · día · local", vuelo.pic_day_loc), ("Piloto · día · travesía", vuelo.pic_day_tra),
-                    ("Piloto · noche · local", vuelo.pic_night_loc), ("Piloto · noche · travesía", vuelo.pic_night_tra),
-                    ("Copiloto · día · local", vuelo.sic_day_loc), ("Copiloto · día · travesía", vuelo.sic_day_tra),
-                    ("Copiloto · noche · local", vuelo.sic_night_loc), ("Copiloto · noche · travesía", vuelo.sic_night_tra),
-                    ("Instrumentos (IMC)", vuelo.imc_pil), ("Capota", vuelo.capota),
-                ].compactMap { r -> (String, Double)? in guard let v = r.1, v > 0 else { return nil }; return (r.0, v) }
-                if !desglose.isEmpty {
-                    Bloque(titulo: "Desglose") {
-                        VStack(spacing: 0) {
-                            ForEach(desglose, id: \.0) { fila in
-                                HStack {
-                                    Text(fila.0).font(Tema.display(15, .medium)).foregroundStyle(Tema.tenue)
-                                    Spacer()
-                                    Text(Formato.horas(fila.1)).font(Tema.mono(14, fuerte: true)).foregroundStyle(Tema.texto)
-                                }
-                                .padding(.vertical, 10)
-                                .overlay(alignment: .bottom) { Rectangle().fill(Tema.linea).frame(height: 1) }
-                            }
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        IconoVuelo(tipo: avion?.is_simulator == true ? "SIM" : vuelo.esLocal ? "LOC" : "TRV")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(vuelo.rutaTexto).font(.title2.weight(.bold))
+                            Text(vuelo.fechaTexto).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
-                }
-                if let r = vuelo.remarks, !r.isEmpty {
-                    Bloque(titulo: "Observaciones") {
-                        Text(r).font(Tema.display(15, .regular)).foregroundStyle(Tema.texto)
+                    HStack(spacing: 0) {
+                        cifra("Total", Formato.horas(vuelo.duration), "h")
+                        Divider().frame(height: 36).overlay(Tema.borde)
+                        cifra("Despegue", Vuelo.horaUtc(vuelo.takeoff), "UTC")
+                        Divider().frame(height: 36).overlay(Tema.borde)
+                        cifra("Aterrizaje", Vuelo.horaUtc(vuelo.landing), "UTC")
                     }
                 }
-                if let c = vuelo.cad_estado {
-                    Bloque(titulo: "CAD de ANAC") {
-                        Text(c.capitalized).font(Tema.display(15, .medium)).foregroundStyle(Tema.tenue)
-                    }
-                }
+                .padding(.vertical, 6)
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .padding(20)
-            .frame(maxWidth: .infinity)
+            .listRowBackground(Tema.tarjeta)
+
+            Section("Vuelo") {
+                if let a = avion {
+                    LabeledContent("Aeronave", value: [a.registration, a.type ?? a.icao ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                }
+                LabeledContent("Aterrizajes") { Text("\(vuelo.landings)").monospacedDigit() }
+                if let p = vuelo.purpose { LabeledContent("Finalidad", value: p) }
+                if let c = vuelo.cad_estado { LabeledContent("CAD de ANAC", value: c.capitalized) }
+            }
+            .listRowBackground(Tema.tarjeta)
+
+            if !desglose.isEmpty {
+                Section("Desglose") {
+                    ForEach(desglose, id: \.0) { fila in
+                        LabeledContent(fila.0) { Text("\(Formato.horas(fila.1)) h").monospacedDigit() }
+                    }
+                }
+                .listRowBackground(Tema.tarjeta)
+            }
+            if let r = vuelo.remarks, !r.isEmpty {
+                Section("Observaciones") { Text(r) }.listRowBackground(Tema.tarjeta)
+            }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
         .background(Tema.noche)
+        .navigationTitle(vuelo.rutaTexto)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func dato(_ r: String, _ v: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(r.uppercased()).font(Tema.mono(10)).tracking(1.2).foregroundStyle(Tema.apagado)
-            Text(v).font(Tema.mono(17, fuerte: true)).foregroundStyle(Tema.texto)
+    private func cifra(_ r: String, _ v: String, _ unidad: String) -> some View {
+        VStack(spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(v).font(Tema.numero(20))
+                Text(unidad).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            Text(r).font(.caption).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity)
     }
 }

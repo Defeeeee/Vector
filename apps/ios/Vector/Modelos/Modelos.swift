@@ -153,6 +153,14 @@ struct Vuelo: Decodable, Identifiable, Hashable {
         guard p.count == 3, let m = Int(p[1]), let d = Int(p[2]), (1...12).contains(m) else { return date }
         return "\(d) \(Vuelo.meses[m - 1]) \(p[0])"
     }
+    /// "4 dic", para las filas (el año ya está en el encabezado del mes).
+    var fechaCorta: String {
+        let p = date.prefix(10).split(separator: "-")
+        guard p.count == 3, let m = Int(p[1]), let d = Int(p[2]), (1...12).contains(m) else { return date }
+        return "\(d) \(Vuelo.meses[m - 1])"
+    }
+    /// Salida y llegada iguales (o un solo lugar): un local.
+    var esLocal: Bool { !rutaTexto.contains("→") }
     var mesClave: String { String(date.prefix(7)) }
     static func mesTexto(_ clave: String) -> String {
         let p = clave.split(separator: "-")

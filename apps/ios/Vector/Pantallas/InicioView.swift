@@ -4,204 +4,254 @@ import SwiftUI
 /// queda?— y los últimos vuelos. Todo viene calculado de `/api/app/inicio`.
 struct InicioView: View {
     @EnvironmentObject var sesion: Sesion
+    @Environment(\.horizontalSizeClass) private var ancho
     @State private var inicio: Inicio?
     @State private var error: String?
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                if let inicio {
-                    encabezado(inicio)
-                    if let e = inicio.estado { puedoVolar(e) }
-                    if let c = inicio.carrera { horas(c) }
-                    if let l = inicio.licencia { camino(l) }
-                    if let q = inicio.queda { queda(q) }
-                    if !inicio.chequeo.isEmpty { chequeo(inicio.chequeo) }
-                    if !inicio.fajas.isEmpty { ultimos(inicio.fajas) }
-                } else if let error {
-                    Falla(texto: error) { await cargar() }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+            if let inicio {
+                contenido(inicio)
+            } else if let error {
+                ContentUnavailableView {
+                    Label("No pudimos leer tu bitácora", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Reintentar") { Task { await cargar() } }.buttonStyle(.borderedProminent)
                 }
+                .padding(.top, 80)
+            } else {
+                ProgressView().controlSize(.large).padding(.top, 120)
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 40)
-            .frame(maxWidth: .infinity)
         }
         .background(Tema.noche)
+        .navigationTitle(inicio.map { "Hola, \($0.nombre)" } ?? "Inicio")
         .refreshable { await cargar() }
         .task { if inicio == nil { await cargar() } }
-        .navigationBarHidden(true)
     }
 
     private func cargar() async {
         do {
-            inicio = try await sesion.inicio()
+            let nuevo = try await sesion.inicio()
+            withAnimation(.snappy) { inicio = nuevo }
             error = nil
         } catch {
             if inicio == nil { self.error = error.localizedDescription }
         }
     }
 
-    // MARK: - Bloques
-
-    private func encabezado(_ i: Inicio) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Rotulo(texto: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "es_AR"))), punto: true)
-            Text("Hola, \(i.nombre)")
-                .font(Tema.display(34))
-                .foregroundStyle(Tema.texto)
-        }
-        .padding(.top, 16)
-    }
-
-    private func puedoVolar(_ e: EstadoPiloto) -> some View {
-        let color: Color = e.tono == .ok ? Tema.ok : e.tono == .mal ? Tema.mal : Tema.tenue
-        return VStack(alignment: .leading, spacing: 10) {
-            Rotulo(texto: "¿Puedo volar hoy?")
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Circle().fill(color).frame(width: 10, height: 10)
-                Text(e.puede)
-                    .font(Tema.display(22))
-                    .foregroundStyle(Tema.texto)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let p = e.paraVolver {
-                Text(p).font(Tema.display(15, .regular)).foregroundStyle(Tema.tenue)
-            }
-            if let d = e.detalle {
-                Text(d).font(Tema.display(13, .regular)).foregroundStyle(Tema.apagado)
-            }
-            Text("RAAC \(e.seccion)").font(Tema.mono(11)).foregroundStyle(Tema.apagado)
-        }
-    }
-
-    private func horas(_ c: Carrera) -> some View {
-        Bloque(titulo: "Horas totales") {
-            Text(Formato.horas(c.total))
-                .font(Tema.mono(52, fuerte: true))
-                .foregroundStyle(Tema.texto)
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-            HStack(spacing: 24) {
-                cifra("Vuelos", Formato.entero(c.vuelos))
-                cifra("Aterrizajes", Formato.entero(c.aterrizajes))
-                cifra("Noche", Formato.horas(c.noche))
-                cifra("30 días", Formato.horas(c.ultimos30))
-            }
-        }
-    }
-
-    private func cifra(_ r: String, _ v: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(r.uppercased()).font(Tema.mono(10)).tracking(1.2).foregroundStyle(Tema.apagado)
-            Text(v).font(Tema.mono(16, fuerte: true)).foregroundStyle(Tema.texto)
-        }
-    }
-
-    private func camino(_ l: Licencia) -> some View {
-        Bloque(titulo: "Camino a la \(l.meta) · RAAC \(l.seccion)") {
-            Text(l.faltan > 0 ? "Te faltan \(Formato.horas(l.faltan)) h" : "Tenés las horas de la \(l.meta)")
-                .font(Tema.display(22))
-                .foregroundStyle(Tema.texto)
-            VStack(spacing: 12) {
-                ForEach(l.requisitos) { r in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(r.label).font(Tema.display(14, .medium)).foregroundStyle(Tema.tenue).lineLimit(1)
-                            Spacer()
-                            Text("\(r.esHoras ? Formato.horas(r.actual) : Formato.entero(Int(r.actual))) / \(r.esHoras ? Formato.horas(r.objetivo, decimales: 0) : Formato.entero(Int(r.objetivo))) \(r.unidad)")
-                                .font(Tema.mono(12))
-                                .foregroundStyle(r.completo ? Tema.cian : Tema.texto)
-                        }
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.06))
-                                Capsule().fill(r.completo ? Tema.cian : Tema.cian.opacity(0.7))
-                                    .frame(width: g.size.width * min(1, r.objetivo > 0 ? r.actual / r.objetivo : 0))
-                            }
-                        }
-                        .frame(height: 5)
-                    }
-                }
-            }
-        }
-    }
-
     @ViewBuilder
-    private func queda(_ q: Queda) -> some View {
-        Bloque(titulo: q.modo == "pack" ? "Tu pack" : "Tu saldo") {
-            if q.modo == "pack", let restan = q.restan {
-                Text("\(Formato.horas(restan)) h").font(Tema.mono(34, fuerte: true)).foregroundStyle(q.poco == true ? Tema.aviso : Tema.texto)
-                if let d = q.detalle { Text(d).font(Tema.display(14, .regular)).foregroundStyle(Tema.tenue) }
-                if let a = q.alcanza { Text("Al ritmo de ahora, te alcanza hasta el \(a).").font(Tema.display(14, .regular)).foregroundStyle(Tema.tenue) }
-            } else if let s = q.saldoTexto {
-                Text(s).font(Tema.mono(34, fuerte: true)).foregroundStyle((q.saldo ?? 0) < 0 ? Tema.mal : Tema.texto)
-                if let m = q.mes { Text("Este mes: \(m)").font(Tema.display(14, .regular)).foregroundStyle(Tema.tenue) }
-                if let h = q.alcanzaHoras { Text("Te alcanza para unas \(h) h.").font(Tema.display(14, .regular)).foregroundStyle(Tema.tenue) }
+    private func contenido(_ i: Inicio) -> some View {
+        let columnas = ancho == .regular ? [GridItem(.flexible(), spacing: 16, alignment: .top), GridItem(.flexible(), spacing: 16, alignment: .top)] : [GridItem(.flexible())]
+        VStack(alignment: .leading, spacing: 16) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "es_AR"))).capitalizandoPrimera)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+            if let e = i.estado { EstadoTarjeta(estado: e) }
+            LazyVGrid(columns: columnas, alignment: .leading, spacing: 16) {
+                if let c = i.carrera { HorasTarjeta(c: c) }
+                if let l = i.licencia { LicenciaTarjeta(l: l) }
+                if let q = i.queda { QuedaTarjeta(q: q) }
+                if !i.chequeo.isEmpty { ChequeoTarjeta(items: i.chequeo) }
+            }
+            if !i.fajas.isEmpty { UltimosTarjeta(fajas: i.fajas) }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 32)
+        .frame(maxWidth: 980)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - ¿Puedo volar hoy?
+
+private struct EstadoTarjeta: View {
+    let estado: EstadoPiloto
+    var body: some View {
+        let color = Tema.color(estado.tono)
+        let simbolo = estado.tono == .ok ? "checkmark.seal.fill" : estado.tono == .mal ? "exclamationmark.octagon.fill" : "questionmark.circle.fill"
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: simbolo).font(.title3).foregroundStyle(color)
+                Text("¿Puedo volar hoy?").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Text("RAAC \(estado.seccion)")
+                    .font(.caption2.weight(.medium).monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(.white.opacity(0.06), in: Capsule())
+            }
+            Text(estado.puede)
+                .font(.title2.weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+            if let p = estado.paraVolver {
+                Text(p).font(.callout).foregroundStyle(.secondary)
+            }
+            if let d = estado.detalle {
+                Label(d, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .background(
+            LinearGradient(colors: [color.opacity(0.22), color.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(color.opacity(0.35)))
     }
+}
 
-    private func chequeo(_ items: [ItemChequeo]) -> some View {
-        Bloque(titulo: "Lista de chequeo") {
-            VStack(spacing: 0) {
-                ForEach(items) { i in
-                    HStack {
-                        Text(i.etiqueta).font(Tema.display(15, .medium)).foregroundStyle(Tema.texto)
-                        Spacer()
-                        Text(i.valor).font(Tema.mono(13, fuerte: true)).foregroundStyle(color(i.tono))
-                    }
-                    .padding(.vertical, 11)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Tema.linea).frame(height: 1) }
+// MARK: - Horas
+
+private struct HorasTarjeta: View {
+    let c: Carrera
+    var body: some View {
+        Tarjeta(titulo: "Horas de vuelo", icono: "clock.fill") {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(Formato.horas(c.total)).font(Tema.numero(46)).minimumScaleFactor(0.6).lineLimit(1)
+                Text("h").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
+                GridRow {
+                    dato("airplane.departure", "Vuelos", Formato.entero(c.vuelos))
+                    dato("arrow.down.to.line", "Aterrizajes", Formato.entero(c.aterrizajes))
+                }
+                GridRow {
+                    dato("moon.stars.fill", "Noche", Formato.horas(c.noche))
+                    dato("calendar", "Últimos 30 días", Formato.horas(c.ultimos30))
                 }
             }
         }
     }
+    private func dato(_ icono: String, _ rotulo: String, _ valor: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icono).font(.footnote.weight(.semibold)).foregroundStyle(Tema.cian).frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(valor).font(Tema.numero(17, .semibold))
+                Text(rotulo).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
-    private func ultimos(_ fajas: [Faja]) -> some View {
-        Bloque(titulo: "Últimos vuelos") {
-            VStack(spacing: 0) {
-                ForEach(fajas) { f in
-                    HStack(spacing: 14) {
-                        Text(f.tipo).font(Tema.mono(10, fuerte: true)).foregroundStyle(f.tipo == "TRV" ? Tema.cian : Tema.apagado).frame(width: 30, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(f.ruta).font(Tema.display(16, .semibold)).foregroundStyle(Tema.texto)
-                            Text([f.fecha, f.matricula, f.modelo].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(Tema.mono(11)).foregroundStyle(Tema.apagado)
-                        }
-                        Spacer()
-                        Text(f.horas).font(Tema.mono(16, fuerte: true)).foregroundStyle(Tema.texto)
+// MARK: - Camino a la licencia
+
+private struct LicenciaTarjeta: View {
+    let l: Licencia
+    private var total: Requisito? { l.requisitos.first { $0.clave == "total" } ?? l.requisitos.first }
+
+    var body: some View {
+        Tarjeta(titulo: "Camino a la \(l.meta)", icono: "graduationcap.fill") {
+            HStack(spacing: 18) {
+                if let t = total {
+                    Gauge(value: min(t.actual, t.objetivo), in: 0...max(t.objetivo, 1)) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        Text("\(Int((min(1, t.actual / max(t.objetivo, 1))) * 100))%").font(Tema.numero(15))
                     }
-                    .padding(.vertical, 11)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Tema.linea).frame(height: 1) }
+                    .gaugeStyle(.accessoryCircularCapacity)
+                    .tint(Tema.cian)
+                    .scaleEffect(1.25)
+                    .frame(width: 70, height: 70)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l.faltan > 0 ? "Te faltan \(Formato.horas(l.faltan)) h" : "Tenés las horas")
+                        .font(.title3.weight(.bold))
+                    Text("RAAC \(l.seccion)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                }
+            }
+            VStack(spacing: 10) {
+                ForEach(l.requisitos) { r in
+                    HStack(spacing: 10) {
+                        Image(systemName: r.completo ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(r.completo ? Tema.ok : .secondary)
+                        Text(r.label).font(.subheadline).lineLimit(1)
+                        Spacer()
+                        Text(r.completo ? (r.esHoras ? "\(Formato.horas(r.actual)) h" : Formato.entero(Int(r.actual))) : "\(numero(r, r.actual)) de \(numero(r, r.objetivo))")
+                            .font(Tema.numero(14, .medium))
+                            .foregroundStyle(r.completo ? .secondary : .primary)
+                    }
                 }
             }
         }
     }
+    private func numero(_ r: Requisito, _ v: Double) -> String {
+        r.esHoras ? Formato.horas(v, decimales: v == v.rounded() ? 0 : 1) : Formato.entero(Int(v))
+    }
+}
 
-    private func color(_ t: Tono) -> Color {
-        switch t {
-        case .ok: return Tema.ok
-        case .aviso: return Tema.aviso
-        case .mal: return Tema.mal
-        case .neutro: return Tema.tenue
+// MARK: - Pack o saldo
+
+private struct QuedaTarjeta: View {
+    let q: Queda
+    var body: some View {
+        if q.modo == "pack", let restan = q.restan {
+            Tarjeta(titulo: "Tu pack", icono: "shippingbox.fill") {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(Formato.horas(restan)).font(Tema.numero(40)).foregroundStyle(q.poco == true ? Tema.aviso : .primary)
+                    Text("h restantes").font(.headline).foregroundStyle(.secondary)
+                }
+                if let total = q.total, total > 0 {
+                    ProgressView(value: min(restan, total), total: total).tint(q.poco == true ? Tema.aviso : Tema.cian)
+                    Text("de \(Formato.horas(total, decimales: 0)) h\(q.detalle.map { " · \($0)" } ?? "")").font(.footnote).foregroundStyle(.secondary)
+                }
+                if let a = q.alcanza { Label("Te alcanza hasta el \(a)", systemImage: "calendar.badge.clock").font(.footnote).foregroundStyle(.secondary) }
+            }
+        } else if let s = q.saldoTexto {
+            Tarjeta(titulo: "Tu saldo", icono: "creditcard.fill") {
+                Text(s).font(Tema.numero(40)).foregroundStyle((q.saldo ?? 0) < 0 ? Tema.mal : .primary)
+                if let m = q.mes { Label("Este mes: \(m)", systemImage: "calendar").font(.footnote).foregroundStyle(.secondary) }
+                if let h = q.alcanzaHoras { Label("Te alcanza para unas \(h) h", systemImage: "airplane").font(.footnote).foregroundStyle(.secondary) }
+            }
         }
     }
 }
 
-/// "No pudimos leer…" con un botón para reintentar.
-struct Falla: View {
-    let texto: String
-    let reintentar: () async -> Void
+// MARK: - Lista de chequeo
+
+private struct ChequeoTarjeta: View {
+    let items: [ItemChequeo]
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(texto).font(Tema.display(16, .medium)).foregroundStyle(Tema.tenue)
-            Button("Reintentar") { Task { await reintentar() } }
-                .font(Tema.display(15))
-                .foregroundStyle(Tema.cian)
+        Tarjeta(titulo: "Vencimientos", icono: "checklist") {
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { n, i in
+                    HStack(spacing: 10) {
+                        Image(systemName: Tema.icono(i.tono)).foregroundStyle(Tema.color(i.tono))
+                        Text(i.etiqueta).font(.subheadline)
+                        Spacer()
+                        Text(i.valor).font(Tema.numero(15, .semibold)).foregroundStyle(i.tono == .ok ? .secondary : Tema.color(i.tono))
+                    }
+                    .padding(.vertical, 10)
+                    if n < items.count - 1 { Divider().overlay(Tema.borde) }
+                }
+            }
         }
-        .padding(.top, 60)
     }
+}
+
+// MARK: - Últimos vuelos
+
+private struct UltimosTarjeta: View {
+    let fajas: [Faja]
+    var body: some View {
+        Tarjeta(titulo: "Últimos vuelos", icono: "book.closed.fill") {
+            VStack(spacing: 0) {
+                ForEach(Array(fajas.enumerated()), id: \.element.id) { n, f in
+                    FilaDeVuelo(tipo: f.tipo, ruta: f.ruta, detalle: [f.fecha.capitalizandoPrimera, f.matricula].filter { !$0.isEmpty }.joined(separator: " · "), horas: f.horas)
+                        .padding(.vertical, 9)
+                    if n < fajas.count - 1 { Divider().overlay(Tema.borde).padding(.leading, 48) }
+                }
+            }
+        }
+    }
+}
+
+extension String {
+    /// "domingo, 6 de diciembre" → "Domingo, 6 de diciembre" (`capitalized` haría "De Diciembre").
+    var capitalizandoPrimera: String { prefix(1).uppercased() + dropFirst() }
 }
