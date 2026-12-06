@@ -34,3 +34,84 @@ enum Decodificar {
         }
     }
 }
+
+// MARK: - Compartir el vuelo (`/seguimientos` del backend)
+
+/// Un link que el piloto ya tiene abierto (desde un plan, o "sin plan" en la web).
+struct SeguimientoActivo: Decodable, Identifiable, Hashable {
+    let id: String
+    let token: String
+    let ruta: String
+    let salida_prevista: String?
+    let plan_id: String?
+    let avion_tipo: String?
+}
+
+struct SeguimientoCreado: Decodable {
+    let id: String
+    let token: String
+}
+
+struct PosicionAceptada: Decodable {
+    let aceptada: Bool
+    let mirando_ahora: Int?
+    let vistos_total: Int?
+    let ultima_vista_at: String?
+    let ahora: String?
+}
+
+/// Lo que se manda al crear: la ruta escrita y el tipo de avión. La matrícula va para que el
+/// backend busque al avión en ADS-B si el teléfono se queda sin señal; **no se muestra** salvo
+/// que el piloto lo prenda (`mostrar_matricula`, apagado siempre desde la app por ahora).
+private struct SeguimientoNuevo: Encodable {
+    struct AvionCompartido: Encodable { let tipo: String; let icao: String; let matricula: String }
+    let ruta: String
+    let avion: AvionCompartido?
+    let mostrar_matricula = false
+}
+
+struct PosicionEnVivo: Encodable {
+    let lat: Double
+    let lon: Double
+    let alt_ft: Int?
+    let gs_kt: Double?
+    let track: Double?
+}
+
+enum ErrorCompartir: LocalizedError {
+    case servidor(String)
+    var errorDescription: String? { if case .servidor(let m) = self { return m }; return nil }
+}
+
+private struct DetalleError: Decodable { let detail: String? }
+
+extension Sesion {
+    func seguimientosActivos() async throws -> [SeguimientoActivo] {
+        try Decodificar.json([SeguimientoActivo].self, try await pedir(Config.api.appending(path: "seguimientos/activos")))
+    }
+
+    func crearSeguimiento(ruta: String, avion: Avion?) async throws -> SeguimientoCreado {
+        let cuerpo = SeguimientoNuevo(
+            ruta: ruta,
+            avion: avion.map { .init(tipo: $0.type ?? "", icao: $0.icao ?? "", matricula: $0.registration) }
+        )
+        let (data, code) = try await enviar("POST", Config.api.appending(path: "seguimientos"), cuerpo: cuerpo)
+        guard (200..<300).contains(code) else {
+            let detalle = (try? JSONDecoder().decode(DetalleError.self, from: data))?.detail
+            throw ErrorCompartir.servidor(detalle ?? "No se pudo crear el link (\(code)).")
+        }
+        return try Decodificar.json(SeguimientoCreado.self, data)
+    }
+
+    /// La posición del vuelo compartido. Devuelve nil si el link ya terminó (410).
+    func mandarPosicion(_ id: String, _ p: PosicionEnVivo) async throws -> PosicionAceptada? {
+        let (data, code) = try await enviar("POST", Config.api.appending(path: "seguimientos/\(id)/posicion"), cuerpo: p)
+        if code == 410 || code == 404 { return nil }
+        guard (200..<300).contains(code) else { throw ErrorVector.servidor(code) }
+        return try Decodificar.json(PosicionAceptada.self, data)
+    }
+
+    func terminarSeguimiento(_ id: String) async {
+        _ = try? await enviar("POST", Config.api.appending(path: "seguimientos/\(id)/terminar"))
+    }
+}

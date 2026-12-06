@@ -72,23 +72,34 @@ final class Sesion: ObservableObject {
 
     /// Un GET con el token, contra el backend (`Config.api`) o la web (`Config.web`).
     func pedir(_ url: URL) async throws -> Data {
-        guard let t = tokens else { throw ErrorVector.sesionVencida }
-        let (data, code) = try await conToken(url, t.access)
-        if code == 401 {
-            let nuevos: Tokens
-            do { nuevos = try await renovar(t) } catch { salir(); throw ErrorVector.sesionVencida }
-            let (d2, c2) = try await conToken(url, nuevos.access)
-            if c2 == 401 { salir(); throw ErrorVector.sesionVencida }
-            guard (200..<300).contains(c2) else { throw ErrorVector.servidor(c2) }
-            return d2
-        }
+        let (data, code) = try await enviar("GET", url)
         guard (200..<300).contains(code) else { throw ErrorVector.servidor(code) }
         return data
     }
 
-    private func conToken(_ url: URL, _ access: String) async throws -> (Data, Int) {
+    /// Un pedido con el token y, si hace falta, un cuerpo JSON. Un 401 renueva una vez y
+    /// reintenta; si no se puede, cierra la sesión. Los demás códigos los mira quien llama
+    /// (el 410 de un seguimiento que terminó no es un error de la sesión).
+    func enviar(_ metodo: String, _ url: URL, cuerpo: (any Encodable)? = nil) async throws -> (Data, Int) {
+        guard let t = tokens else { throw ErrorVector.sesionVencida }
+        let json = try cuerpo.map { try JSONEncoder().encode($0) }
+        let (data, code) = try await conToken(url, t.access, metodo, json)
+        guard code == 401 else { return (data, code) }
+        let nuevos: Tokens
+        do { nuevos = try await renovar(t) } catch ErrorVector.red { throw ErrorVector.red } catch { salir(); throw ErrorVector.sesionVencida }
+        let (d2, c2) = try await conToken(url, nuevos.access, metodo, json)
+        if c2 == 401 { salir(); throw ErrorVector.sesionVencida }
+        return (d2, c2)
+    }
+
+    private func conToken(_ url: URL, _ access: String, _ metodo: String = "GET", _ cuerpo: Data? = nil) async throws -> (Data, Int) {
         var req = URLRequest(url: url)
+        req.httpMethod = metodo
         req.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
+        if let cuerpo {
+            req.httpBody = cuerpo
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         req.timeoutInterval = 20
         let (data, resp) = try await enviar(req)
         return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
@@ -104,7 +115,7 @@ final class Sesion: ObservableObject {
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONEncoder().encode(["refresh_token": viejos.refresh])
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await self.enviar(req)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw ErrorVector.sesionVencida }
             let r = try JSONDecoder().decode(RespuestaAuth.self, from: data)
             return Tokens(access: r.access_token, refresh: r.refresh_token ?? viejos.refresh, userId: r.user_id ?? viejos.userId)

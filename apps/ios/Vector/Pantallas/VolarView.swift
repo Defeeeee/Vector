@@ -27,6 +27,12 @@ private struct PrepararVuelo: View {
     @State private var ruta = ""
     @State private var aviones: [Avion] = []
     @State private var avionId: String?
+    @State private var compartir = false
+    @State private var activos: [SeguimientoActivo] = []
+    /// nil = un link nuevo para este vuelo.
+    @State private var adoptar: SeguimientoActivo?
+    @State private var empezando = false
+    @State private var error: String?
 
     var body: some View {
         List {
@@ -59,13 +65,46 @@ private struct PrepararVuelo: View {
             .listRowBackground(Tema.tarjeta)
 
             Section {
-                Button {
-                    grabador.empezar(ruta: ruta.trimmingCharacters(in: .whitespaces), avionId: avionId)
-                } label: {
-                    Label("Empezar a grabar", systemImage: "record.circle")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                Toggle(isOn: $compartir) {
+                    Label("Compartir el vuelo en vivo", systemImage: "dot.radiowaves.left.and.right")
                 }
+                .tint(Tema.cian)
+                if compartir {
+                    if !activos.isEmpty {
+                        Picker("Link", selection: $adoptar) {
+                            Text("Uno nuevo para este vuelo").tag(SeguimientoActivo?.none)
+                            ForEach(activos) { a in
+                                Text(a.ruta.isEmpty ? "Link abierto" : a.ruta).tag(Optional(a))
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                if compartir {
+                    Text("Te damos un link para que tu familia vea el avión en el mapa, sin cuenta. Se ve tu nombre de pila, la ruta y el tipo de avión; la matrícula, no.")
+                }
+            }
+            .listRowBackground(Tema.tarjeta)
+
+            if let error {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tema.mal)
+                }
+                .listRowBackground(Tema.tarjeta)
+            }
+
+            Section {
+                Button {
+                    Task { await empezar() }
+                } label: {
+                    ZStack {
+                        Label("Empezar a grabar", systemImage: "record.circle").opacity(empezando ? 0 : 1)
+                        if empezando { ProgressView().tint(Tema.noche) }
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .disabled(empezando)
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .tint(Tema.cian)
@@ -81,6 +120,7 @@ private struct PrepararVuelo: View {
         .background(Tema.noche)
         .navigationTitle("Volar")
         .task {
+            activos = (try? await sesion.seguimientosActivos()) ?? []
             aviones = (try? await sesion.aviones()) ?? []
             if avionId == nil, aviones.filter({ $0.is_simulator != true }).count == 1 {
                 avionId = aviones.first { $0.is_simulator != true }?.id
@@ -89,16 +129,48 @@ private struct PrepararVuelo: View {
     }
 }
 
+extension PrepararVuelo {
+    private func empezar() async {
+        let ruta = ruta.trimmingCharacters(in: .whitespaces)
+        error = nil
+        var link: Grabador.Compartido?
+        if compartir {
+            empezando = true
+            defer { empezando = false }
+            if let a = adoptar {
+                link = .init(id: a.id, token: a.token)
+            } else {
+                do {
+                    let c = try await sesion.crearSeguimiento(ruta: ruta.uppercased(), avion: aviones.first { $0.id == avionId })
+                    link = .init(id: c.id, token: c.token)
+                } catch {
+                    self.error = "No se pudo crear el link: \(error.localizedDescription) Podés grabar sin compartir."
+                    return
+                }
+            }
+        }
+        grabador.empezar(ruta: ruta, avionId: avionId, compartir: link)
+    }
+}
+
 // MARK: - En vuelo
 
-private struct PantallaDeVuelo: View {
+/// El modo vuelo: a pantalla completa, por encima de las pestañas (lo presenta `PrincipalView`).
+struct PantallaDeVuelo: View {
     @EnvironmentObject var grabador: Grabador
-    @State private var camara: MapCameraPosition = .userLocation(fallback: .automatic)
+    @State private var camara: MapCameraPosition = .automatic
+    /// El mapa sigue al avión hasta que el piloto lo mueve; "Seguir" lo vuelve a enganchar.
+    @State private var seguir = true
+    @State private var distancia: Double = 25_000
+    @State private var movidoPorMi = Date.distantPast
     @State private var confirmar = false
     @State private var avisoCerrado = false
 
+    /// La estela llega hasta el avión: los puntos guardados más la última lectura.
     private var coordenadas: [CLLocationCoordinate2D] {
-        (grabador.track?.puntos ?? []).map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        var c = (grabador.track?.puntos ?? []).map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        if let l = grabador.ultima { c.append(.init(latitude: l.lat, longitude: l.lon)) }
+        return c
     }
 
     /// Aterrizó y está quieto hace un minuto: se ofrece terminar (como `movimientosDelTrack` en la web).
@@ -108,67 +180,159 @@ private struct PantallaDeVuelo: View {
         return ahora.timeIntervalSince1970 * 1000 - desde > 60_000
     }
 
-    var body: some View {
-        ZStack {
-            Map(position: $camara) {
-                if coordenadas.count > 1 {
-                    MapPolyline(coordinates: coordenadas)
-                        .stroke(Tema.cian, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                }
-                UserAnnotation()
-            }
-            .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
-            .mapControls {
-                MapUserLocationButton()
-                MapCompass()
-                MapScaleView()
-            }
-            .ignoresSafeArea()
-
-            VStack(spacing: 10) {
-                Instrumentos()
-                if grabador.estado == .sinPermiso {
-                    Banda(icono: "location.slash.fill", texto: "Vector no tiene permiso de ubicación. Activalo en Ajustes → Vector → Ubicación.", color: Tema.mal)
-                }
-                TimelineView(.periodic(from: .now, by: 5)) { ctx in
-                    if aterrizo(ctx.date) && !avisoCerrado {
-                        HStack {
-                            Banda(icono: "airplane.arrival", texto: "Aterrizaste. ¿Terminás el vuelo?", color: Tema.ok)
-                            Button("Terminar") { grabador.terminar() }
-                                .buttonStyle(.borderedProminent).tint(Tema.ok).foregroundStyle(Tema.noche)
-                            Button { avisoCerrado = true } label: { Image(systemName: "xmark") }
-                                .buttonStyle(.bordered)
-                        }
-                    } else if let en = grabador.ultimaEn, ctx.date.timeIntervalSince(en) > 30 {
-                        Banda(icono: "antenna.radiowaves.left.and.right.slash", texto: "Sin GPS hace \(Int(ctx.date.timeIntervalSince(en))) s.", color: Tema.aviso)
-                    }
-                }
-                Spacer()
-                HStack(spacing: 12) {
-                    Label("Sigue grabando con el teléfono bloqueado", systemImage: "lock.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button(role: .destructive) { confirmar = true } label: {
-                        Text("Terminar").font(.headline).padding(.horizontal, 8).frame(minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .tint(Tema.mal)
-                }
-                .padding(14)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
+    private func centrar() {
+        guard seguir, let l = grabador.ultima else { return }
+        movidoPorMi = .now
+        withAnimation(.easeInOut(duration: 0.6)) {
+            camara = .camera(MapCamera(centerCoordinate: .init(latitude: l.lat, longitude: l.lon), distance: distancia))
         }
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .top) {
+                Map(position: $camara) {
+                    if coordenadas.count > 1 {
+                        MapPolyline(coordinates: coordenadas)
+                            .stroke(Tema.cian, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    }
+                    if let l = grabador.ultima {
+                        Annotation("", coordinate: .init(latitude: l.lat, longitude: l.lon), anchor: .center) {
+                            Image(systemName: "airplane")
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.6), radius: 3)
+                                .rotationEffect(.degrees((l.rumbo ?? 0) - 90))
+                        }
+                    }
+                }
+                .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
+                .mapControls { MapScaleView() }
+                .onMapCameraChange(frequency: .onEnd) { ctx in
+                    // Un cambio que no hizo `centrar` en el último segundo y medio es del piloto.
+                    if Date.now.timeIntervalSince(movidoPorMi) > 1.5, grabador.ultima != nil {
+                        seguir = false
+                        distancia = ctx.camera.distance
+                    }
+                }
+                .ignoresSafeArea()
+
+                VStack(spacing: 10) {
+                    Instrumentos()
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(spacing: 10) {
+                            if grabador.estado == .sinPermiso {
+                                Banda(icono: "location.slash.fill", texto: "Vector no tiene permiso de ubicación. Activalo en Ajustes → Vector → Ubicación.", color: Tema.mal)
+                            }
+                            TimelineView(.periodic(from: .now, by: 5)) { ctx in
+                                if aterrizo(ctx.date) && !avisoCerrado {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Banda(icono: "airplane.arrival", texto: "Aterrizaste. ¿Terminás el vuelo?", color: Tema.ok)
+                                        HStack {
+                                            Button("Terminar") { grabador.terminar() }
+                                                .buttonStyle(.borderedProminent).tint(Tema.ok).foregroundStyle(Tema.noche)
+                                            Button("Sigo volando") { avisoCerrado = true }
+                                                .buttonStyle(.bordered)
+                                        }
+                                    }
+                                } else if let en = grabador.ultimaEn, ctx.date.timeIntervalSince(en) > 30 {
+                                    Banda(icono: "antenna.radiowaves.left.and.right.slash", texto: "Sin GPS hace \(Int(ctx.date.timeIntervalSince(en))) s.", color: Tema.aviso)
+                                }
+                            }
+                            if let aviso = grabador.avisoCompartir {
+                                Banda(icono: "exclamationmark.triangle.fill", texto: aviso, color: Tema.aviso)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        BotonesDelMapa(seguir: $seguir, distancia: $distancia, centrar: centrar)
+                    }
+                    Spacer()
+                    PanelDeAbajo(confirmar: $confirmar)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, geo.safeAreaInsets.top > 0 ? 4 : 12)
+                .padding(.bottom, 8)
+            }
+        }
+        .statusBarHidden(false)
+        .onChange(of: grabador.ultima) { centrar() }
+        .onChange(of: seguir) { if seguir { centrar() } }
+        .onAppear { centrar() }
         .confirmationDialog("¿Terminar el vuelo?", isPresented: $confirmar, titleVisibility: .visible) {
             Button("Terminar", role: .destructive) { grabador.terminar() }
         } message: {
-            Text("Deja de grabar. El recorrido queda guardado para bajarlo o registrarlo.")
+            Text(grabador.compartido != nil
+                 ? "Deja de grabar y el link muestra que terminó. El recorrido queda guardado para bajarlo o registrarlo."
+                 : "Deja de grabar. El recorrido queda guardado para bajarlo o registrarlo.")
         }
+    }
+}
+
+/// Seguir al avión y el zoom, debajo de los instrumentos: no se pisan con la barra de estado.
+private struct BotonesDelMapa: View {
+    @Binding var seguir: Bool
+    @Binding var distancia: Double
+    let centrar: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            boton(seguir ? "location.fill" : "location", activo: seguir) { seguir = true; centrar() }
+            Divider().frame(width: 30)
+            boton("plus") { distancia = max(2_000, distancia / 2); centrar() }
+            Divider().frame(width: 30)
+            boton("minus") { distancia = min(400_000, distancia * 2); centrar() }
+        }
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func boton(_ icono: String, activo: Bool = false, _ accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Image(systemName: icono)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(activo ? Tema.cian : .primary)
+                .frame(width: 46, height: 46)
+        }
+    }
+}
+
+/// Abajo: con quién se comparte y Terminar.
+private struct PanelDeAbajo: View {
+    @EnvironmentObject var grabador: Grabador
+    @Binding var confirmar: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let c = grabador.compartido {
+                ShareLink(item: c.url) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "dot.radiowaves.left.and.right")
+                            .foregroundStyle(Tema.cian)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(grabador.mirando == 1 ? "1 te está mirando" : grabador.mirando > 1 ? "\(grabador.mirando) te están mirando" : "Compartiendo")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text("Tocá para mandar el link")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                Label("Sigue grabando con el teléfono bloqueado", systemImage: "lock.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button(role: .destructive) { confirmar = true } label: {
+                Text("Terminar").font(.headline).padding(.horizontal, 8).frame(minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(Tema.mal)
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

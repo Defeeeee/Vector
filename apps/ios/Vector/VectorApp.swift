@@ -30,13 +30,23 @@ struct RaizView: View {
                 Image("Isotipo").resizable().scaledToFit().frame(width: 72)
             case .afuera where grabador.estado != .quieto:
                 // Grabando un vuelo no se pide la sesión: en el aire puede no haber red para renovarla.
-                NavigationStack { VolarView() }
+                PantallaDeVuelo()
             case .afuera:
                 IngresoView()
             case .adentro:
                 PrincipalView()
             }
         }
-        .task { await sesion.arrancar() }
+        .task {
+            grabador.sesion = sesion
+            await sesion.arrancar()
+            #if DEBUG
+            // Para probar compartir sin tocar la pantalla (con VECTOR_GRABAR).
+            if ProcessInfo.processInfo.environment["VECTOR_COMPARTIR"] != nil, grabador.compartido == nil,
+               let c = try? await sesion.crearSeguimiento(ruta: grabador.track?.ruta ?? "", avion: nil) {
+                grabador.compartir(.init(id: c.id, token: c.token))
+            }
+            #endif
+        }
     }
 }

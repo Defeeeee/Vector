@@ -21,7 +21,11 @@ struct PrincipalView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // Si se está grabando un vuelo, la app abre en Volar.
+        // Grabando, el modo vuelo tapa todo; al terminar se vuelve a Volar con el resumen.
+        .fullScreenCover(isPresented: Binding(get: { grabador.estado != .quieto }, set: { _ in })) {
+            PantallaDeVuelo().preferredColorScheme(.dark)
+        }
+        .onChange(of: grabador.estado) { if grabador.estado != .quieto { pestana = 2 } }
         .onAppear { if grabador.estado != .quieto { pestana = 2 } }
     }
 

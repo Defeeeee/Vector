@@ -12,4 +12,6 @@ enum Config {
     static let api = url("VECTOR_API_URL", "https://api.vectoraero.ar")
     /// La web: lo que ya calcula ella (el inicio) y los links para abrir allá.
     static let web = url("VECTOR_WEB_URL", "https://vectoraero.ar")
+    /// Los links públicos de un vuelo compartido: `tracker.vectoraero.ar/seguir/<token>`.
+    static let tracker = url("VECTOR_TRACKER_URL", "https://tracker.vectoraero.ar")
 }

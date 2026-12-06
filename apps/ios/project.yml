@@ -10,7 +10,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 73D7XMRQAB
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.3.0"
+    MARKETING_VERSION: "0.4.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 targets:
@@ -19,6 +19,9 @@ targets:
     platform: iOS
     sources:
       - path: Vector
+      - path: Compartido
+    dependencies:
+      - target: VectorWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.vectoraero.ios
@@ -42,6 +45,8 @@ targets:
           NSAllowsLocalNetworking: true
         # Grabar el vuelo con la app en segundo plano (plan 12, Fase 1). Con
         # CLBackgroundActivitySession alcanza el permiso "mientras se usa".
+        # La Live Activity del vuelo (pantalla bloqueada y Dynamic Island), 0.4.0.
+        NSSupportsLiveActivities: true
         UIBackgroundModes:
           - location
         NSLocationWhenInUseUsageDescription: Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.
@@ -56,6 +61,24 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  VectorWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: VectorWidgets
+      - path: Compartido
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.vectoraero.ios.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: VectorWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Vector
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   VectorTests:
     type: bundle.unit-test
     platform: iOS
