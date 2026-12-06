@@ -1,0 +1,60 @@
+# El proyecto de Xcode se genera de este archivo: `xcodegen` (brew install xcodegen).
+# Vector.xcodeproj no va al repo: se regenera cuando se agrega o se mueve un archivo.
+name: Vector
+options:
+  bundleIdPrefix: ar.vectoraero
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 73D7XMRQAB
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  Vector:
+    type: application
+    platform: iOS
+    sources:
+      - path: Vector
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.vectoraero.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+    info:
+      path: Vector/Info.plist
+      properties:
+        CFBundleDisplayName: Vector
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: Noche
+          UIImageName: Isotipo
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        # Sólo para probar contra el backend falso en la Mac (127.0.0.1); internet sigue con HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIAppFonts:
+          - plus-jakarta-sans-latin-wght-normal.ttf
+          - ibm-plex-mono-latin-400-normal.ttf
+          - ibm-plex-mono-latin-600-normal.ttf
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+schemes:
+  Vector:
+    build:
+      targets:
+        Vector: all
+    run:
+      config: Debug

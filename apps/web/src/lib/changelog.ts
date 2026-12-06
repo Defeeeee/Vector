@@ -2147,6 +2147,11 @@ export const CHANGELOG: VersionPublicada[] = [
  */
 export const VERSIONES_SIN_NOVEDADES: { version: string; fecha: string; motivo: string }[] = [
   {
+    version: "3.62.3",
+    fecha: "2026-12-06",
+    motivo: "El cálculo del inicio pasa a `lib/inicio.ts` y se suma `/api/app/inicio` para la app de iOS en desarrollo: en la web no cambia nada.",
+  },
+  {
     version: "3.54.1",
     fecha: "2026-11-29",
     motivo: "En el iPad, tocar un ícono de la barra lateral la dejaba abierta: ahora se abre sólo al pasar el mouse o con el teclado, y nunca en una pantalla táctil.",

@@ -1,4 +1,3 @@
-import { cifrasDeCarrera } from "@/lib/horas-carrera";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { apiFetch } from "@/lib/api";
@@ -6,26 +5,14 @@ import { Flight, Aircraft, FlightPack, PilotDocument, Logbook, Transaction, Prof
 import ChangelogNotice from "@/components/dashboard/ChangelogNotice";
 import PlanesParaRegistrar from "@/components/dashboard/plan-de-vuelo/PlanesParaRegistrar";
 import PrimerosPasos from "@/components/dashboard/PrimerosPasos";
-import { esAlumno, vuelosDesdeLaPpa } from "@/lib/licencias";
-import { horasQueFaltanPPA, requisitosPPA } from "@/lib/ppa-progress";
-import { horasQueFaltan, requisitosLicencia } from "@/lib/pca-progress";
 import InstalarVector from "@/components/dashboard/InstalarVector";
-import { splitRoute } from "@/lib/route";
-import { horasDeLaFila } from "@/lib/simulador";
-import { pesos } from "@/lib/costos";
-import { esTravesiaLarga } from "@/lib/travesia-larga";
 import TuRedInicio from "@/components/social/TuRedInicio";
 import { estadoOnboarding } from "@/lib/onboarding";
-import { soloVolados } from "@/lib/simulador";
-import { costosPorVuelo, gastoDelMes } from "@/lib/costos";
 import PendientesDdjj from "@/components/dashboard/cad/PendientesDdjj";
 import AvionesIncompletos from "@/components/dashboard/AvionesIncompletos";
-import { cuantosPendientesDeDdjj, leidoDelCad } from "@/lib/cad";
-import InicioEscritorio, { type FajaVuelo, type ItemChequeo, type Queda } from "@/components/dashboard/InicioEscritorio";
-import { recencyByClass, recencyWindowDays } from "@/lib/recency";
-import { pilotStatus } from "@/lib/pilot-status";
-import { documentStatus } from "@/lib/utils";
-import { alcanceDelPack, horasQueAlcanzaElSaldo } from "@/lib/pack-adelante";
+import { leidoDelCad } from "@/lib/cad";
+import InicioEscritorio from "@/components/dashboard/InicioEscritorio";
+import { armarInicio } from "@/lib/inicio";
 import { SECCIONES, hrefDeSeccion } from "@/lib/secciones";
 
 /**
@@ -107,150 +94,13 @@ export default async function Dashboard() {
   const { flights: bitacora, aircraft, profile, packs, documents, logbooks, unavailable, transactions, balance } =
     await getDashboardData();
 
-  /*
-    `bitacora` es el libro entero; `flights` es lo que se voló.
-
-    Una sesión de simulador es una fila del libro —el de papel la tiene— pero no es un
-    vuelo: no cuenta para la vigencia de 61.060 ni para el gasto del mes. Las dos
-    excepciones se pasan a mano y están marcadas donde se usan: el tracker de la PCA,
-    que necesita las horas de instrucción del simulador y hace su propio corte, y los
-    últimos vuelos, que muestran el libro.
-  */
-  const flights = soloVolados(bitacora as Flight[], aircraft as Aircraft[]);
-  const todayIso = new Date().toISOString().slice(0, 10);
-
-  /** Si esa sección del payload se pudo leer. Ver `unavailable` más arriba. */
+  const inicio = armarInicio(
+    { bitacora: bitacora as Flight[], aircraft: aircraft as Aircraft[], profile, packs: packs as FlightPack[], documents: documents as PilotDocument[], logbooks, unavailable, transactions, balance },
+    new Date()
+  );
+  const { alumno, pendientesDdjj, flights } = inicio;
   const disponible = (seccion: string) => !unavailable.includes(seccion);
   const documentosDisponibles = disponible("documents");
-
-  // Cuánto salió cada vuelo, del cobro que quedó registrado. Vacío en modo `packs`,
-  // donde el vuelo consume horas y no pesos. Ver `src/lib/costos.ts`.
-  const costos = costosPorVuelo(transactions as Transaction[]);
-  const gastoMes = gastoDelMes(flights as Flight[], costos, todayIso.slice(0, 7));
-
-  /*
-    El saldo sólo se muestra si se sabe. Con la consulta de transacciones caída, o sin
-    un solo movimiento cargado, el backend manda cero — y "$ 0" se leería como "no
-    tenés plata" cuando lo cierto es "no lo sabemos".
-  */
-  const saldoConocido =
-    profile?.tracking_mode === "balance" && disponible("transactions") && transactions.length > 0;
-
-  const licencia = profile?.license_type?.toUpperCase() ?? "";
-  const vaALaComercial = (licencia.includes("PPA") || licencia.includes("PRIVADO")) && !licencia.includes("PCA");
-  // El alumno va a la PPA. Y quien ya la rindió cuenta desde esa fecha: las horas de
-  // alumno no suman para la PCA (ver `lib/licencias.ts`). Sin fecha, cuentan todas.
-  const alumno = esAlumno(profile?.license_type);
-  const desdeLaPpa = vuelosDesdeLaPpa(bitacora as Flight[], profile?.fecha_ppa);
-
-  const packsActivos = (packs as FlightPack[]).filter((p) => p.is_active);
-  const requisitos = alumno
-    ? requisitosPPA(bitacora as Flight[], { aircraft: aircraft as Aircraft[], logbooks: logbooks as Logbook[], travesiaLarga: esTravesiaLarga })
-    : vaALaComercial
-      ? requisitosLicencia(desdeLaPpa, logbooks as Logbook[], aircraft as Aircraft[])
-      : null;
-  const faltaHoras = requisitos ? (alumno ? horasQueFaltanPPA(requisitos) : horasQueFaltan(requisitos)) : null;
-  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  const carrera = cifrasDeCarrera(vuelosDesdeLaPpa(flights as Flight[], alumno ? null : profile?.fecha_ppa), logbooks as Logbook[], todayIso, { alumno });
-
-  /* ----------------------------------------------- el inicio del escritorio (3.11.0) --- */
-  const estado = pilotStatus(
-    documents as PilotDocument[],
-    recencyByClass(flights as Flight[], aircraft as Aircraft[], recencyWindowDays(profile?.license_type)),
-    flights as Flight[],
-    new Date(),
-    documentosDisponibles,
-    { alumno }
-  );
-  const MESES_MAY = MESES.map((m) => m.toUpperCase());
-  const fajas: FajaVuelo[] = [...(bitacora as Flight[])]
-    .sort((a, b) => (b.date + (b.takeoff ?? "")).localeCompare(a.date + (a.takeoff ?? "")))
-    .slice(0, 5)
-    .map((f) => {
-      const avion = (aircraft as Aircraft[]).find((a) => a.id === f.aircraft_id);
-      const sim = Boolean(avion?.is_simulator);
-      const [o, d] = splitRoute(f.route, "");
-      return {
-        id: f.id,
-        tipo: sim ? "SIM" : d && d !== o ? "TRV" : "LOC",
-        fecha: `${f.date.slice(8, 10)} ${MESES_MAY[Number(f.date.slice(5, 7)) - 1] ?? ""}`,
-        ruta: d ? `${o} → ${d}` : o,
-        matricula: avion?.registration ?? "",
-        modelo: avion?.icao || avion?.type || "",
-        horas: horasDeLaFila(f, sim).toFixed(1).replace(".", ","),
-      };
-    });
-  // La lista de chequeo: lo que vence, de lo más cercano a lo más lejano, y lo que pide el CAD.
-  const chequeo: ItemChequeo[] = [];
-  if (disponible("flights")) {
-    chequeo.push({
-      etiqueta: "Experiencia reciente",
-      valor: estado.estado === "sin_recencia" ? "Vencida" : estado.estado === "inactividad_prolongada" ? "Inactivo" : "Al día",
-      tono: estado.estado === "sin_recencia" || estado.estado === "inactividad_prolongada" ? "mal" : "ok",
-    });
-  }
-  if (documentosDisponibles) {
-    (documents as PilotDocument[])
-      .map((d) => ({ d, st: documentStatus(d.expiry_date) }))
-      .filter((x) => x.st.daysRemaining !== null)
-      .sort((a, b) => (a.st.daysRemaining ?? 0) - (b.st.daysRemaining ?? 0))
-      .slice(0, 4)
-      .forEach(({ d, st }) => {
-        const dias = st.daysRemaining ?? 0;
-        chequeo.push({
-          etiqueta: d.name,
-          valor: dias < 0 ? "Vencido" : dias === 0 ? "Hoy" : dias > 90 ? `${Math.round(dias / 30)} m` : `${dias} d`,
-          tono: st.tone === "expired" || st.tone === "critical" ? "mal" : st.tone === "warning" ? "aviso" : "ok",
-        });
-      });
-  }
-  const pendientesDdjj = cuantosPendientesDeDdjj(bitacora as Flight[]);
-  // Sólo para quien usa el CAD desde Vector: a los demás, un "0" sería ruido.
-  if (profile?.cad_leido_at) {
-    chequeo.push({ etiqueta: "CAD · DDJJ pendientes", valor: String(pendientesDdjj), tono: pendientesDdjj > 0 ? "aviso" : "neutro" });
-  }
-  const DIA_MES = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1] ?? ""}`;
-  const quedaEscritorio: Queda | null =
-    profile?.tracking_mode === "balance"
-      ? saldoConocido
-        ? (() => {
-            const porHora = gastoMes.horas > 0 ? gastoMes.pesos / gastoMes.horas : null;
-            const alcanza = horasQueAlcanzaElSaldo(balance, porHora);
-            return {
-              modo: "saldo" as const,
-              saldo: balance,
-              saldoTexto: `${balance < 0 ? "−" : ""}${pesos(Math.abs(balance))}`,
-              mes: gastoMes.pesos > 0 ? `${pesos(gastoMes.pesos)} · ${gastoMes.vuelos} ${gastoMes.vuelos === 1 ? "vuelo" : "vuelos"} · ${gastoMes.horas.toFixed(1).replace(".", ",")} h` : null,
-              porHora: porHora !== null ? pesos(porHora) : null,
-              alcanzaHoras: alcanza !== null ? alcanza.toFixed(1).replace(".", ",") : null,
-            };
-          })()
-        : null
-      : packsActivos.length
-        ? (() => {
-            const restan = packsActivos.reduce((t, p) => t + p.remaining_hours, 0);
-            const total = packsActivos.reduce((t, p) => t + p.total_hours, 0);
-            const alcance = alcanceDelPack(restan, carrera.ultimos30, todayIso);
-            return {
-              modo: "pack" as const,
-              restan,
-              total,
-              detalle: packsActivos.length === 1 ? packsActivos[0].name : `${packsActivos.length} packs`,
-              alcanza: alcance.fecha ? DIA_MES(alcance.fecha) : null,
-              ritmo: alcance.ritmoMensual,
-              poco: alcance.poco,
-            };
-          })()
-        : null;
-  const licenciaEscritorio =
-    requisitos && disponible("flights")
-      ? {
-          meta: (alumno ? "PPA" : "PCA") as "PPA" | "PCA",
-          seccion: alumno ? "61.520(a)" : "61.620",
-          requisitos: requisitos.filter((r) => r.grupo === "pca"),
-          faltan: faltaHoras ?? 0,
-        }
-      : null;
   const preparar = SECCIONES.find((x) => x.clave === "preparar");
 
   /*
@@ -262,13 +112,13 @@ export default async function Dashboard() {
   return (
     <div className="flex flex-col gap-8 md:gap-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 w-full">
       <InicioEscritorio
-        nombre={profile?.first_name || "Comandante"}
-        estado={disponible("flights") || documentosDisponibles ? estado : null}
-        carrera={disponible("flights") ? carrera : null}
-        licencia={licenciaEscritorio}
-        queda={quedaEscritorio}
-        fajas={disponible("flights") ? fajas : []}
-        chequeo={chequeo}
+        nombre={inicio.nombre}
+        estado={inicio.estado}
+        carrera={inicio.carrera}
+        licencia={inicio.licencia}
+        queda={inicio.queda}
+        fajas={inicio.fajas}
+        chequeo={inicio.chequeo}
         hrefPreparar={preparar ? hrefDeSeccion(preparar) : "/dashboard/mapa/planilla"}
       />
 
