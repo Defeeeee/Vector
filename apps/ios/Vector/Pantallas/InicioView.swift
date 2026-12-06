@@ -7,6 +7,7 @@ struct InicioView: View {
     @Environment(\.horizontalSizeClass) private var ancho
     @State private var inicio: Inicio?
     @State private var error: String?
+    @State private var registrar = false
 
     var body: some View {
         ScrollView {
@@ -29,6 +30,16 @@ struct InicioView: View {
         .navigationTitle(inicio.map { "Hola, \($0.nombre)" } ?? "Inicio")
         .refreshable { await cargar() }
         .task { if inicio == nil { await cargar() } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { registrar = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Registrar vuelo")
+            }
+        }
+        .sheet(isPresented: $registrar) {
+            NavigationStack { RegistrarVueloView(modo: .nuevo(nil)) }
+        }
+        .onChange(of: sesion.cambiosEnLibro) { Task { await cargar() } }
     }
 
     private func cargar() async {

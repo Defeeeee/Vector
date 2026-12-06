@@ -123,7 +123,7 @@ final class Grabador: ObservableObject {
         }
         #if DEBUG
         // Para probar con `simctl location` sin tocar la pantalla: VECTOR_GRABAR=SADF SADM.
-        if let ruta = ProcessInfo.processInfo.environment["VECTOR_GRABAR"], estado == .quieto {
+        if let ruta = Config.desarrollo("VECTOR_GRABAR"), estado == .quieto {
             empezar(ruta: ruta, avionId: nil)
             Task {
                 let r = await RutaEscrita.resolver(ruta, datos: DatosParaVolar.shared.datos)
@@ -491,18 +491,13 @@ final class Grabador: ObservableObject {
         }
     }
 
-    /// Registrar vuelo en la web con la ruta, la fecha, el avión y los aterrizajes del GPS.
-    /// **Sin horarios**: el libro va con los del tacómetro. Igual que `urlRegistrar` del Mapa.
-    func urlRegistrar() -> URL? {
+    /// Lo que el formulario nativo precarga (0.7): la ruta, la fecha, el avión y los aterrizajes del
+    /// GPS, **sin horarios** (el libro va con los del tacómetro), como `urlRegistrar` del Mapa de la web.
+    func prellenado() -> PrellenadoVuelo? {
         guard let track else { return nil }
-        var c = URLComponents(url: Config.web.appending(path: "dashboard/log-flight"), resolvingAgainstBaseURL: false)
-        var q = [URLQueryItem(name: "prefill", value: "true"), URLQueryItem(name: "date", value: Track.fechaArgentina(track.inicio))]
         let extremos = Track.extremos(track.ruta)
-        if !extremos.isEmpty { q.append(URLQueryItem(name: "route", value: extremos.joined(separator: " "))) }
-        if let a = track.avionId { q.append(URLQueryItem(name: "aircraft_id", value: a)) }
         let aterrizajes = Track.movimientos(track.puntos).aterrizajes.count
-        if aterrizajes > 0 { q.append(URLQueryItem(name: "landings", value: String(aterrizajes))) }
-        c?.queryItems = q
-        return c?.url
+        return PrellenadoVuelo(fecha: Track.fechaArgentina(track.inicio), origen: extremos.first, destino: extremos.last,
+                               avionId: track.avionId, aterrizajes: aterrizajes > 0 ? aterrizajes : nil)
     }
 }

@@ -1001,6 +1001,14 @@ if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify(f));
   }
+  // Corregir y borrar un vuelo (la app de iOS, 0.7): como el backend, un PATCH pisa sólo lo que trae.
+  if ((req.method === "PATCH" || req.method === "DELETE") && /^\/api\/flights\/[^/]+$/.test(ruta)) {
+    const i = vuelos.findIndex((x) => x.id === ruta.split("/").pop());
+    if (i < 0) { res.writeHead(404, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ detail: "Vuelo no encontrado" })); }
+    if (req.method === "DELETE") vuelos.splice(i, 1); else Object.assign(vuelos[i], json);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify(req.method === "DELETE" ? { ok: true } : vuelos[i]));
+  }
   if (req.method === "PATCH" && ruta.startsWith("/api/aircraft/")) {
     const a = aviones.find((x) => x.id === ruta.split("/").pop());
     if (a) Object.assign(a, json);

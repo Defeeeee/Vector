@@ -43,7 +43,7 @@ struct RaizView: View {
             await DatosParaVolar.shared.actualizarSiHaceFalta()
             #if DEBUG
             // Para probar compartir sin tocar la pantalla (con VECTOR_GRABAR).
-            if ProcessInfo.processInfo.environment["VECTOR_COMPARTIR"] != nil, grabador.compartido == nil,
+            if Config.desarrollo("VECTOR_COMPARTIR") != nil, grabador.compartido == nil,
                let c = try? await sesion.crearSeguimiento(ruta: grabador.track?.ruta ?? "", avion: nil) {
                 grabador.compartir(.init(id: c.id, token: c.token))
             }

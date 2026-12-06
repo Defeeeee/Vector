@@ -152,9 +152,9 @@ struct MapaView: View {
             guardadas = (try? await sesion.rutasGuardadas()) ?? []
             #if DEBUG
             // Para las capturas con `simctl`: VECTOR_MAPA_RUTA="SADF SAAK".
-            if texto.isEmpty, let r = ProcessInfo.processInfo.environment["VECTOR_MAPA_RUTA"] {
+            if texto.isEmpty, let r = Config.desarrollo("VECTOR_MAPA_RUTA") {
                 texto = r
-                cartaElegida = ProcessInfo.processInfo.environment["VECTOR_MAPA_CARTA"] ?? cartaElegida
+                cartaElegida = Config.desarrollo("VECTOR_MAPA_CARTA") ?? cartaElegida
                 await resolver()
             }
             #endif

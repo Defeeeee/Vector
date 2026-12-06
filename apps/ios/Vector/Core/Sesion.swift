@@ -26,6 +26,9 @@ final class Sesion: ObservableObject {
     enum Estado { case cargando, afuera, adentro }
 
     @Published private(set) var estado: Estado = .cargando
+    /// Sube cada vez que la app escribe en el libro: el inicio y la bitácora se vuelven a pedir.
+    @Published private(set) var cambiosEnLibro = 0
+    func libroCambio() { cambiosEnLibro += 1 }
     private var tokens: Tokens?
     private var renovando: Task<Tokens, Error>?
 
@@ -41,7 +44,7 @@ final class Sesion: ObservableObject {
         tokens = Llavero.leer()
         #if DEBUG
         // Sólo en desarrollo: un token del backend falso para probar sin tipear (`simctl launch`).
-        if let t = ProcessInfo.processInfo.environment["VECTOR_TOKEN_PRUEBA"] { tokens = Tokens(access: t, refresh: "", userId: "prueba") }
+        if let t = Config.desarrollo("VECTOR_TOKEN_PRUEBA") { tokens = Tokens(access: t, refresh: "", userId: "prueba") }
         #endif
         estado = tokens == nil ? .afuera : .adentro
     }

@@ -9,6 +9,7 @@ struct BitacoraView: View {
     @State private var buscar = ""
     @State private var cargando = false
     @State private var error: String?
+    @State private var registrar = false
 
     private var meses: [(String, [Vuelo])] {
         var orden: [String] = []
@@ -67,6 +68,7 @@ struct BitacoraView: View {
             }
         }
         .navigationTitle("Bitácora")
+        .subtitulo(total > 0 ? "\(Formato.entero(total)) vuelos" : "")
         .navigationDestination(for: Vuelo.self) { v in VueloView(vuelo: v, avion: avion(v)) }
         .searchable(text: $buscar, prompt: "Ruta u observaciones")
         .onSubmit(of: .search) { Task { await cargar(desdeCero: true) } }
@@ -77,12 +79,15 @@ struct BitacoraView: View {
             if aviones.isEmpty, let a = try? await sesion.aviones() { aviones = Dictionary(a.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x }) }
         }
         .toolbar {
-            if total > 0 {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Text("\(Formato.entero(total)) vuelos").font(.footnote).foregroundStyle(.secondary)
-                }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { registrar = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Registrar vuelo")
             }
         }
+        .sheet(isPresented: $registrar) {
+            NavigationStack { RegistrarVueloView(modo: .nuevo(nil)) }
+        }
+        .onChange(of: sesion.cambiosEnLibro) { Task { await cargar(desdeCero: true) } }
     }
 
     private func avion(_ v: Vuelo) -> Avion? { v.aircraft_id.flatMap { aviones[$0] } }
@@ -111,6 +116,9 @@ struct BitacoraView: View {
 struct VueloView: View {
     let vuelo: Vuelo
     let avion: Avion?
+    @EnvironmentObject var sesion: Sesion
+    @Environment(\.dismiss) private var volver
+    @State private var corregir = false
 
     private var desglose: [(String, Double)] {
         [
@@ -172,6 +180,14 @@ struct VueloView: View {
         .background(Tema.noche)
         .navigationTitle(vuelo.rutaTexto)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { Button("Corregir") { corregir = true } }
+        }
+        .sheet(isPresented: $corregir) {
+            NavigationStack { RegistrarVueloView(modo: .corregir(vuelo)) }
+        }
+        // Lo que muestra ya no es lo guardado: se vuelve a la lista, que lo pide de nuevo.
+        .onChange(of: sesion.cambiosEnLibro) { volver() }
     }
 
     private func cifra(_ r: String, _ v: String, _ unidad: String) -> some View {
@@ -183,5 +199,13 @@ struct VueloView: View {
             Text(r).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// El subtítulo debajo del título grande (iOS 26); antes, nada.
+    @ViewBuilder
+    func subtitulo(_ texto: String) -> some View {
+        if #available(iOS 26.0, *) { navigationSubtitle(texto) } else { self }
     }
 }

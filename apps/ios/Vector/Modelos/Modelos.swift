@@ -119,6 +119,8 @@ struct Vuelo: Decodable, Identifiable, Hashable {
     let sic_night_tra: Double?
     let imc_pil: Double?
     let capota: Double?
+    let sim_instructor: Double?
+    let sim_pil_en_inst: Double?
     let cad_estado: String?
 
     /// Dos columnas viajan con el nombre de la planilla original (alias del modelo `Flight`).
@@ -128,6 +130,8 @@ struct Vuelo: Decodable, Identifiable, Hashable {
         case sic_day_loc, sic_day_tra, sic_night_loc, sic_night_tra
         case imc_pil = "IMC Pil"
         case capota = "Capota"
+        case sim_instructor = "Sim Instructor"
+        case sim_pil_en_inst = "Sim Pil en Inst"
         case cad_estado
     }
 

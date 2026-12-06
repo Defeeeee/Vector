@@ -3,8 +3,15 @@ import Foundation
 /// Adónde habla la app. En el simulador se puede apuntar al backend falso con variables del
 /// esquema (`VECTOR_AUTH_URL`, `VECTOR_API_URL`, `VECTOR_WEB_URL`), como `npm run dev` en la web.
 enum Config {
+    /// Un valor de desarrollo: del entorno (`SIMCTL_CHILD_…`) o de los argumentos de lanzamiento
+    /// (`simctl launch … -VECTOR_API_URL http://…`), que llegan aunque el entorno no.
+    static func desarrollo(_ clave: String) -> String? {
+        ProcessInfo.processInfo.environment[clave]
+            ?? UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[clave] as? String
+    }
+
     private static func url(_ clave: String, _ porDefecto: String) -> URL {
-        URL(string: ProcessInfo.processInfo.environment[clave] ?? porDefecto)!
+        URL(string: desarrollo(clave) ?? porDefecto)!
     }
     /// `auth.vectoraero.ar` → `/api/auth` del backend (Traefik le agrega el prefijo).
     static let auth = url("VECTOR_AUTH_URL", "https://auth.vectoraero.ar")

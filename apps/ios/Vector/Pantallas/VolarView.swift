@@ -714,9 +714,9 @@ private struct Banda: View {
 
 private struct VueloGrabadoView: View {
     @EnvironmentObject var grabador: Grabador
-    @Environment(\.openURL) private var abrir
     let track: TrackVuelo
     @State private var confirmarBorrar = false
+    @State private var registrar = false
 
     var body: some View {
         let r = Track.resumen(track.puntos)
@@ -748,9 +748,7 @@ private struct VueloGrabadoView: View {
             .listRowBackground(Tema.tarjeta)
 
             Section {
-                if let url = grabador.urlRegistrar() {
-                    Button { abrir(url) } label: { Label("Registrar el vuelo", systemImage: "square.and.pencil") }
-                }
+                Button { registrar = true } label: { Label("Registrar el vuelo", systemImage: "square.and.pencil") }
                 if let gpx = grabador.archivoGpx() {
                     ShareLink(item: gpx) { Label("Compartir el GPX", systemImage: "square.and.arrow.up") }
                 }
@@ -770,6 +768,9 @@ private struct VueloGrabadoView: View {
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle("Vuelo grabado")
+        .sheet(isPresented: $registrar) {
+            NavigationStack { RegistrarVueloView(modo: .nuevo(grabador.prellenado())) }
+        }
         .confirmationDialog("¿Borrar el vuelo grabado?", isPresented: $confirmarBorrar, titleVisibility: .visible) {
             Button("Borrar", role: .destructive) { grabador.descartar() }
         } message: {

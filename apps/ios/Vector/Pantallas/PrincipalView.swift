@@ -35,7 +35,7 @@ struct PrincipalView: View {
     /// En desarrollo, `VECTOR_PESTANA=1` abre en la bitácora (para las capturas con `simctl`).
     private static var inicial: Int {
         #if DEBUG
-        return Int(ProcessInfo.processInfo.environment["VECTOR_PESTANA"] ?? "") ?? 0
+        return Int(Config.desarrollo("VECTOR_PESTANA") ?? "") ?? 0
         #else
         return 0
         #endif
