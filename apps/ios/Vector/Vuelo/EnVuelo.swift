@@ -106,9 +106,26 @@ struct DatosVuelo: Codable {
         var informacion: String?
     }
 
+    struct Carta: Codable, Identifiable, Hashable {
+        var id: String
+        var nombre: String
+        var zoomNativo: Int
+        var zoomMinimo: Int
+        /// [[sur, oeste], [norte, este]].
+        var limites: [[Double]]
+    }
+
+    struct Cartas: Codable { var airac: String; var capas: [Carta] }
+
+    /// La reserva final VFR de la RAAC 91.151(a), tal como la da la web.
+    struct ReservaVfr: Codable { var diurnoMin: Double; var nocturnoMin: Double; var fuente: String }
+
     var esquema: Int
     var version: String
     var aerodromos: [Aerodromo]
+    /// Desde la 0.6 (opcionales: un paquete anterior no los trae).
+    var cartas: Cartas?
+    var reservaVfr: ReservaVfr?
     var espacios: [Espacio]
     var firs: [Fir]
     var corredores: [Corredor]

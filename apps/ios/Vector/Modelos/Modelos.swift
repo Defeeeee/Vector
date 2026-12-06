@@ -181,6 +181,9 @@ struct Avion: Decodable, Identifiable {
     let icao: String?
     let type: String?
     let is_simulator: Bool?
+    /// Del Hangar, para el tiempo y el combustible de la ruta.
+    let cruise_tas_kt: Double?
+    let fuel_burn_lph: Double?
 }
 
 struct Perfil: Decodable {

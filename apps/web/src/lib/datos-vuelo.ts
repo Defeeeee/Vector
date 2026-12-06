@@ -1,5 +1,7 @@
 import type { armarMapa } from "./mapa-datos";
 import { rangoEnPies } from "./firs";
+import { AIRAC_CARTAS, CAPAS_CARTAS, type CapaCarta } from "./cartas-aip";
+import { RESERVA_VFR_DIURNO_MIN, RESERVA_VFR_NOCTURNO_MIN } from "./combustible";
 import { etiquetaCorredor, informacionCorredor, reglas, SUR_DEL_2, type CorredorVfr } from "./corredores-vfr";
 
 /**
@@ -55,6 +57,13 @@ export interface DatosVuelo {
     informacion: string | null;
   }[];
   sectores: { nombre: string; poligono: [number, number][]; techoFt: number; informacion: string | null }[];
+  /** Las cartas del AIP que se ven en el Mapa (`lib/cartas-aip.ts`): el ciclo va en la URL de cada tesela. */
+  cartas: { airac: string; capas: CapaCarta[] };
+  /**
+   * La reserva final de combustible VFR de la RAAC 91.151(a) (`lib/combustible.ts`): la app la usa
+   * para el mínimo para salir, sin escribir la norma de memoria (invariante 6).
+   */
+  reservaVfr: { diurnoMin: number; nocturnoMin: number; fuente: string };
 }
 
 function mhzDe(d: { sectores: { nombre: string | null; mhz: string[] }[] }): string[] {
@@ -108,5 +117,7 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
       };
     }),
     sectores: mapa.vfr.sectores.map((s) => ({ nombre: s.nombre, poligono: s.poligono as [number, number][], techoFt: s.techoFt, informacion: s.informacion })),
+    cartas: { airac: AIRAC_CARTAS, capas: CAPAS_CARTAS },
+    reservaVfr: { diurnoMin: RESERVA_VFR_DIURNO_MIN, nocturnoMin: RESERVA_VFR_NOCTURNO_MIN, fuente: "RAAC 91.151(a)" },
   };
 }

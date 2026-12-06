@@ -13,6 +13,9 @@ struct PrincipalView: View {
             Tab("Bitácora", systemImage: "book.closed.fill", value: 1) {
                 NavigationStack { BitacoraView() }
             }
+            Tab("Mapa", systemImage: "map.fill", value: 4) {
+                NavigationStack { MapaView(irAVolar: { pestana = 2 }) }
+            }
             Tab("Volar", systemImage: "location.north.line.fill", value: 2) {
                 NavigationStack { VolarView() }
             }

@@ -9,7 +9,7 @@ import { traficoCerca, type FotoTrafico } from "@/lib/trafico";
  * El tráfico cercano para la pantalla de vuelo (3.58.0): la foto que deja el grabador ADS-B en
  * `~/Vector/datos/trafico-adsb.json` cada 10 s, filtrada alrededor de `lat`/`lon`. No le pide nada a
  * adsb.fi: eso ya lo hace el grabador. Pide sesión (es para quien vuela con Vector) y no guarda la
- * posición que llega.
+ * posición que llega. La app de iOS manda su token en `Authorization` (no tiene la cookie).
  */
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,8 @@ async function leerFoto(): Promise<FotoTrafico | null> {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await getSessionToken())) return NextResponse.json({ error: "Tu sesión venció." }, { status: 401 });
+  const conToken = req.headers.get("authorization")?.startsWith("Bearer ") ?? false;
+  if (!conToken && !(await getSessionToken())) return NextResponse.json({ error: "Tu sesión venció." }, { status: 401 });
   const p = req.nextUrl.searchParams;
   const lat = Number(p.get("lat")), lon = Number(p.get("lon"));
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {

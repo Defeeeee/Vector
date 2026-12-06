@@ -33,6 +33,9 @@ private struct PrepararVuelo: View {
     @State private var adoptar: SeguimientoActivo?
     @State private var empezando = false
     @State private var error: String?
+    /// Lo que manda "Volar esta ruta" desde el Mapa.
+    @AppStorage("vector.rutaParaVolar") private var rutaParaVolar = ""
+    @AppStorage("vector.avionParaVolar") private var avionParaVolar = ""
 
     var body: some View {
         List {
@@ -119,6 +122,8 @@ private struct PrepararVuelo: View {
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle("Volar")
+        .onAppear(perform: tomarDelMapa)
+        .onChange(of: rutaParaVolar) { tomarDelMapa() }
         .task {
             activos = (try? await sesion.seguimientosActivos()) ?? []
             aviones = (try? await sesion.aviones()) ?? []
@@ -130,6 +135,14 @@ private struct PrepararVuelo: View {
 }
 
 extension PrepararVuelo {
+    private func tomarDelMapa() {
+        guard !rutaParaVolar.isEmpty else { return }
+        ruta = rutaParaVolar
+        if !avionParaVolar.isEmpty { avionId = avionParaVolar }
+        rutaParaVolar = ""
+        avionParaVolar = ""
+    }
+
     private func empezar() async {
         let ruta = ruta.trimmingCharacters(in: .whitespaces)
         error = nil
@@ -151,6 +164,8 @@ extension PrepararVuelo {
                 }
             }
         }
+        // Para no verse a sí mismo como tráfico.
+        UserDefaults.standard.set(aviones.first { $0.id == avionId }?.registration, forKey: "vector.matriculaVolando")
         grabador.empezar(ruta: ruta, avionId: avionId, compartir: link, resuelta: resuelta)
     }
 }
@@ -163,11 +178,15 @@ extension PrepararVuelo {
 struct PantallaDeVuelo: View {
     @EnvironmentObject var grabador: Grabador
     @AppStorage("vector.modoNoche") private var modoNoche = false
-    @State private var camara: MapCameraPosition = .automatic
+    @AppStorage("vector.mapa.carta") private var cartaElegida = ""
+    @AppStorage("vector.mapa.espacios") private var verEspacios = true
+    @AppStorage("vector.mapa.trafico") private var verTrafico = true
+    @ObservedObject private var datos = DatosParaVolar.shared
+    @EnvironmentObject var sesion: Sesion
+    @State private var trafico: [Trafico.Avion] = []
     /// El mapa sigue al avión hasta que el piloto lo mueve; "Seguir" lo vuelve a enganchar.
     @State private var seguir = true
     @State private var distancia: Double = 25_000
-    @State private var movidoPorMi = Date.distantPast
     @State private var confirmar = false
     @State private var mas = false
 
@@ -179,48 +198,28 @@ struct PantallaDeVuelo: View {
     }
 
     private func centrar() {
-        guard seguir, let l = grabador.ultima else { return }
-        movidoPorMi = .now
-        withAnimation(.easeInOut(duration: 0.6)) {
-            camara = .camera(MapCamera(centerCoordinate: .init(latitude: l.lat, longitude: l.lon), distance: distancia))
-        }
+        // `MapaVector` centra solo mientras `seguir` esté prendido.
     }
 
     private var mapa: some View {
-        Map(position: $camara) {
-            if grabador.ruta.count > 1 {
-                MapPolyline(coordinates: grabador.ruta.map { .init(latitude: $0.lat, longitude: $0.lon) })
-                    .stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
-                ForEach(Array(grabador.ruta.enumerated()), id: \.offset) { i, p in
-                    Annotation(p.codigo.contains("/") ? "" : p.codigo, coordinate: .init(latitude: p.lat, longitude: p.lon)) {
-                        Circle().fill(i == grabador.proximo ? Tema.cian : .white)
-                            .frame(width: 9, height: 9)
-                            .overlay(Circle().stroke(.black.opacity(0.5), lineWidth: 1))
-                    }
-                }
+        MapaVector(ruta: grabador.ruta, proximo: grabador.proximo, estela: coordenadas,
+                   avion: grabador.ultima.map { ($0.lat, $0.lon, $0.rumbo) },
+                   trafico: verTrafico ? trafico : [],
+                   carta: datos.datos?.cartas?.capas.first { $0.id == cartaElegida }, airac: datos.datos?.cartas?.airac ?? "",
+                   espacios: verEspacios ? (datos.datos?.espacios ?? []) : [],
+                   seguir: $seguir, distancia: $distancia)
+    }
+
+    /// El tráfico cercano cada 10 s, mientras la pantalla está a la vista (`/api/trafico`).
+    private func seguirTrafico() async {
+        while !Task.isCancelled {
+            if verTrafico, let l = grabador.ultima {
+                let r = await sesion.trafico(lat: l.lat, lon: l.lon, excluir: UserDefaults.standard.string(forKey: "vector.matriculaVolando"))
+                trafico = r?.estado == "ok" ? r!.aviones : []
+            } else {
+                trafico = []
             }
-            if coordenadas.count > 1 {
-                MapPolyline(coordinates: coordenadas)
-                    .stroke(Tema.cian, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-            }
-            if let l = grabador.ultima {
-                Annotation("", coordinate: .init(latitude: l.lat, longitude: l.lon), anchor: .center) {
-                    Image(systemName: "airplane")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.6), radius: 3)
-                        .rotationEffect(.degrees((l.rumbo ?? 0) - 90))
-                }
-            }
-        }
-        .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
-        .mapControls { MapScaleView() }
-        .onMapCameraChange(frequency: .onEnd) { ctx in
-            // Un cambio que no hizo `centrar` en el último segundo y medio es del piloto.
-            if Date.now.timeIntervalSince(movidoPorMi) > 1.5, grabador.ultima != nil {
-                seguir = false
-                distancia = ctx.camera.distance
-            }
+            try? await Task.sleep(for: .seconds(10))
         }
     }
 
@@ -278,9 +277,7 @@ struct PantallaDeVuelo: View {
         }
         // Modo noche: rojo sobre negro, para no encandilarse (como `html.cabina-noche` en la web).
         .colorMultiply(modoNoche ? Color(red: 1, green: 0.32, blue: 0.28) : .white)
-        .onChange(of: grabador.ultima) { centrar() }
-        .onChange(of: seguir) { if seguir { centrar() } }
-        .onAppear { centrar() }
+        .task { await seguirTrafico() }
         .sheet(isPresented: $mas) { MasEnVuelo().presentationDetents([.medium, .large]) }
         .confirmationDialog("¿Terminar el vuelo?", isPresented: $confirmar, titleVisibility: .visible) {
             Button("Terminar", role: .destructive) { grabador.terminar() }
@@ -462,6 +459,9 @@ private struct MasEnVuelo: View {
     @EnvironmentObject var grabador: Grabador
     @Environment(\.dismiss) private var cerrar
     @AppStorage("vector.modoNoche") private var modoNoche = false
+    @AppStorage("vector.mapa.carta") private var cartaElegida = ""
+    @AppStorage("vector.mapa.espacios") private var verEspacios = true
+    @AppStorage("vector.mapa.trafico") private var verTrafico = true
 
     var body: some View {
         NavigationStack {
@@ -503,6 +503,19 @@ private struct MasEnVuelo: View {
                     if grabador.tanqueDesde != nil {
                         Button(role: .destructive) { grabador.olvidarTanque() } label: { Label("Olvidar el tanque", systemImage: "xmark.circle") }
                     }
+                }
+
+                Section {
+                    Picker(selection: $cartaElegida) {
+                        Text("Sin carta").tag("")
+                        ForEach(DatosParaVolar.shared.datos?.cartas?.capas ?? []) { c in Text(c.nombre).tag(c.id) }
+                    } label: { Label("Carta del AIP", systemImage: "map") }
+                    Toggle(isOn: $verEspacios) { Label("Espacios aéreos", systemImage: "square.dashed") }.tint(Tema.cian)
+                    Toggle(isOn: $verTrafico) { Label("Tráfico cercano", systemImage: "airplane") }.tint(Tema.cian)
+                } header: {
+                    Text("El mapa")
+                } footer: {
+                    Text("El tráfico es el que ve ADS-B a 20 NM, con unos segundos de atraso: ayuda, no anticolisión. Sin señal no se ve.")
                 }
 
                 Section {

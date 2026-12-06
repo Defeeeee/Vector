@@ -27,6 +27,11 @@ describe("datos para volar en la app de iOS", () => {
     }
   });
 
+  it("las reservas son las de la RAAC 91.151 y las cartas, las del Mapa", () => {
+    expect(datos.reservaVfr).toEqual({ diurnoMin: 30, nocturnoMin: 45, fuente: "RAAC 91.151(a)" });
+    expect(datos.cartas.capas.map((c) => c.id)).toEqual(["inf", "sup", "vfr"]);
+  });
+
   it("nunca lleva teléfonos ni nada del piloto", () => {
     expect(JSON.stringify(datos)).not.toMatch(/\+54|tel[eé]fono|user_id/i);
   });
