@@ -29,11 +29,17 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>plus-jakarta-sans-latin-wght-normal.ttf</string>
 		<string>ibm-plex-mono-latin-400-normal.ttf</string>
 		<string>ibm-plex-mono-latin-600-normal.ttf</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

@@ -10,7 +10,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 73D7XMRQAB
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 targets:
@@ -40,6 +40,11 @@ targets:
         # Sólo para probar contra el backend falso en la Mac (127.0.0.1); internet sigue con HTTPS.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Grabar el vuelo con la app en segundo plano (plan 12, Fase 1). Con
+        # CLBackgroundActivitySession alcanza el permiso "mientras se usa".
+        UIBackgroundModes:
+          - location
+        NSLocationWhenInUseUsageDescription: Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.
         UIAppFonts:
           - plus-jakarta-sans-latin-wght-normal.ttf
           - ibm-plex-mono-latin-400-normal.ttf
@@ -51,10 +56,25 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  VectorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VectorTests
+    dependencies:
+      - target: Vector
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.vectoraero.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Vector:
     build:
       targets:
         Vector: all
+        VectorTests: [test]
+    test:
+      targets:
+        - VectorTests
     run:
       config: Debug

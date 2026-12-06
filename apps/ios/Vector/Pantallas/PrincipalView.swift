@@ -3,6 +3,7 @@ import SwiftUI
 /// Las secciones. En el iPad, `sidebarAdaptable` las pone en la barra lateral, como la compu.
 struct PrincipalView: View {
     @State private var pestana = PrincipalView.inicial
+    @EnvironmentObject var grabador: Grabador
 
     var body: some View {
         TabView(selection: $pestana) {
@@ -12,11 +13,16 @@ struct PrincipalView: View {
             Tab("Bitácora", systemImage: "book.closed.fill", value: 1) {
                 NavigationStack { BitacoraView() }
             }
-            Tab("Cuenta", systemImage: "person.crop.circle.fill", value: 2) {
+            Tab("Volar", systemImage: "location.north.line.fill", value: 2) {
+                NavigationStack { VolarView() }
+            }
+            Tab("Cuenta", systemImage: "person.crop.circle.fill", value: 3) {
                 NavigationStack { CuentaView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // Si se está grabando un vuelo, la app abre en Volar.
+        .onAppear { if grabador.estado != .quieto { pestana = 2 } }
     }
 
     /// En desarrollo, `VECTOR_PESTANA=1` abre en la bitácora (para las capturas con `simctl`).
