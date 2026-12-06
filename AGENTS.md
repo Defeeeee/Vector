@@ -31,7 +31,7 @@ El repo es un monorepo:
 | `apps/web/` | La web: Next.js 16 (App Router), React 19, Tailwind v4 (sin `tailwind.config.js`: el tema vive en `@theme` dentro de `src/app/globals.css`), Framer Motion, next-themes. |
 | `apps/api/` | **El backend**: Python + Litestar + Supabase, con su `AGENTS.md` para lo propio. Todo cambio de modelo de datos se hace ahí, con su migración en `apps/api/migrations/`. La autenticación también sale de ahí (`NEXT_PUBLIC_AUTH_URL`). |
 | `apps/extension/` | La extensión "Vector → CAD". La empaqueta el build de la web (`scripts/build-extension.mjs`). |
-| `apps/ios/` | **La app nativa de iOS** (SwiftUI, iPhone y iPad, en desarrollo desde la 3.62.3; ver su `README.md`). El proyecto de Xcode sale de `project.yml` con `xcodegen`. **No repite cálculos de la web**: el inicio lo pide ya armado a `/api/app/inicio` (`lib/inicio.ts`, el mismo que usa la página) con el token en `Authorization`. Sin CI ni deploy. |
+| `apps/ios/` | **La app nativa de iOS** (SwiftUI, iPhone y iPad, en desarrollo desde la 3.62.3; ver su `README.md`). El proyecto de Xcode sale de `project.yml` con `xcodegen`. **No repite cálculos de la web**: el inicio lo pide ya armado a `/api/app/inicio` (`lib/inicio.ts`, el mismo que usa la página) con el token en `Authorization`. Sin CI ni deploy. **El plan para sumar la web, empezando por volar con el GPS en segundo plano, es `docs/brief/12-vector-ios.md`.** |
 | `docs/` | La bitácora, la normativa citada en el código y los planes. Es de todo el repo. |
 | `infra/` | Lo que corre fuera de las apps: el proxy a ANAC (`infra/proxy-anac/`). |
 
