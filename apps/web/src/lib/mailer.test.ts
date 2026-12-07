@@ -27,6 +27,13 @@ describe("remitente", () => {
     expect(remitente()).toEqual({ from: "Vector <briefing@vectoraero.ar>" });
   });
 
+  it("**las comillas que envuelven todo se sacan** (cortaron los mails del 12/11 al 7/12)", () => {
+    process.env.RESEND_FROM = '"Vector <briefing@vectoraero.ar>"';
+    expect(remitente()).toEqual({ from: "Vector <briefing@vectoraero.ar>" });
+    process.env.RESEND_FROM = "'briefing@vectoraero.ar'";
+    expect(remitente()).toEqual({ from: "briefing@vectoraero.ar" });
+  });
+
   it("una casilla pelada también sirve: Resend acepta las dos formas", () => {
     process.env.RESEND_FROM = "briefing@vectoraero.ar";
     expect(remitente().from).toBe("briefing@vectoraero.ar");

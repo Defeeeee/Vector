@@ -42,7 +42,10 @@ const REMITENTE_POR_DEFECTO = "Vector <onboarding@resend.dev>";
  * pelado —`vectoraero.ar`— en vez de una casilla.
  */
 export function remitente(): { from: string; aviso?: string } {
-  const configurado = process.env.RESEND_FROM?.trim();
+  // Comillas que envuelven todo (`"Vector <briefing@…>"`) se sacan: así quedó la variable del repo
+  // en el cambio de dominio del 2026-11-12, el deploy la copió al .env con comillas adentro y
+  // Resend contestó 422 a todos los mails hasta el 2026-12-07 (el resumen de noviembre no salió).
+  const configurado = process.env.RESEND_FROM?.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
   if (!configurado) return { from: REMITENTE_POR_DEFECTO };
   if (!configurado.includes("@")) {
     return {
