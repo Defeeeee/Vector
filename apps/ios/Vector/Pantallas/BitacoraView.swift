@@ -47,7 +47,7 @@ struct BitacoraView: View {
                 HStack { Spacer(); ProgressView(); Spacer() }.listRowBackground(Color.clear)
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .overlay {
@@ -175,7 +175,7 @@ struct VueloView: View {
                 Section("Observaciones") { Text(r) }.listRowBackground(Tema.tarjeta)
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle(vuelo.rutaTexto)

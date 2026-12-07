@@ -96,36 +96,36 @@ private struct EstadoTarjeta: View {
     var body: some View {
         let color = Tema.color(estado.tono)
         let simbolo = estado.tono == .ok ? "checkmark.seal.fill" : estado.tono == .mal ? "exclamationmark.octagon.fill" : "questionmark.circle.fill"
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: simbolo).font(.title3).foregroundStyle(color)
-                Text("¿Puedo volar hoy?").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
-                Text("RAAC \(estado.seccion)")
-                    .font(.caption2.weight(.medium).monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(.white.opacity(0.06), in: Capsule())
-            }
-            Text(estado.puede)
-                .font(.title2.weight(.bold))
-                .fixedSize(horizontal: false, vertical: true)
-            if let p = estado.paraVolver {
-                Text(p).font(.callout).foregroundStyle(.secondary)
-            }
-            if let d = estado.detalle {
-                Label(d, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
+        // Sin caja (como la web desde la 3.13): el rótulo, la respuesta en grande y una barra del
+        // color del estado a la izquierda.
+        HStack(alignment: .top, spacing: 14) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Rotulo("¿Puedo volar hoy?")
+                    Spacer()
+                    Text("RAAC \(estado.seccion)")
+                        .font(Tema.mono(11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: simbolo).foregroundStyle(color)
+                    Text(estado.puede)
+                        .font(Tema.display(24))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let p = estado.paraVolver {
+                    Text(p).font(.callout).foregroundStyle(.secondary)
+                }
+                if let d = estado.detalle {
+                    Label(d, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .background(
-            LinearGradient(colors: [color.opacity(0.22), color.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(color.opacity(0.35)))
+        .padding(.vertical, 8)
     }
 }
 

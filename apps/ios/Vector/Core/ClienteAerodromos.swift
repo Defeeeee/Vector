@@ -244,11 +244,23 @@ extension Sesion {
         return destino
     }
 
+    static func jeppesenGuardada(_ icao: String, _ carta: CartaJeppesen) -> Bool {
+        FileManager.default.fileExists(atPath: carpetaJeppesen(icao).appending(path: carta.categoria).appending(path: carta.archivo).path)
+    }
+
+    /// Los aeródromos con alguna carta guardada en el teléfono, para llegar a ellas sin señal.
+    static func aerodromosConJeppesen() -> [String] {
+        let raiz = URL.applicationSupportDirectory.appending(path: "jeppesen")
+        return ((try? FileManager.default.contentsOfDirectory(atPath: raiz.path)) ?? [])
+            .filter { !guardadasJeppesen($0).isEmpty }
+            .sorted()
+    }
+
     static func carpetaJeppesen(_ icao: String) -> URL {
         URL.applicationSupportDirectory.appending(path: "jeppesen").appending(path: icao.filter(\.isLetter))
     }
 
-    private static func guardadasJeppesen(_ icao: String) -> [CartaJeppesen] {
+    static func guardadasJeppesen(_ icao: String) -> [CartaJeppesen] {
         let raiz = carpetaJeppesen(icao)
         let fm = FileManager.default
         let categorias = (try? fm.contentsOfDirectory(atPath: raiz.path)) ?? []

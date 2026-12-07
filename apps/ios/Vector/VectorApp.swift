@@ -6,6 +6,8 @@ struct VectorApp: App {
     /// Vive arriba de todo: si la app se abrió grabando (iOS la cerró en vuelo), retoma sola.
     @StateObject private var grabador = Grabador()
 
+    init() { Tema.aplicarALaBarra() }
+
     var body: some Scene {
         WindowGroup {
             RaizView()

@@ -1,3 +1,4 @@
+import CoreLocation
 import MapKit
 import SwiftUI
 
@@ -29,6 +30,8 @@ struct MapaView: View {
     @State private var seguir = false
     @State private var distancia: Double = 60_000
     @State private var encuadre = 0
+    @StateObject private var aqui = UbicacionMientrasSeVe()
+    @EnvironmentObject var grabador: Grabador
     @FocusState private var escribiendo: Bool
 
     private var avion: Avion? { aviones.first { $0.id == avionId } }
@@ -37,10 +40,12 @@ struct MapaView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topTrailing) {
-                MapaVector(ruta: resuelta?.puntos ?? [], carta: carta, airac: datos.datos?.cartas?.airac ?? "",
+                MapaVector(ruta: resuelta?.puntos ?? [], avion: grabador.estado == .quieto ? aqui.posicion : nil, carta: carta, airac: datos.datos?.cartas?.airac ?? "",
                            espacios: verEspacios ? (datos.datos?.espacios ?? []) : [],
                            seguir: $seguir, distancia: $distancia, encuadre: encuadre)
                     .ignoresSafeArea(edges: .top)
+                    .onAppear { aqui.prender() }
+                    .onDisappear { aqui.apagar() }
                 MenuCapas(cartaElegida: $cartaElegida, verEspacios: $verEspacios, capas: datos.datos?.cartas?.capas ?? [])
                     .padding(12)
             }
@@ -132,7 +137,7 @@ struct MapaView: View {
                         .listRowBackground(Tema.tarjeta)
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .frame(maxHeight: .infinity)
         }
@@ -272,5 +277,33 @@ private struct MenuCapas: View {
                 .frame(width: 46, height: 46)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+    }
+}
+
+
+/// Dónde está el teléfono, **sólo mientras el Mapa está a la vista y la app adelante**: sin sesión
+/// de fondo, y se apaga al cambiar de pestaña. Grabando, la posición es la del `Grabador`.
+@MainActor
+final class UbicacionMientrasSeVe: ObservableObject {
+    @Published private(set) var posicion: (lat: Double, lon: Double, rumbo: Double?)?
+    private var tarea: Task<Void, Never>?
+
+    func prender() {
+        guard tarea == nil else { return }
+        tarea = Task { [weak self] in
+            do {
+                for try await u in CLLocationUpdate.liveUpdates() {
+                    guard let self, !Task.isCancelled else { break }
+                    if let l = u.location, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 500 {
+                        self.posicion = (l.coordinate.latitude, l.coordinate.longitude, l.course >= 0 ? l.course : nil)
+                    }
+                }
+            } catch {}
+        }
+    }
+
+    func apagar() {
+        tarea?.cancel()
+        tarea = nil
     }
 }

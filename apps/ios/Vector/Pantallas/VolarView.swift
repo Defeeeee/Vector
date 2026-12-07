@@ -118,7 +118,7 @@ private struct PrepararVuelo: View {
                 Text("Es ayuda VFR: lo que manda es lo que anotás del avión. El recorrido queda en tu teléfono.")
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle("Volar")
@@ -764,7 +764,7 @@ private struct VueloGrabadoView: View {
             }
             .listRowBackground(Tema.tarjeta)
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle("Vuelo grabado")

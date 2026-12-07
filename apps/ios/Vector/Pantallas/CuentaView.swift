@@ -55,7 +55,7 @@ struct CuentaView: View {
             }
             .listRowBackground(Tema.tarjeta)
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
         .navigationTitle("Cuenta")

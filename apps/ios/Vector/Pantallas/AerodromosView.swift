@@ -8,6 +8,7 @@ struct AerodromosView: View {
     @ObservedObject private var datos = DatosParaVolar.shared
     @AppStorage("vector.aerodromosRecientes") private var recientesTexto = ""
     @State private var buscar = ""
+    @State private var conCartas: [String] = []
 
     private var recientes: [String] { recientesTexto.split(separator: ",").map(String.init) }
 
@@ -27,6 +28,13 @@ struct AerodromosView: View {
     var body: some View {
         List {
             if buscar.trimmingCharacters(in: .whitespaces).count < 2 {
+                if !conCartas.isEmpty {
+                    Section("Con cartas Jeppesen guardadas") {
+                        ForEach(conCartas, id: \.self) { icao in
+                            fila(icao: icao, local: aerodromo(icao)?.local, nombre: aerodromo(icao)?.nombre ?? "")
+                        }
+                    }
+                }
                 if recientes.isEmpty {
                     Section {
                         Text("Buscá por código OACI, por el de ANAC o por el nombre: SADF, FDO, San Fernando.")
@@ -50,10 +58,12 @@ struct AerodromosView: View {
                 ForEach(resultados, id: \.icao) { a in fila(icao: a.icao, local: a.local, nombre: a.nombre) }
             }
         }
+        .listStyle(.plain)
         .navigationTitle("Aeródromos")
         .searchable(text: $buscar, placement: .navigationBarDrawer(displayMode: .always), prompt: "Código o nombre")
         .textInputAutocapitalization(.characters)
         .autocorrectionDisabled()
+        .onAppear { conCartas = Sesion.aerodromosConJeppesen() }
         .navigationDestination(for: String.self) { icao in
             AerodromoView(icao: icao).onAppear { recordar(icao) }
         }
@@ -67,9 +77,9 @@ struct AerodromosView: View {
         NavigationLink(value: icao) {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(icao).font(.system(.headline, design: .monospaced))
+                    Text(icao).font(Tema.mono(17, .semibold))
                     if let local, !local.isEmpty, local != icao {
-                        Text(local).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                        Text(local).font(Tema.mono(12)).foregroundStyle(.secondary)
                     }
                 }
                 .frame(width: 64, alignment: .leading)
@@ -106,6 +116,7 @@ struct AerodromoView: View {
                     }
                 } else if let error {
                     ContentUnavailableView("No se pudo abrir", systemImage: "wifi.exclamationmark", description: Text(error))
+                    if !cartas.isEmpty { JeppesenTarjeta(icao: icao, cartas: cartas) }
                 } else {
                     ProgressView("Leyendo la ficha…").frame(maxWidth: .infinity).padding(.top, 80)
                 }
@@ -134,14 +145,14 @@ struct AerodromoView: View {
     private func encabezado(_ f: FichaAerodromo) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(f.icao).font(.system(size: 34, weight: .bold, design: .monospaced))
+                Text(f.icao).font(Tema.mono(34, .semibold))
                 if let l = f.local, l != f.icao {
-                    Text(l).font(.system(.title3, design: .monospaced)).foregroundStyle(.secondary)
+                    Text(l).font(Tema.mono(20)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let cat = f.clima?.categoria { CategoriaPildora(categoria: cat) }
             }
-            Text(f.nombre).font(.title3.weight(.semibold))
+            Text(f.nombre).font(Tema.display(22))
             Text([f.ciudad, f.elevacionFt.map { "\(Formato.entero(Int($0))) ft" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                 .foregroundStyle(.secondary)
         }
@@ -414,6 +425,11 @@ private struct DatosTarjeta: View {
 private struct JeppesenTarjeta: View {
     let icao: String
     let cartas: [CartaJeppesen]
+    @EnvironmentObject var sesion: Sesion
+    @State private var guardadas: Set<String> = []
+    @State private var bajando: Int?
+    @State private var fallaron = 0
+
     var body: some View {
         Tarjeta(titulo: "Cartas Jeppesen", icono: "map") {
             VStack(alignment: .leading, spacing: 10) {
@@ -421,20 +437,63 @@ private struct JeppesenTarjeta: View {
                     Text(cat).font(.caption).foregroundStyle(.secondary)
                     ForEach(lista) { c in
                         NavigationLink {
-                            CartaJeppesenView(icao: icao, carta: c)
+                            CartaJeppesenView(icao: icao, carta: c).onDisappear { leer() }
                         } label: {
                             HStack {
                                 Image(systemName: "doc.text").foregroundStyle(Tema.cian)
                                 Text(c.titulo).foregroundStyle(.primary).multilineTextAlignment(.leading)
                                 Spacer()
+                                if guardadas.contains(c.id) {
+                                    Image(systemName: "arrow.down.circle.fill").foregroundStyle(Tema.ok)
+                                        .accessibilityLabel("Guardada")
+                                }
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
                         }
                     }
                 }
-                Text("Quedan guardadas en el teléfono al abrirlas, para verlas sin señal.").font(.caption).foregroundStyle(.secondary)
+                let faltan = cartas.filter { !guardadas.contains($0.id) }
+                if let n = bajando {
+                    ProgressView(value: Double(n), total: Double(cartas.count)) {
+                        Text("Guardando \(n) de \(cartas.count)…").font(.footnote)
+                    }
+                    .tint(Tema.cian)
+                } else if !faltan.isEmpty {
+                    Button {
+                        Task { await guardarTodas(faltan) }
+                    } label: {
+                        Label(faltan.count == cartas.count ? "Guardar las \(cartas.count) para volar sin señal" : "Guardar las \(faltan.count) que faltan",
+                              systemImage: "arrow.down.circle")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Tema.cian)
+                    .foregroundStyle(Tema.noche)
+                } else {
+                    Label("Todas guardadas en el teléfono: se abren sin señal.", systemImage: "checkmark.circle.fill")
+                        .font(.footnote).foregroundStyle(Tema.ok)
+                }
+                if fallaron > 0 {
+                    Text("\(fallaron) no se pudieron bajar. Probá de nuevo con señal.").font(.footnote).foregroundStyle(Tema.aviso)
+                }
             }
         }
+        .onAppear(perform: leer)
+    }
+
+    private func leer() {
+        guardadas = Set(cartas.filter { Sesion.jeppesenGuardada(icao, $0) }.map(\.id))
+    }
+
+    private func guardarTodas(_ lista: [CartaJeppesen]) async {
+        fallaron = 0
+        bajando = 0
+        for (i, c) in lista.enumerated() {
+            bajando = i
+            if (try? await sesion.pdfJeppesen(icao, c)) == nil { fallaron += 1 }
+        }
+        bajando = nil
+        leer()
     }
 }
 

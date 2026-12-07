@@ -114,12 +114,26 @@ final class Grabador: ObservableObject {
             tramoDesde = vale(c.tramo); tanqueDesde = vale(c.tanque)
         }
         if UserDefaults.standard.bool(forKey: Self.claveGrabando), let t = track, t.terminado == nil,
-           Track.sigue(t, ahora: Self.ahoraMs) {
+           Track.sigue(t, ahora: Self.ahoraMs), Self.quietoMs(t, ahora: Self.ahoraMs) < Self.retomarSiQuietoMenosDe {
             arrancarGps()
+        } else if UserDefaults.standard.bool(forKey: Self.claveGrabando) {
+            // Quedó grabando pero el avión está quieto hace rato (o la app se cerró en tierra): se da
+            // por terminado y el GPS no se prende. Antes se retomaba solo cada vez que iOS abría la app
+            // y las posiciones en tierra lo mantenían vivo para siempre.
+            UserDefaults.standard.set(false, forKey: Self.claveGrabando)
+            if track != nil, track?.terminado == nil { track?.terminado = track?.puntos.last?.t ?? Self.ahoraMs; guardar() }
+            let a = actividad
+            Task { await a?.end(nil, dismissalPolicy: .immediate) }
+            actividad = nil
         } else if actividad != nil {
             let a = actividad
             Task { await a?.end(nil, dismissalPolicy: .immediate) }
             actividad = nil
+        }
+        // Cerrar la app (deslizarla en el selector) apaga el GPS: sin la sesión de fondo, iOS no la
+        // vuelve a abrir. Si se reabre en vuelo, se retoma; en tierra, se da por terminado (arriba).
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.apagarGps() }
         }
         #if DEBUG
         // Para probar con `simctl location` sin tocar la pantalla: VECTOR_GRABAR=SADF SADM.
@@ -160,13 +174,31 @@ final class Grabador: ObservableObject {
         empezarActividad()
     }
 
-    func terminar() {
+    /// Suelta el GPS y las sesiones de fondo sin terminar el track.
+    private func apagarGps() {
         tarea?.cancel()
         tarea = nil
         sesionFondo?.invalidate()
         sesionFondo = nil
         sesionServicio?.invalidate()
         sesionServicio = nil
+    }
+
+    /// Hace cuánto el avión no se mueve (GS de 10 kt o más) según el track; sin movimiento, desde el
+    /// primer punto. Sólo de la app: la web no graba con la pantalla apagada.
+    static func quietoMs(_ t: TrackVuelo, ahora: Double) -> Double {
+        let movio = t.puntos.last { ($0.gsKt ?? 0) >= 10 }?.t ?? t.puntos.first?.t ?? ahora
+        return ahora - movio
+    }
+    /// Al reabrir, se retoma sólo si se movió en los últimos 20 minutos (está volando o rodando).
+    static let retomarSiQuietoMenosDe = 20 * 60_000.0
+    /// Grabando, 45 minutos quieto en el mismo lugar termina solo: se olvidó de tocar Terminar.
+    static let terminarSiQuieto: TimeInterval = 45 * 60
+    private var quietoDesde: (en: Date, lat: Double, lon: Double)?
+
+    func terminar() {
+        apagarGps()
+        quietoDesde = nil
         UserDefaults.standard.set(false, forKey: Self.claveGrabando)
         if track != nil, track?.terminado == nil { track?.terminado = Self.ahoraMs }
         guardar()
@@ -264,6 +296,12 @@ final class Grabador: ObservableObject {
         if anterior == nil || loc.distance(from: anterior!) > 30 { anterior = loc }
         ultima = lectura
         ultimaEn = loc.timestamp
+        if (lectura.gsKt ?? 0) >= 10 || quietoDesde.map({ Track.distanciaNm($0.lat, $0.lon, lectura.lat, lectura.lon) * 1852 > 300 }) ?? true {
+            quietoDesde = (loc.timestamp, lectura.lat, lectura.lon)
+        } else if let q = quietoDesde, loc.timestamp.timeIntervalSince(q.en) > Self.terminarSiQuieto {
+            terminar()
+            return
+        }
         navegar(lectura)
         if var t = track {
             let antes = t.puntos.count

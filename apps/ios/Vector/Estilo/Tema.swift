@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Los colores de la marca (`apps/web/src/app/globals.css`) sobre los patrones de iOS: tarjetas,
-/// letra del sistema con números redondeados y SF Symbols. Vector es sólo oscuro.
+/// La marca (`apps/web/src/app/globals.css`) sobre los patrones de iOS: sólo oscuro, sin cajas
+/// (bloques con una línea fina arriba), Plus Jakarta Sans en títulos y números, IBM Plex Mono en
+/// rótulos y códigos, y SF Symbols.
 enum Tema {
     static let noche = Color(red: 0x0B / 255, green: 0x0D / 255, blue: 0x10 / 255)
     static let tarjeta = Color(red: 0x16 / 255, green: 0x19 / 255, blue: 0x1E / 255)
@@ -12,9 +13,30 @@ enum Tema {
     static let aviso = Color(red: 0.98, green: 0.75, blue: 0.14)
     static let mal = Color(red: 0.97, green: 0.44, blue: 0.44)
 
-    /// Números grandes: redondeados y de ancho fijo, para que no bailen al actualizarse.
+    /// Números grandes: la letra de la marca, de ancho fijo para que no bailen al actualizarse.
     static func numero(_ tam: CGFloat, _ peso: Font.Weight = .bold) -> Font {
-        .system(size: tam, weight: peso, design: .rounded).monospacedDigit()
+        display(tam, peso).monospacedDigit()
+    }
+
+    /// Plus Jakarta Sans (variable), la de los títulos de la web y la landing.
+    static func display(_ tam: CGFloat, _ peso: Font.Weight = .bold) -> Font {
+        .custom("Plus Jakarta Sans", size: tam).weight(peso)
+    }
+
+    /// IBM Plex Mono: rótulos, códigos y horas.
+    static func mono(_ tam: CGFloat, _ peso: Font.Weight = .regular) -> Font {
+        .custom(peso == .regular ? "IBMPlexMono-Regular" : "IBMPlexMono-SemiBold", size: tam)
+    }
+
+    /// Los títulos de la barra en Plus Jakarta Sans Bold (no ExtraBold: "muy grande y gordo").
+    @MainActor static func aplicarALaBarra() {
+        // La instancia con nombre de la variable (la de `traits` no cambiaba el peso).
+        func jakarta(_ tam: CGFloat, _ nombre: String) -> UIFont {
+            UIFont(name: nombre, size: tam) ?? .systemFont(ofSize: tam, weight: .bold)
+        }
+        let a = UINavigationBar.appearance()
+        a.largeTitleTextAttributes = [.font: jakarta(32, "PlusJakartaSans-Regular_Bold"), .kern: -0.6]
+        a.titleTextAttributes = [.font: jakarta(17, "PlusJakartaSans-Regular_Bold")]
     }
 
     static func color(_ t: Tono) -> Color {
@@ -35,7 +57,9 @@ enum Tema {
     }
 }
 
-/// La tarjeta de la app: el fondo un escalón más claro que la noche, esquinas continuas.
+/// Un bloque de la app, como en la web desde la 3.13 (sin bento): sin caja, separado del anterior
+/// por una línea fina arriba, con el rótulo en mono mayúscula y el punto cian. Se llama `Tarjeta`
+/// por historia; hasta la 0.8 era una tarjeta flotante.
 struct Tarjeta<Contenido: View>: View {
     var titulo: String? = nil
     var icono: String? = nil
@@ -44,21 +68,28 @@ struct Tarjeta<Contenido: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let titulo {
-                Label {
-                    Text(titulo)
-                } icon: {
-                    if let icono { Image(systemName: icono).foregroundStyle(Tema.cian) }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            }
+            if let titulo { Rotulo(titulo) }
             contenido
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(relleno)
-        .background(Tema.tarjeta, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Tema.borde))
+        .padding(.top, 22)
+        .padding(.bottom, 10)
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5) }
+    }
+}
+
+/// El rótulo de la marca: punto cian y mono mayúscula espaciada (`PageHeader` de la web).
+struct Rotulo: View {
+    let texto: String
+    init(_ texto: String) { self.texto = texto }
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(Tema.cian).frame(width: 5, height: 5)
+            Text(texto.uppercased(with: Locale(identifier: "es_AR")))
+                .font(Tema.mono(11, .semibold))
+                .tracking(1.4)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
