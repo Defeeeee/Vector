@@ -85,8 +85,12 @@ final class Sesion: ObservableObject {
     /// reintenta; si no se puede, cierra la sesión. Los demás códigos los mira quien llama
     /// (el 410 de un seguimiento que terminó no es un error de la sesión).
     func enviar(_ metodo: String, _ url: URL, cuerpo: (any Encodable)? = nil) async throws -> (Data, Int) {
+        try await enviarCrudo(metodo, url, try cuerpo.map { try JSONEncoder().encode($0) })
+    }
+
+    /// Lo mismo con el cuerpo JSON ya armado (el formulario del plan va como diccionario).
+    func enviarCrudo(_ metodo: String, _ url: URL, _ json: Data?) async throws -> (Data, Int) {
         guard let t = tokens else { throw ErrorVector.sesionVencida }
-        let json = try cuerpo.map { try JSONEncoder().encode($0) }
         let (data, code) = try await conToken(url, t.access, metodo, json)
         guard code == 401 else { return (data, code) }
         let nuevos: Tokens

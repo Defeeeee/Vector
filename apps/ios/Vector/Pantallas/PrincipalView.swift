@@ -2,11 +2,11 @@ import SwiftUI
 
 /// Las secciones. En el iPad, `sidebarAdaptable` las pone en la barra lateral, como la compu.
 struct PrincipalView: View {
-    @State private var pestana = PrincipalView.inicial
+    @StateObject private var navegacion = Navegacion(pestana: PrincipalView.inicial)
     @EnvironmentObject var grabador: Grabador
 
     var body: some View {
-        TabView(selection: $pestana) {
+        TabView(selection: $navegacion.pestana) {
             Tab("Inicio", systemImage: "house.fill", value: 0) {
                 NavigationStack { InicioView() }
             }
@@ -14,7 +14,7 @@ struct PrincipalView: View {
                 NavigationStack { BitacoraView() }
             }
             Tab("Mapa", systemImage: "map.fill", value: 4) {
-                NavigationStack { MapaView(irAVolar: { pestana = 2 }) }
+                NavigationStack { MapaView(irAVolar: { navegacion.pestana = 2 }) }.id(navegacion.reinicioMapa)
             }
             Tab("Volar", systemImage: "location.north.line.fill", value: 2) {
                 NavigationStack { VolarView() }
@@ -26,12 +26,13 @@ struct PrincipalView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environmentObject(navegacion)
         // Grabando, el modo vuelo tapa todo; al terminar se vuelve a Volar con el resumen.
         .fullScreenCover(isPresented: Binding(get: { grabador.estado != .quieto }, set: { _ in })) {
             PantallaDeVuelo().preferredColorScheme(.dark)
         }
-        .onChange(of: grabador.estado) { if grabador.estado != .quieto { pestana = 2 } }
-        .onAppear { if grabador.estado != .quieto { pestana = 2 } }
+        .onChange(of: grabador.estado) { if grabador.estado != .quieto { navegacion.pestana = 2 } }
+        .onAppear { if grabador.estado != .quieto { navegacion.pestana = 2 } }
     }
 
     /// En desarrollo, `VECTOR_PESTANA=1` abre en la bitácora (para las capturas con `simctl`).

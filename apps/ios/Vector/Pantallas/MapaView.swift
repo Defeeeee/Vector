@@ -32,6 +32,7 @@ struct MapaView: View {
     @State private var encuadre = 0
     @StateObject private var aqui = UbicacionMientrasSeVe()
     @EnvironmentObject var grabador: Grabador
+    @EnvironmentObject var navegacion: Navegacion
     @FocusState private var escribiendo: Bool
 
     private var avion: Avion? { aviones.first { $0.id == avionId } }
@@ -109,6 +110,11 @@ struct MapaView: View {
                     .listRowBackground(Tema.tarjeta)
                 }
 
+                Section {
+                    NavigationLink { PlanesView() } label: { Label("Planes de vuelo", systemImage: "doc.text") }
+                }
+                .listRowBackground(Tema.tarjeta)
+
                 if !guardadas.isEmpty {
                     Section("Tus rutas") {
                         ForEach(guardadas) { g in
@@ -155,6 +161,7 @@ struct MapaView: View {
                 avionId = aviones.first { $0.is_simulator != true }?.id
             }
             guardadas = (try? await sesion.rutasGuardadas()) ?? []
+            await abrirPendiente()
             #if DEBUG
             // Para las capturas con `simctl`: VECTOR_MAPA_RUTA="SADF SAAK".
             if texto.isEmpty, let r = Config.desarrollo("VECTOR_MAPA_RUTA") {
@@ -164,6 +171,17 @@ struct MapaView: View {
             }
             #endif
         }
+    }
+
+    /// "Abrir en el Mapa" desde un plan de vuelo: la ruta y el avión del plan. La pila del Mapa se rehace
+    /// (`Navegacion.reinicioMapa`), así que la lee el Mapa nuevo al aparecer; si la mirara también el
+    /// viejo con `onChange`, se la llevaría antes de desaparecer.
+    private func abrirPendiente() async {
+        guard let r = navegacion.rutaParaMapa else { return }
+        navegacion.rutaParaMapa = nil
+        texto = r.ruta
+        if let a = r.avionId { avionId = a }
+        await resolver()
     }
 
     private func resolver() async {
@@ -216,7 +234,7 @@ private struct TramosSeccion: View {
             ForEach(Array(tramos.enumerated()), id: \.offset) { _, t in
                 let rumbo = variacionW.map { Nav.aMagnetico(t.rumboT, $0) } ?? t.rumboT
                 HStack {
-                    Text("\(t.desde.codigo.contains("/") ? "Posición" : t.desde.codigo) → \(t.hasta.codigo)").font(.subheadline.weight(.semibold))
+                    Text("\(t.desde.nombre == "Posición" ? "Posición" : t.desde.codigo) → \(t.hasta.codigo)").font(.subheadline.weight(.semibold))
                     Spacer()
                     VStack(alignment: .trailing, spacing: 1) {
                         Text("\(Aviso.nmCorto(t.nm)) NM · \(String(format: "%03d", Int(rumbo.rounded()) % 360))\(variacionW == nil ? "°V" : "°M")")

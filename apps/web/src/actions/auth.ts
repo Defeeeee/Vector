@@ -218,7 +218,15 @@ export async function getGoogleLoginUrl() {
   }
 }
 
+/**
+ * El token de la sesión: la cookie de la web o, si el pedido lo trae, el `Authorization: Bearer`
+ * de la app de iOS (0.10), para que las rutas `/api/app/*` usen las mismas funciones del servidor
+ * (`apiFetch`, las de los planes) sin copiarlas. Un navegador no manda ese encabezado solo: otra
+ * página no puede ponerlo sin pasar por CORS, así que no abre nada nuevo.
+ */
 export async function getSessionToken() {
+  const auth = (await headers()).get("authorization");
+  if (auth?.startsWith("Bearer ")) return auth.slice(7).trim() || undefined;
   return (await cookies()).get("session_token")?.value;
 }
 

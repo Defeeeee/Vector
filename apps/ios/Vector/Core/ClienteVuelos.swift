@@ -8,11 +8,21 @@ enum ErrorVuelo: LocalizedError {
 }
 
 private struct Detalle: Decodable { let detail: String? }
+private struct Creado: Decodable { let id: String? }
 private struct AerodromoBuscado: Decodable { let icao: String? }
 
 extension Sesion {
-    func registrarVuelo(_ v: VueloParaGuardar) async throws {
-        try await escribirVuelo("POST", "flights", v, "No se pudo guardar el vuelo")
+    /// Devuelve el id del vuelo creado (para unirle un plan de vuelo), si el backend lo manda.
+    @discardableResult
+    func registrarVuelo(_ v: VueloParaGuardar) async throws -> String? {
+        let d = try await escribirVuelo("POST", "flights", v, "No se pudo guardar el vuelo")
+        return (try? JSONDecoder().decode(Creado.self, from: d))?.id
+    }
+
+    /// Como `createFlight` de la web: el plan queda unido al vuelo y deja de preguntar "¿ya volaste?".
+    /// Si falla, el peor caso es que vuelva a preguntar.
+    func unirPlanAlVuelo(_ plan: String, _ vuelo: String) async {
+        _ = try? await enviar("PATCH", Config.api.appending(path: "planes-de-vuelo/\(plan)"), cuerpo: ["vuelo_id": vuelo])
     }
 
     func corregirVuelo(_ id: String, _ v: VueloParaGuardar) async throws {
@@ -27,12 +37,14 @@ extension Sesion {
         libroCambio()
     }
 
-    private func escribirVuelo(_ metodo: String, _ ruta: String, _ v: VueloParaGuardar, _ falla: String) async throws {
+    @discardableResult
+    private func escribirVuelo(_ metodo: String, _ ruta: String, _ v: VueloParaGuardar, _ falla: String) async throws -> Data {
         let (data, code) = try await enviar(metodo, Config.api.appending(path: ruta), cuerpo: v)
         guard (200..<300).contains(code) else {
             throw ErrorVuelo.servidor((try? JSONDecoder().decode(Detalle.self, from: data))?.detail ?? "\(falla) (\(code)).")
         }
         libroCambio()
+        return data
     }
 }
 

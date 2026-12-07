@@ -8,6 +8,8 @@ struct PrellenadoVuelo: Hashable {
     var destino: String?
     var avionId: String?
     var aterrizajes: Int?
+    /// El plan de vuelo del que sale ("Registrar el vuelo" desde el plan): al guardar se une a él.
+    var planVueloId: String? = nil
 }
 
 /// Registrar vuelo y corregirlo, nativo (0.7). Es el formulario de la web (`FlightLogForm`) con lo
@@ -417,7 +419,12 @@ struct RegistrarVueloView: View {
         }
 
         do {
-            if let v = corrigiendo { try await sesion.corregirVuelo(v.id, cuerpo) } else { try await sesion.registrarVuelo(cuerpo) }
+            if let v = corrigiendo {
+                try await sesion.corregirVuelo(v.id, cuerpo)
+            } else {
+                let id = try await sesion.registrarVuelo(cuerpo)
+                if case .nuevo(let pre) = modo, let plan = pre?.planVueloId, let id { await sesion.unirPlanAlVuelo(plan, id) }
+            }
             ultimoAvion = avionId
             if !alumno { ultimaFinalidad = finalidad }
             cerrar()

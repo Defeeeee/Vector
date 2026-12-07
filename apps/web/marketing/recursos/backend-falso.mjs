@@ -622,7 +622,9 @@ function planesDeVuelo(req, ruta, json) {
   }
   if (ruta === "/api/planes-de-vuelo") {
     if (req.method === "POST") {
-      const p = resumenPlan({ id: crypto.randomUUID(), aircraft_id: json.aircraft_id ?? null, completo: !!json.completo, formulario: json.formulario, demoras: [], envios: [], enviado_at: null, descargado_at: null, created_at: ahora, updated_at: ahora });
+      // Como el backend: con id, idempotente (devuelve el que ya existe sin pisarlo).
+      if (json.id && planes.has(json.id)) return planes.get(json.id);
+      const p = resumenPlan({ id: json.id ?? crypto.randomUUID(), aircraft_id: json.aircraft_id ?? null, completo: !!json.completo, formulario: json.formulario, demoras: [], envios: [], enviado_at: null, descargado_at: null, created_at: ahora, updated_at: ahora });
       planes.set(p.id, p);
       return p;
     }
@@ -647,9 +649,9 @@ function planesDeVuelo(req, ruta, json) {
   const salida = new Date(Date.now() + (process.env.PLAN_PASADO ? -2 : 2) * 3600e3);
   const dos = (n) => String(n).padStart(2, "0");
   const f = {
-    version: 1, aircraftId: "a1", matricula: "LV-S048", reglas: "V", tipoVuelo: "G", numero: "1", tipoAeronave: "C152", estela: "L", equipo: "SDGZ", vigilancia: "C",
+    version: 1, aircraftId: "a1", matricula: "LV-S048", reglas: "V", tipoVuelo: "G", numero: "", tipoAeronave: "C152", estela: "L", equipo: "SDGZ", vigilancia: "C",
     salida: { codigo: "SADM", nombre: "Morón" }, velocidad: "N0095", nivel: "VFR", ruta: "DCT N0100VFR DCT EZE DCT SECTOR ESCUELA DCT 3441S05838W DCT",
-    destino: { codigo: "SADL", nombre: "La Plata" }, eet: "0045", altn1: null, altn2: null, otros: {}, autonomia: "0300", personas: "2",
+    destino: { codigo: "SADL", nombre: "La Plata" }, eet: "0045", altn1: null, altn2: null, otros: { PER: "A" }, autonomia: "0300", personas: "2",
     radio: { u: false, v: true, e: false }, supervivencia: { s: false, p: false, d: false, m: false, j: false }, chalecos: { j: false, l: false, f: false, u: false, v: false },
     botes: { d: false, numero: "", capacidad: "", c: false, color: "" }, colorMarcas: "BLANCO Y ROJO", observaciones: "", piloto: "LUCIA FERRARI PPA 12345678", presentadoPor: "", oficina: "SADF",
     origen: {}, sugerencias: {}, dofUtc: salida.toISOString().slice(0, 10), eobtUtc: `${dos(salida.getUTCHours())}${dos(salida.getUTCMinutes())}`,
