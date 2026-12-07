@@ -2,6 +2,9 @@
 import { createServer } from "node:http";
 import { createECDH } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
+import * as falsoRed from "./falso-red.mjs";
+import * as falsoHerramientas from "./falso-herramientas.mjs";
+import * as falsoHangar from "./falso-hangar.mjs";
 const DIR = new URL(".", import.meta.url).pathname;
 const hoy = new Date("2026-10-06T12:00:00Z");
 const dia = (n) => new Date(hoy.getTime() - n * 86400000).toISOString().slice(0, 10);
@@ -753,9 +756,13 @@ function pdfDePrueba(texto) {
 
 if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res) => {
   const ruta = new URL(req.url, "http://x").pathname;
-  let crudo = "";
-  for await (const parte of req) crudo += parte;
-  const json = crudo ? JSON.parse(crudo) : {};
+  const trozos = [];
+  for await (const parte of req) trozos.push(parte);
+  const bruto = Buffer.concat(trozos);
+  const crudo = bruto.toString();
+  // Un multipart (las fotos de la app) no es JSON: los módulos de la app leen \`ctx.bruto\`.
+  let json = {};
+  try { json = crudo ? JSON.parse(crudo) : {}; } catch { json = {}; }
   // El login de la pantalla de ingreso: con la cuenta de prueba devuelve un JWT sin firmar que
   // vence en un día (el proxy de Next no verifica la firma) y sin refresh_token.
   if (ruta === "/api/login" && req.method === "POST") {
@@ -785,6 +792,15 @@ if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res
   if (ruta === "/api/login/google" || ruta === "/api/auth/login/google") {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify(loginGoogleFalso(req)));
+  }
+  // Las de la app de iOS (Fase 5), en módulos aparte. `ctx` da los datos compartidos.
+  for (const m of [falsoRed, falsoHerramientas, falsoHangar]) {
+    const r = await m.rutas(req, ruta, json, { perfil, aviones, vuelos, libros, checklistsFalsas, firmasCert, sellosFalsos, seguidoresFalsos, bruto, cabeceras: req.headers });
+    if (r) {
+      const binario = Buffer.isBuffer(r.cuerpo);
+      res.writeHead(r.c, { "Content-Type": r.tipo ?? (binario ? "application/octet-stream" : "application/json"), "Cache-Control": "no-store" });
+      return res.end(binario ? r.cuerpo : r.cuerpo === undefined ? "" : JSON.stringify(r.cuerpo));
+    }
   }
   const delTracker = rutaTracker(req, ruta, json);
   if (delTracker) {
