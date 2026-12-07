@@ -188,6 +188,11 @@ struct Avion: Decodable, Identifiable {
     /// Del Hangar, para el tiempo y el combustible de la ruta.
     let cruise_tas_kt: Double?
     let fuel_burn_lph: Double?
+    /// Herramientas (0.11): el tanque, la checklist asignada y los datos del manual para peso y balanceo.
+    let fuel_capacity_l: Double?
+    let checklist_id: String?
+    let peso_balanceo: Tolerante<PerfilPB>?
+    var perfilPB: PerfilPB? { peso_balanceo?.valor }
 }
 
 struct Perfil: Decodable {

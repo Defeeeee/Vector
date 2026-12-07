@@ -32,6 +32,13 @@ struct CuentaView: View {
             }
             .listRowBackground(Tema.tarjeta)
 
+            Section("Herramientas") {
+                NavigationLink { ChecklistsView() } label: { Label("Checklists", systemImage: "checklist") }
+                NavigationLink { PesoBalanceoView() } label: { Label("Peso y balanceo", systemImage: "scalemass") }
+                NavigationLink { PierneraView() } label: { Label("Piernera", systemImage: "pencil.and.scribble") }
+            }
+            .listRowBackground(Tema.tarjeta)
+
             Section {
                 enlace("Registrar un vuelo", "plus.circle.fill", .green, "dashboard/log-flight")
                 enlace("Mapa y Volar", "map.fill", .blue, "dashboard/mapa")
