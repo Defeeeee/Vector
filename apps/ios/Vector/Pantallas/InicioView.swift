@@ -34,7 +34,7 @@ struct InicioView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { cuenta = true } label: { Image(systemName: "person.crop.circle") }
-                    .accessibilityLabel("Cuenta")
+                    .accessibilityLabel("Más")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { registrar = true } label: { Image(systemName: "plus") }

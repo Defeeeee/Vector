@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Como Ajustes de iOS: el perfil arriba, lo que sigue en la web y cerrar sesión.
+/// Como Ajustes de iOS: el perfil arriba, todo lo que no es pestaña (Resumen, herramientas, red,
+/// Hangar) y cerrar sesión. Lo que sólo anda en la web (el CAD, el importador) abre vectoraero.ar.
 struct CuentaView: View {
     @EnvironmentObject var sesion: Sesion
     @State private var perfil: Perfil?
@@ -32,16 +33,34 @@ struct CuentaView: View {
             }
             .listRowBackground(Tema.tarjeta)
 
+            Section("Bitácora") {
+                pantalla("Resumen y Tu año", "chart.bar.xaxis", .teal) { ResumenView() }
+                pantalla("Firmas y libro en PDF", "signature", .brown) { FirmasView() }
+                enlace("Pasar al CAD", "arrow.up.doc.fill", .gray, "dashboard/history/cad")
+            }
+            .listRowBackground(Tema.tarjeta)
+
+            Section("Herramientas") {
+                pantalla("Checklists", "checklist", .green) { ChecklistsView() }
+                pantalla("Peso y balanceo", "scalemass.fill", .orange) { PesoBalanceoView() }
+                pantalla("Piernera", "pencil.and.scribble", .yellow) { PierneraView() }
+            }
+            .listRowBackground(Tema.tarjeta)
+
+            Section("Pilotos") {
+                pantalla("La red", "person.2.fill", .blue) { RedView() }
+                pantalla("Actividad", "bell.fill", .red) { ActividadView() }
+                pantalla("Vector Tracker", "location.north.circle.fill", .cyan) { TrackerView() }
+            }
+            .listRowBackground(Tema.tarjeta)
+
             Section {
-                enlace("Registrar un vuelo", "plus.circle.fill", .green, "dashboard/log-flight")
-                enlace("Mapa y Volar", "map.fill", .blue, "dashboard/mapa")
-                enlace("Plan de vuelo", "doc.text.fill", .orange, "dashboard/plan-de-vuelo")
-                enlace("Aeródromos", "mappin.and.ellipse", .red, "dashboard/airports")
-                enlace("Hangar", "airplane", .indigo, "dashboard/settings")
+                pantalla("Hangar", "airplane", .indigo) { HangarView() }
+                enlace("Importar el libro", "square.and.arrow.down.fill", .purple, "dashboard/log-flight/import")
             } header: {
-                Text("En la web")
+                Text("Tu cuenta")
             } footer: {
-                Text("Se abren en vectoraero.ar mientras llegan a la app.")
+                Text("Pasar al CAD y el importador se abren en vectoraero.ar: el CAD necesita la extensión en la compu y el libro se sube desde ahí.")
             }
             .listRowBackground(Tema.tarjeta)
 
@@ -58,11 +77,28 @@ struct CuentaView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Tema.noche)
-        .navigationTitle("Cuenta")
+        .navigationTitle("Más")
         .confirmationDialog("¿Cerrar sesión en este dispositivo?", isPresented: $confirmarSalida, titleVisibility: .visible) {
             Button("Cerrar sesión", role: .destructive) { sesion.salir() }
         }
         .task { perfil = try? await sesion.perfil() }
+    }
+
+    private func pantalla<D: View>(_ titulo: String, _ icono: String, _ color: Color, @ViewBuilder destino: @escaping () -> D) -> some View {
+        NavigationLink { destino() } label: {
+            HStack(spacing: 12) {
+                cuadradito(icono, color)
+                Text(titulo)
+            }
+        }
+    }
+
+    private func cuadradito(_ icono: String, _ color: Color) -> some View {
+        Image(systemName: icono)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func enlace(_ titulo: String, _ icono: String, _ color: Color, _ ruta: String) -> some View {
