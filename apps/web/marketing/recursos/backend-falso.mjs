@@ -760,7 +760,7 @@ if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res
   for await (const parte of req) trozos.push(parte);
   const bruto = Buffer.concat(trozos);
   const crudo = bruto.toString();
-  // Un multipart (las fotos de la app) no es JSON: los módulos de la app leen \`ctx.bruto\`.
+  // Un multipart (las fotos de la app) no es JSON: los módulos de la app leen `ctx.bruto`.
   let json = {};
   try { json = crudo ? JSON.parse(crudo) : {}; } catch { json = {}; }
   // El login de la pantalla de ingreso: con la cuenta de prueba devuelve un JWT sin firmar que
