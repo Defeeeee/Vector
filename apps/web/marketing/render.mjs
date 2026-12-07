@@ -28,6 +28,8 @@ const PIEZAS = {
   "cad-pasos": [1080, 1920, "cad-pasos.html"],
   // El flyer de una sola imagen para grupos.
   promo: [1080, 1350, "promo.html"],
+  // "Tu año en vuelo" para historias, la respuesta tarde al Wrapped (2026-12).
+  ...Object.fromEntries([1, 2, 3].map((n) => [`wrapped-${n}`, [1080, 1920, "wrapped.html"]])),
   // La publicación de una foto: su propio archivo.
   publicacion: [1080, 1350, "publicacion.html"],
 };

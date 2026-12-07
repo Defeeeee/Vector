@@ -29,7 +29,14 @@ const ALTO = 1920;
 const PAD = 84;
 const MAPA_W = ANCHO - 2 * PAD;
 /** El alto del mapa cuando no hay nada más abajo; se achica con la segunda fila de cifras y cada avión. */
-const MAPA_H_MAX = 470;
+const MAPA_H_MAX = 250;
+/**
+ * La zona segura de las historias de Instagram (y los estados de WhatsApp): arriba van la barra de
+ * progreso y el perfil, abajo la caja de respuesta. El fondo llega al borde; el contenido no
+ * (3.64.0: el título y el pie quedaban tapados).
+ */
+const SEGURO_ARRIBA = 250;
+const SEGURO_ABAJO = 330;
 
 function Marca({ e, tamano }: { e: Esquema; tamano: number }) {
   const alto = Math.round(tamano * 0.8);
@@ -74,7 +81,7 @@ export async function GET(req: NextRequest) {
   // achica un <svg> para que entre, así que se calcula acá).
   // Sin "vuelo más largo" (Federico, 2026-11-15: "en vez de vuelo más largo, un mapa bien simple
   // con todos los vuelos"), el mapa se queda con ese lugar.
-  const MAPA_H = Math.max(220, MAPA_H_MAX - 60 - 62 * Math.max(0, t.aviones.length - 1));
+  const MAPA_H = Math.max(140, MAPA_H_MAX - 55 * Math.max(0, t.aviones.length - 1));
   const xy = proyectarPuntos(t.mapa.puntos, MAPA_W, MAPA_H, 56);
   // Los códigos de los aeródromos, del más visitado al menos, sólo si no pisan a uno ya rotulado.
   const rotulados: number[] = [];
@@ -107,8 +114,8 @@ export async function GET(req: NextRequest) {
           height: ALTO,
           display: "flex",
           flexDirection: "column",
-          gap: 48,
-          padding: PAD,
+          gap: 28,
+          padding: `${SEGURO_ARRIBA}px ${PAD}px ${SEGURO_ABAJO}px`,
           backgroundColor: esquema.fondo,
           backgroundImage: esquema.degrade,
           fontFamily: "Display",
@@ -117,31 +124,31 @@ export async function GET(req: NextRequest) {
       >
         {/* Título ------------------------------------------------------------ */}
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ ...rotulo, color: esquema.acento, marginBottom: 20 }}>TU AÑO EN VUELO</span>
-          <span style={{ fontSize: 120, fontWeight: 800, letterSpacing: -5, lineHeight: 1 }}>{`Mi ${t.anio}`}</span>
-          <span style={{ fontSize: 120, fontWeight: 800, letterSpacing: -5, lineHeight: 1, color: esquema.acento }}>en vuelo</span>
+          <span style={{ ...rotulo, color: esquema.acento, marginBottom: 16 }}>TU AÑO EN VUELO</span>
+          <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4.5, lineHeight: 1 }}>{`Mi ${t.anio}`}</span>
+          <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4.5, lineHeight: 1, color: esquema.acento }}>en vuelo</span>
         </div>
 
         {/* Las horas ---------------------------------------------------------- */}
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ ...rotulo, marginBottom: 6 }}>HORAS VOLADAS</span>
           <div style={{ display: "flex", alignItems: "baseline" }}>
-            <span style={{ fontSize: 250, fontWeight: 800, letterSpacing: -12, lineHeight: 1.08, color: esquema.texto }}>{entero}</span>
-            <span style={{ fontSize: 250, fontWeight: 800, letterSpacing: -12, lineHeight: 1.08, color: esquema.acento }}>{`,${decimal}`}</span>
-            <span style={{ fontSize: 64, fontWeight: 800, marginLeft: 20, color: esquema.tenue }}>hs</span>
+            <span style={{ fontSize: 180, fontWeight: 800, letterSpacing: -9, lineHeight: 1.05, color: esquema.texto }}>{entero}</span>
+            <span style={{ fontSize: 180, fontWeight: 800, letterSpacing: -9, lineHeight: 1.05, color: esquema.acento }}>{`,${decimal}`}</span>
+            <span style={{ fontSize: 56, fontWeight: 800, marginLeft: 18, color: esquema.tenue }}>hs</span>
           </div>
         </div>
 
         {/* Las cifras, en dos filas de tres --------------------------------- */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           {filas.map((fila, k) => (
             <div key={k} style={{ display: "flex", gap: 36 }}>
               {[0, 1, 2].map((i) => {
                 const f = fila[i];
                 return f ? (
-                  <div key={f.etiqueta} style={{ display: "flex", flexDirection: "column", flex: 1, borderTop: `3px solid ${esquema.linea}`, paddingTop: 22 }}>
-                    <span style={{ ...rotulo, fontSize: 20, marginBottom: 8 }}>{f.etiqueta}</span>
-                    <span style={{ fontSize: 76, fontWeight: 800, letterSpacing: -3, lineHeight: 1 }}>{f.valor}</span>
+                  <div key={f.etiqueta} style={{ display: "flex", flexDirection: "column", flex: 1, borderTop: `3px solid ${esquema.linea}`, paddingTop: 18 }}>
+                    <span style={{ ...rotulo, fontSize: 20, marginBottom: 6 }}>{f.etiqueta}</span>
+                    <span style={{ fontSize: 64, fontWeight: 800, letterSpacing: -3, lineHeight: 1 }}>{f.valor}</span>
                   </div>
                 ) : (
                   <div key={`vacio-${i}`} style={{ display: "flex", flex: 1 }} />
@@ -153,7 +160,7 @@ export async function GET(req: NextRequest) {
 
         {/* El mapa ------------------------------------------------------------ */}
         {t.mapa.puntos.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", borderTop: `3px solid ${esquema.linea}`, paddingTop: 22, paddingBottom: 30 }}>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", borderTop: `3px solid ${esquema.linea}`, paddingTop: 18, paddingBottom: 12 }}>
             <div style={{ display: "flex", position: "relative", width: MAPA_W, height: MAPA_H }}>
             <svg width={MAPA_W} height={MAPA_H} viewBox={`0 0 ${MAPA_W} ${MAPA_H}`} style={{ position: "absolute", left: 0, top: 0 }}>
               {t.mapa.tramos.map(([a, b], i) => (
@@ -212,8 +219,12 @@ export async function GET(req: NextRequest) {
 
         {/* Pie ---------------------------------------------------------------- */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Marca e={esquema} tamano={72} />
-          <span style={{ fontFamily: "PlexMono", fontSize: 28, color: esquema.tenue }}>{SITIO_HOST}</span>
+          <Marca e={esquema} tamano={64} />
+          {/* La invitación: la imagen la ven los compañeros del aeroclub, no el Instagram de Vector. */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+            <span style={{ fontFamily: "PlexMono", fontSize: 22, letterSpacing: 3, color: esquema.acento }}>¿Y EL TUYO?</span>
+            <span style={{ fontFamily: "PlexMono", fontSize: 28, color: esquema.texto, marginTop: 4 }}>{SITIO_HOST}</span>
+          </div>
         </div>
       </div>
     ),

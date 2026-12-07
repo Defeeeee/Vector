@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  "Tu año en vuelo" para historias de Instagram (2026-12): la respuesta tarde al Wrapped.
+  Tres historias en 9:16 (1080×1920, `wrapped-1` a `wrapped-3`). Las imágenes de Tu año son las
+  que arma Vector de verdad (`/api/tu-ano/imagen`) con la cuenta inventada del backend falso
+  (`recursos/tu-ano/`); se recortan antes de las matrículas. Textos y uso en `textos.md`.
+  `node marketing/render.mjs wrapped-1` (o sin argumentos, todas) las exporta a `marketing/salida/`.
+  Zonas seguras: nada en los 250 px de arriba (barra y perfil) ni en los 340 de abajo (la caja de
+  respuesta); el fondo sí llega al borde.
+-->
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Jakarta"; src: url("reel/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Plex"; src: url("reel/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Plex"; src: url("reel/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
+  :root { --noche: #0b0d10; --cian: #38bdf8; --naranja: #fb923c; --amarillo: #facc15; --rosa: #f9a8d4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--noche); }
+  body { font-family: "Jakarta", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .pieza { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; padding: 260px 84px 360px; }
+  .pieza.ver { display: flex; flex-direction: column; }
+  .mono { font-family: "Plex", monospace; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; }
+  .rotulo { font-size: 30px; display: flex; align-items: center; gap: 16px; }
+  .rotulo i { width: 12px; height: 12px; border-radius: 50%; background: currentColor; display: inline-block; }
+  h1 { font-weight: 800; letter-spacing: -.055em; line-height: .9; }
+  .grano { position: absolute; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(120px); }
+  .marca { position: absolute; left: 84px; bottom: 380px; height: 52px; }
+  .url { position: absolute; right: 84px; bottom: 390px; font-size: 30px; color: rgba(255,255,255,.6); letter-spacing: .04em; text-transform: none; }
+  .tarjeta { position: absolute; width: 440px; height: 560px; border-radius: 36px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.08); }
+  .tarjeta img { width: 440px; display: block; }
+  /* Las matrículas quedan debajo del corte: la tarjeta termina en el mapa. */
+  .tarjeta::after { content: ""; position: absolute; inset: auto 0 0 0; height: 150px; background: linear-gradient(180deg, transparent, var(--fin, #0b0d10)); }
+  .ejemplo { font-size: 20px; color: rgba(255,255,255,.45); }
+
+  /* 1 · El tablero de partidas */
+  #wrapped-1 { background: radial-gradient(1100px 800px at 90% 0%, rgba(56,189,248,.22), transparent 60%), var(--noche); }
+  .tablero { margin-top: 50px; border-radius: 28px; background: #050607; border: 2px solid rgba(255,255,255,.08); padding: 34px 34px 18px; }
+  .tablero .cab { display: flex; justify-content: space-between; font-size: 24px; color: var(--amarillo); padding-bottom: 22px; border-bottom: 2px solid rgba(250,204,21,.25); }
+  .fila { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 28px 0; border-bottom: 2px solid rgba(255,255,255,.06); gap: 20px; }
+  .fila:last-child { border-bottom: 0; }
+  .fila b { font-family: "Plex", monospace; font-weight: 600; font-size: 46px; letter-spacing: .06em; display: block; }
+  .fila small { font-family: "Plex", monospace; font-weight: 500; font-size: 24px; color: rgba(255,255,255,.5); letter-spacing: .1em; text-transform: uppercase; }
+  .estado { font-family: "Plex", monospace; font-weight: 600; font-size: 30px; letter-spacing: .12em; padding: 14px 22px; border-radius: 12px; }
+  .estado.partio { color: rgba(255,255,255,.4); background: rgba(255,255,255,.06); }
+  .estado.demorado { color: var(--noche); background: var(--amarillo); }
+  .flaps { display: inline-flex; gap: 6px; }
+  .flaps span { display: inline-grid; place-items: center; width: 40px; height: 58px; background: #15171b; border-radius: 6px; position: relative; }
+  .flaps span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #050607; }
+
+  /* 2 · La revelación */
+  #wrapped-2 { background: var(--noche); }
+  .camino { position: absolute; left: 84px; right: 84px; bottom: 520px; font-size: 27px; letter-spacing: .08em; color: rgba(255,255,255,.75); text-align: center; }
+  .camino b { color: var(--cian); margin: 0 10px; }
+  .camino span { color: var(--noche); background: var(--cian); padding: 8px 16px; border-radius: 10px; }
+  /* 3 · Lo que trae */
+  #wrapped-3 { background: #0a0a0a; }
+  .lista { margin-top: 56px; display: flex; flex-direction: column; }
+  .lista div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; padding: 30px 0; border-top: 2px solid rgba(250,204,21,.18); }
+  .lista div:last-child { border-bottom: 2px solid rgba(250,204,21,.18); }
+  .lista .n { font-family: "Plex", monospace; font-weight: 600; font-size: 34px; color: var(--amarillo); }
+  .lista .t { font-weight: 800; font-size: 62px; letter-spacing: -.035em; line-height: 1.05; }
+  .pista { position: absolute; top: 0; bottom: 0; right: 70px; width: 14px; display: flex; flex-direction: column; gap: 46px; padding-top: 20px; }
+  .pista i { display: block; height: 110px; background: rgba(250,204,21,.16); border-radius: 3px; }
+
+  /* 4 · Cómo */
+  #wrapped-4 { background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #ffffff 100%); color: #0b2a3d; }
+  .paso { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: start; padding: 52px 0; border-top: 2px solid rgba(11,42,61,.16); }
+  .paso .num { font-weight: 800; font-size: 110px; letter-spacing: -.06em; line-height: .8; color: #0369a1; }
+  .paso .que { font-weight: 800; font-size: 62px; letter-spacing: -.035em; line-height: 1.4; }
+  .paso .que em { font-style: normal; display: inline-block; line-height: 1.1; background: #0b2a3d; color: #fff; padding: 4px 20px 10px; border-radius: 18px; white-space: nowrap; }
+  .chips { display: flex; gap: 16px; margin-top: 26px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 12px; font-family: "Plex", monospace; font-weight: 600; font-size: 28px; letter-spacing: .08em; text-transform: uppercase; padding: 14px 22px 14px 14px; border-radius: 999px; background: rgba(11,42,61,.08); }
+  .chip i { width: 34px; height: 34px; border-radius: 50%; display: inline-block; }
+
+  /* 5 · Tu turno */
+  #wrapped-5 { background: #1a0f2e; }
+  .hueco { margin-top: auto; margin-bottom: 40px; height: 300px; border-radius: 36px; display: grid; place-items: center; text-align: center; }
+
+  /* 6 · Para los que tienen el año en papel */
+  #wrapped-3 { background: radial-gradient(900px 700px at 0% 100%, rgba(56,189,248,.25), transparent 60%), var(--noche); }
+  .libro { position: absolute; right: -60px; top: 1080px; width: 520px; width: 620px; transform: rotate(-7deg); border-radius: 18px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.6); opacity: .92; }
+  .libro img { width: 100%; display: block; filter: saturate(.9); }
+  .libro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--noche)); }
+  .flecha { position: absolute; left: 84px; top: 1000px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Sí, llegamos tarde -->
+<section class="pieza" id="wrapped-1">
+  <div class="mono rotulo" style="color: var(--cian)"><i></i>Vector · Diciembre</div>
+  <div class="tablero">
+    <div class="cab mono"><span>Partidas</span><span>Estado</span></div>
+    <div class="fila">
+      <div><b>WRAPPED</b><small>Tus canciones del año</small></div>
+      <span class="estado partio">Partió</span>
+    </div>
+    <div class="fila">
+      <div><b>TU AÑO EN VUELO</b><small>Tus horas del año</small></div>
+      <span class="estado demorado">Demorado</span>
+    </div>
+  </div>
+  <h1 style="font-size: 150px; margin-top: 70px">Sí,<br>llegamos<br><span style="color: var(--cian)">tarde.</span></h1>
+  <p style="margin-top: 40px; font-size: 48px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; color: rgba(255,255,255,.82); max-width: 860px">
+    Pero en aviación, una demora no es una cancelación.
+  </p>
+  <img class="marca" src="../public/marca/logo-horizontal-blanco.svg" alt="">
+  <span class="url mono">Tocá para seguir →</span>
+  <div class="grano"></div>
+</section>
+
+<!-- 2 · Tus horas, todavía no: la imagen de verdad y cómo sacarla -->
+<section class="pieza" id="wrapped-2">
+  <div class="blob" style="width: 700px; height: 700px; left: -200px; top: 900px; background: rgba(251,146,60,.42)"></div>
+  <div class="blob" style="width: 640px; height: 640px; right: -160px; top: 700px; background: rgba(56,189,248,.42)"></div>
+  <p style="font-size: 46px; font-weight: 700; letter-spacing: -.025em; line-height: 1.12; color: rgba(255,255,255,.7); max-width: 880px">
+    Tu canción más escuchada ya la vio todo el mundo.
+  </p>
+  <h1 style="font-size: 132px; margin-top: 26px">Tus horas,<br><span style="color: var(--cian)">todavía no.</span></h1>
+  <div class="tarjeta" style="left: 96px; top: 760px; transform: rotate(-7deg); --fin: #0b0d10"><img src="recursos/tu-ano/noche.png" alt=""></div>
+  <div class="tarjeta" style="left: 540px; top: 720px; transform: rotate(6deg); --fin: #2a1440"><img src="recursos/tu-ano/atardecer.png" alt=""></div>
+  <div class="camino mono">Bitácora <b>→</b> Resumen <b>→</b> <span>Tu 2026 en vuelo</span></div>
+  <span class="ejemplo mono" style="position: absolute; left: 0; right: 0; text-align: center; bottom: 470px; letter-spacing: .1em">Datos de ejemplo</span>
+  <img class="marca" src="../public/marca/logo-horizontal-blanco.svg" alt="">
+  <span class="url mono">vectoraero.ar</span>
+  <div class="grano"></div>
+</section>
+
+
+
+
+<!-- 3 · El año en papel -->
+<section class="pieza" id="wrapped-3">
+  <div class="mono rotulo" style="color: var(--cian)"><i></i>¿Todavía en papel?</div>
+  <h1 style="font-size: 128px; margin-top: 36px">Llegamos tarde<br>nosotros.<br><span style="color: var(--cian)">Vos no.</span></h1>
+  <p style="margin-top: 44px; font-size: 46px; font-weight: 700; line-height: 1.16; letter-spacing: -.02em; color: rgba(255,255,255,.8); max-width: 880px">
+    Sacale fotos a tu libro o subí el PDF. Vector lo lee, vos revisás y confirmás.
+  </p>
+  <p style="margin-top: 30px; font-size: 40px; font-weight: 600; line-height: 1.2; color: rgba(255,255,255,.55); max-width: 860px">
+    Y hasta el 31, tu 2026 sigue abierto.
+  </p>
+  <div class="libro"><img src="recursos/libro-hoja.png" alt=""></div>
+  <img class="marca" src="../public/marca/logo-horizontal-blanco.svg" alt="">
+  <span class="url mono">vectoraero.ar</span>
+  <div class="grano"></div>
+</section>
+
+<script>
+  const p = new URLSearchParams(location.search).get("p") || "wrapped-1";
+  document.getElementById(p)?.classList.add("ver");
+</script>
+</body>
+</html>

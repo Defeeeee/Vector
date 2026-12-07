@@ -1,5 +1,47 @@
 # Textos para Meta (2026-10)
 
+## −1. «Sí, llegamos tarde»: Tu año en vuelo, la respuesta al Wrapped (2026-12)
+
+Todos subieron su Wrapped la semana pasada. Llegamos tarde y **lo decimos primero**: es el chiste
+(un tablero de partidas con el Wrapped «Partió» y el nuestro «Demorado»).
+
+**La vuelta de tuerca (Federico: el IG de Vector tiene poco alcance):** la campaña no depende de
+juntar historias en la cuenta de Vector. **El anuncio es la imagen de cada piloto**: la ven los de su
+aeroclub, que son exactamente el público. Por eso, en la 3.64.0:
+- la imagen exportada deja libres las barras de Instagram y WhatsApp (250 px arriba, 330 abajo) y
+  termina con **«¿Y el tuyo? vectoraero.ar»**;
+- el cierre de las historias dice «Mandala al grupo del aeroclub o subila a tus historias».
+
+**Dónde se mueve, en orden de alcance:**
+1. **WhatsApp de los aeroclubes y escuelas**: el texto de abajo más la historia 2 como imagen.
+2. **El Instagram personal de Federico**, con su año de verdad (no el de ejemplo).
+3. **El Instagram de Vector**: las tres historias, para quien llegue por el link de la bio.
+
+**Imágenes:** `marketing/salida/wrapped-1.png` a `wrapped-3.png` (1080×1920), de `marketing/wrapped.html`.
+Las tarjetas son las que arma Vector de verdad con la cuenta inventada del backend falso, cortadas
+antes de las matrículas y con «Datos de ejemplo». Todo el texto queda en la zona segura.
+
+### Las tres historias
+1. **«Sí, llegamos tarde.»** Sin stickers.
+2. **«Tus horas, todavía no.»** Sticker de **enlace** a `vectoraero.ar/dashboard/summary/tu-ano`
+   («Ver mi año»), entre las tarjetas y el camino de abajo. Opcional: encuesta «¿Volaste más que en 2025?».
+3. **«Llegamos tarde nosotros. Vos no.»** Sticker de **enlace** a `vectoraero.ar` («Probar Vector»).
+
+### El mensaje para los grupos de WhatsApp
+> Llegamos tarde al Wrapped, ya sé 😅 pero Vector tiene el suyo: *Tu 2026 en vuelo*. Horas, aeródromos,
+> tu vuelo más largo, tu mes y tus aviones del año, y una imagen para compartir.
+> Bitácora → Resumen → Tu 2026 en vuelo, en vectoraero.ar
+> ¿Lo tenés en papel? Le sacás fotos al libro, Vector lo lee y vos revisás antes de confirmar.
+
+### Verificado contra el código
+- El camino: Bitácora → Resumen → botón «Tu 2026 en vuelo» (`summary/page.tsx`); la imagen en cuatro
+  colores (`tu-ano-esquemas.ts`).
+- **La imagen lleva las matrículas de los aviones más volados** (Federico, 2026-11-15), no el nombre.
+- El importador: «nada se importa sin que el piloto revise y confirme» (`AGENTS.md`).
+- No dice «gratis» ni «oficial».
+
+---
+
 ## 0. La publicación de una foto (2026-10-06) — "¿Seguís llenando el libro a mano?"
 
 Es la que se sube. Reemplaza a "Volá más. Anotá menos.", que a Federico no le convenció, y a

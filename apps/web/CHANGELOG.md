@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.64.0 — Tu año en vuelo, renovado
+
+_7 de diciembre de 2026_
+
+- **Tu año en vuelo, con otra pinta** — Las historias se mueven: fondos que respiran, títulos que entran línea por línea, tu top 5 de aeródromos, tus aviones como un ranking y la ruta de tu vuelo más largo dibujándose. La imagen para compartir ahora deja lugar a las barras de Instagram y WhatsApp.
+
 ## v3.62.4 — Las horas al mando, sin la instrucción
 
 _6 de diciembre de 2026_

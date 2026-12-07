@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatearNumero, VUELTA_AL_MUNDO_NM, type TuAno } from "@/lib/tu-ano";
 import ExportarImagen from "./ExportarImagen";
-import { Aparece, BarrasPorMes, Contador, FRASE, MapaDePuntos, NUMERO, Rotulo } from "./piezas";
+import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
+import { Aparece, ArcoDeRuta, BarrasPorMes, Cifra, Cinta, Contador, Dato, FRASE, MapaDePuntos, NUMERO, Ranking, Rotulo, Titular, type Paleta } from "./piezas";
 
 /**
  * Las historias de "Tu año en vuelo": cada una una idea, con su fondo y su acento. **Cada
@@ -11,7 +12,8 @@ import { Aparece, BarrasPorMes, Contador, FRASE, MapaDePuntos, NUMERO, Rotulo } 
 
 export interface Historia {
   id: string;
-  fondo: string;
+  /** El fondo "aurora" (3.64.0): el color base y tres manchas que flotan. */
+  paleta: Paleta;
   acento: string;
   /** Con auto-avance. La del cierre se queda hasta que el piloto la cierre. */
   auto: boolean;
@@ -19,13 +21,14 @@ export interface Historia {
 }
 
 const NOCHE = "#0b0d10";
-const degrade = (a: string, b: string, angulo = 165) => `linear-gradient(${angulo}deg, ${NOCHE} 0%, ${a} 62%, ${b} 100%)`;
+/** Una paleta oscura con el acento de la historia: fondo casi negro y tres manchas del mismo tono. */
+const paleta = (base: string, a: string, b: string, c: string): Paleta => ({ base, manchas: [a, b, c] });
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const horasTxt = (h: number) => formatearNumero(h, 1);
 
 function Pantalla({ rotulo, acento, children, pie }: { rotulo: string; acento: string; children: ReactNode; pie?: ReactNode }) {
   return (
-    <div className="flex flex-col h-full px-[8cqw] pt-[24cqw] pb-[10cqw]">
+    <div className="relative flex flex-col h-full px-[8cqw] pt-[24cqw] pb-[10cqw]">
       <Aparece>
         <Rotulo color={acento}>{rotulo}</Rotulo>
       </Aparece>
@@ -40,16 +43,12 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     return [
       {
         id: "vacio",
-        fondo: degrade("#0c1a26", "#0e3a52"),
+        paleta: paleta(NOCHE, "rgba(56,189,248,0.35)", "rgba(14,58,82,0.7)", "rgba(99,102,241,0.25)"),
         acento: "#38bdf8",
         auto: false,
         contenido: (
           <Pantalla rotulo={`Tu ${t.anio} en vuelo`} acento="#38bdf8">
-            <Aparece retraso={0.2}>
-              <h2 className="font-display font-extrabold text-[13cqw] leading-[0.95] tracking-[-0.05em] text-white text-balance">
-                Todavía no hay vuelos en {t.anio}
-              </h2>
-            </Aparece>
+            <Titular lineas={["Todavía", "no hay vuelos", `en ${t.anio}`]} className="text-[13cqw]" acento="#38bdf8" pintadas={[2]} />
             <Aparece retraso={0.5}>
               <p className={FRASE}>Cuando cargues el primero, acá vas a ver cómo se te fue el año.</p>
             </Aparece>
@@ -60,94 +59,95 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
   }
 
   const h: Historia[] = [];
+  const codigos = t.mapa.puntos.map((p) => p.codigo);
 
-  // 1. Portada ---------------------------------------------------------------
+  // 1. Portada: el año, enorme, y la cinta con tus aeródromos -----------------
+  const acP = "#38bdf8";
   h.push({
     id: "portada",
-    fondo: `radial-gradient(circle at 80% 8%, rgba(56,189,248,0.38), rgba(11,13,16,0) 55%), linear-gradient(180deg, ${NOCHE} 0%, #0c1a26 100%)`,
-    acento: "#38bdf8",
+    paleta: paleta(NOCHE, "rgba(56,189,248,0.55)", "rgba(37,99,235,0.45)", "rgba(165,228,255,0.25)"),
+    acento: acP,
     auto: true,
     contenido: (
-      <Pantalla
-        rotulo="Vector · resumen del año"
-        acento="#38bdf8"
-        pie={
-          anios.length > 1 ? (
-            <div data-no-tap className="flex flex-wrap gap-2">
-              {anios.map((a) => (
-                <Link
-                  key={a}
-                  href={`/dashboard/summary/tu-ano?anio=${a}`}
-                  aria-current={a === t.anio ? "page" : undefined}
-                  className={`inline-flex items-center min-h-11 px-4 rounded-full font-mono text-[13px] font-semibold border ${
-                    a === t.anio ? "bg-aviation-cyan text-noche border-aviation-cyan" : "border-white/20 text-white/75"
-                  }`}
-                >
-                  {a}
-                </Link>
-              ))}
-            </div>
-          ) : undefined
-        }
-      >
-        <Aparece retraso={0.2}>
-          <h2 className="font-display font-extrabold text-[21cqw] leading-[0.88] tracking-[-0.07em] text-white">
-            Tu <span style={{ color: "#38bdf8" }}>{t.anio}</span>
-            <br />
-            en vuelo
-          </h2>
-        </Aparece>
-        <Aparece retraso={0.6}>
-          <p className={FRASE}>Tocá para avanzar. Mantené apretado para frenar.</p>
-        </Aparece>
-      </Pantalla>
+      <div className="relative flex flex-col h-full pt-[24cqw] pb-[10cqw]">
+        <div className="px-[8cqw]">
+          <Aparece>
+            <Rotulo color={acP}>Vector · resumen del año</Rotulo>
+          </Aparece>
+        </div>
+        <div className="flex-1 min-h-0 flex flex-col justify-center gap-[7cqw]">
+          <div className="px-[8cqw]">
+            <Titular lineas={["Tu", String(t.anio), "en vuelo"]} className="text-[24cqw] leading-[0.86]" acento={acP} pintadas={[1]} retraso={0.15} />
+          </div>
+          {codigos.length > 0 && (
+            <Aparece retraso={0.9}>
+              <Cinta textos={codigos} acento={acP} />
+            </Aparece>
+          )}
+          <div className="px-[8cqw]">
+            <Aparece retraso={1.2}>
+              <p className="font-mono text-[3.1cqw] uppercase tracking-[0.16em] text-white/55">Tocá para avanzar · mantené para frenar</p>
+            </Aparece>
+          </div>
+        </div>
+        {anios.length > 1 && (
+          <div data-no-tap className="px-[8cqw] flex flex-wrap gap-2">
+            {anios.map((a) => (
+              <Link
+                key={a}
+                href={`/dashboard/summary/tu-ano?anio=${a}`}
+                aria-current={a === t.anio ? "page" : undefined}
+                className={`inline-flex items-center min-h-11 px-4 rounded-full font-mono text-[13px] font-semibold border backdrop-blur-md ${
+                  a === t.anio ? "bg-aviation-cyan text-noche border-aviation-cyan" : "border-white/20 bg-white/5 text-white/80"
+                }`}
+              >
+                {a}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
     ),
   });
 
-  // 2. Horas -----------------------------------------------------------------
+  // 2. Horas: el número como en la imagen exportada ----------------------------
   const acH = "#38bdf8";
   h.push({
     id: "horas",
-    fondo: degrade("#082f49", "#0c4a6e"),
+    paleta: paleta("#06121c", "rgba(56,189,248,0.5)", "rgba(12,74,110,0.8)", "rgba(14,165,233,0.3)"),
     acento: acH,
     auto: true,
     contenido: (
       <Pantalla rotulo="Horas en el aire" acento={acH}>
-        <div className="flex items-baseline gap-[2cqw]">
-          <Contador valor={t.horas} decimales={1} className={`${NUMERO} text-[34cqw] text-white`} />
-          <span className="font-display font-extrabold text-[9cqw] tracking-[-0.03em]" style={{ color: acH }}>h</span>
-        </div>
-        <Aparece retraso={0.9}>
+        <Titular lineas={["Este año", "estuviste"]} className="text-[11cqw] text-white/80" />
+        <Cifra valor={t.horas} decimales={1} acento={acH} unidad="hs" tam="38cqw" retraso={0.4} />
+        <Titular lineas={["en el aire."]} className="text-[11cqw]" acento={acH} pintadas={[0]} retraso={0.7} />
+        <Aparece retraso={1.2}>
           <p className={FRASE}>
             {t.horas >= 24
-              ? `Son ${formatearNumero(t.horas / 24, 1)} días enteros sin bajarte del avión, repartidos en ${t.dias} ${t.dias === 1 ? "día" : "días"} con vuelo.`
-              : `Son ${formatearNumero(Math.round(t.horas * 60))} minutos de cielo, en ${t.dias} ${t.dias === 1 ? "día" : "días"} con vuelo.`}
+              ? `${formatearNumero(t.horas / 24, 1)} días enteros sin bajarte del avión.`
+              : `${formatearNumero(Math.round(t.horas * 60))} minutos de cielo.`}
           </p>
         </Aparece>
       </Pantalla>
     ),
   });
 
-  // 3. Vuelos y aterrizajes --------------------------------------------------
+  // 3. Vuelos, aterrizajes y días: la grilla de la imagen exportada ------------
   const acV = "#a5b4fc";
   h.push({
     id: "vuelos",
-    fondo: degrade("#1e1b4b", "#312e81"),
+    paleta: paleta("#0c0a24", "rgba(129,140,248,0.55)", "rgba(49,46,129,0.8)", "rgba(196,181,253,0.3)"),
     acento: acV,
     auto: true,
     contenido: (
       <Pantalla rotulo="Vuelos y aterrizajes" acento={acV}>
-        <div className="flex items-end gap-[6cqw]">
-          <div>
-            <Contador valor={t.vuelos} className={`${NUMERO} text-[30cqw] text-white block`} />
-            <p className="font-mono text-[3.4cqw] uppercase tracking-[0.16em] mt-[1.5cqw]" style={{ color: acV }}>{t.vuelos === 1 ? "vuelo" : "vuelos"}</p>
-          </div>
-          <div className="pb-[1cqw]">
-            <Contador valor={t.aterrizajes} retraso={0.5} className={`${NUMERO} text-[17cqw] text-white/90 block`} />
-            <p className="font-mono text-[3.4cqw] uppercase tracking-[0.16em] mt-[1.5cqw]" style={{ color: acV }}>{t.aterrizajes === 1 ? "aterrizaje" : "aterrizajes"}</p>
-          </div>
+        <Cifra valor={t.vuelos} acento={acV} unidad={t.vuelos === 1 ? "vuelo" : "vuelos"} tam="34cqw" />
+        <div className="grid grid-cols-2 gap-x-[6cqw] gap-y-[4cqw]">
+          <Dato rotulo="Aterrizajes" valor={t.aterrizajes} retraso={0.6} />
+          <Dato rotulo="Días volando" valor={t.dias} retraso={0.75} />
         </div>
-        <Aparece retraso={1}>
+        <Aparece retraso={1.1}>
           <p className={FRASE}>
             {t.aterrizajes > t.vuelos
               ? `${formatearNumero(t.aterrizajes)} aterrizajes en ${formatearNumero(t.vuelos)} ${t.vuelos === 1 ? "vuelo" : "vuelos"}: algún circuito hubo.`
@@ -158,25 +158,25 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     ),
   });
 
-  // 4. Aeródromos ------------------------------------------------------------
+  // 4. Aeródromos: cuántos y el mapa -------------------------------------------
   if (t.aerodromos > 0) {
     const acA = "#5eead4";
     h.push({
       id: "aerodromos",
-      fondo: degrade("#052e2b", "#0f4f4a"),
+      paleta: paleta("#03181a", "rgba(45,212,191,0.45)", "rgba(15,79,74,0.85)", "rgba(94,234,212,0.25)"),
       acento: acA,
       auto: true,
       contenido: (
         <Pantalla rotulo="Aeródromos" acento={acA}>
           <div className="flex items-baseline gap-[3cqw]">
-            <Contador valor={t.aerodromos} className={`${NUMERO} text-[28cqw] text-white`} />
-            <span className="font-display font-bold text-[6.5cqw] tracking-[-0.02em] text-white/80">{t.aerodromos === 1 ? "lugar" : "lugares"}</span>
+            <Cifra valor={t.aerodromos} acento={acA} tam="30cqw" />
+            <Titular lineas={[t.aerodromos === 1 ? "lugar" : "lugares"]} className="text-[9cqw] text-white/80" retraso={0.5} />
           </div>
           {t.mapa.puntos.length > 0 && <MapaDePuntos mapa={t.mapa} base={t.base?.codigo ?? null} acento={acA} />}
           {t.base && (
             <Aparece retraso={1.1}>
               <p className={FRASE}>
-                Tu base fue {t.base.nombre} ({t.base.codigo}), con {t.base.visitas} {t.base.visitas === 1 ? "aparición" : "apariciones"} en tus rutas.
+                Tu base: <span className="text-white">{t.base.nombre}</span> <span className="font-mono text-[4.4cqw]" style={{ color: acA }}>{t.base.codigo}</span>
               </p>
             </Aparece>
           )}
@@ -185,26 +185,57 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 5. Distancia -------------------------------------------------------------
+  // 4 bis. Tu top de aeródromos, como el top de canciones ----------------------
+  if (t.mapa.puntos.length >= 3) {
+    const acT = "#fda4af";
+    const top = t.mapa.puntos.slice(0, 5);
+    const max = top[0].visitas || 1;
+    h.push({
+      id: "top-aerodromos",
+      paleta: paleta("#1c0710", "rgba(244,63,94,0.45)", "rgba(136,19,55,0.8)", "rgba(253,164,175,0.25)"),
+      acento: acT,
+      auto: true,
+      contenido: (
+        <Pantalla rotulo="Tu top 5" acento={acT} pie={<p className="text-[3.3cqw] text-white/55">Cuántas veces aparece cada uno en las rutas que escribiste.</p>}>
+          <Titular lineas={["Los que más", "pisaste"]} className="text-[13cqw]" acento={acT} pintadas={[1]} />
+          <Ranking
+            acento={acT}
+            filas={top.map((p) => ({
+              titulo: p.codigo,
+              detalle: p.nombre,
+              valor: `${formatearNumero(p.visitas)}×`,
+              proporcion: p.visitas / max,
+            }))}
+          />
+        </Pantalla>
+      ),
+    });
+  }
+
+  // 5. Distancia ---------------------------------------------------------------
   if (t.distanciaNm > 0) {
     const acD = "#fdba74";
     const vueltas = t.distanciaNm / VUELTA_AL_MUNDO_NM;
     h.push({
       id: "distancia",
-      fondo: degrade("#431407", "#9a3412"),
+      paleta: paleta("#1c0a03", "rgba(251,146,60,0.55)", "rgba(154,52,18,0.8)", "rgba(253,186,116,0.3)"),
       acento: acD,
       auto: true,
       contenido: (
-        <Pantalla rotulo="Distancia recorrida" acento={acD} pie={<p className="text-[3.4cqw] text-white/55">Aproximada: suma los tramos de la ruta que escribiste, sin contar desvíos ni circuitos.</p>}>
-          <div className="flex items-baseline gap-[2cqw]">
-            <Contador valor={t.distanciaNm} className={`${NUMERO} text-[27cqw] text-white`} />
-            <span className="font-display font-extrabold text-[8cqw] tracking-[-0.03em]" style={{ color: acD }}>NM</span>
-          </div>
-          <Aparece retraso={0.9}>
+        <Pantalla rotulo="Distancia recorrida" acento={acD} pie={<p className="text-[3.3cqw] text-white/55">Aproximada: suma los tramos de la ruta que escribiste, sin desvíos ni circuitos.</p>}>
+          <Cifra valor={t.distanciaNm} acento={acD} unidad="NM" tam="27cqw" />
+          {/* Una vuelta al mundo por el ecuador, como una barra que se llena. */}
+          <Aparece retraso={0.7}>
+            <div className="h-[2.4cqw] rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(3, (vueltas % 1 || 1) * 100))}%`, background: `linear-gradient(90deg, ${acD}, #fff)` }} />
+            </div>
+            <p className="font-mono text-[3cqw] uppercase tracking-[0.16em] text-white/55 mt-[2cqw]">Una vuelta al mundo por el ecuador = 21.600 NM</p>
+          </Aparece>
+          <Aparece retraso={1}>
             <p className={FRASE}>
               {vueltas >= 1
-                ? `Eso es ${formatearNumero(vueltas, 1)} vueltas al mundo por el ecuador.`
-                : `Eso es el ${formatearNumero(Math.max(1, Math.round(vueltas * 100)))}% de una vuelta al mundo por el ecuador.`}
+                ? `Eso es ${formatearNumero(vueltas, 1)} vueltas al mundo.`
+                : `Eso es el ${formatearNumero(Math.max(1, Math.round(vueltas * 100)))}% de una vuelta al mundo.`}
             </p>
           </Aparece>
         </Pantalla>
@@ -212,28 +243,27 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 6. El vuelo más largo ----------------------------------------------------
+  // 6. El vuelo más largo ------------------------------------------------------
   if (t.masLargo) {
     const acL = "#f9a8d4";
+    const [desde, ...resto] = t.masLargo.ruta.split(" → ");
+    const hasta = resto.at(-1) ?? desde;
     h.push({
       id: "largo",
-      fondo: degrade("#3b0a2a", "#831843"),
+      paleta: paleta("#1a0512", "rgba(236,72,153,0.5)", "rgba(131,24,67,0.85)", "rgba(249,168,212,0.3)"),
       acento: acL,
       auto: true,
       contenido: (
         <Pantalla rotulo="Tu vuelo más largo" acento={acL}>
-          <div className="flex items-baseline gap-[2cqw]">
-            <Contador valor={t.masLargo.horas} decimales={1} className={`${NUMERO} text-[32cqw] text-white`} />
-            <span className="font-display font-extrabold text-[9cqw] tracking-[-0.03em]" style={{ color: acL }}>h</span>
-          </div>
-          <Aparece retraso={0.8}>
-            <p className="font-display font-extrabold text-[8.5cqw] leading-[1] tracking-[-0.04em] text-white text-balance">
-              {t.masLargo.local ? `Local en ${t.masLargo.ruta}` : t.masLargo.ruta}
-            </p>
-          </Aparece>
-          <Aparece retraso={1}>
+          <Cifra valor={t.masLargo.horas} decimales={1} acento={acL} unidad="hs" tam="34cqw" />
+          {!t.masLargo.local && desde !== hasta ? (
+            <ArcoDeRuta desde={desde} hasta={hasta} acento={acL} />
+          ) : (
+            <Titular lineas={[`Local en ${t.masLargo.ruta}`]} className="text-[9cqw]" />
+          )}
+          <Aparece retraso={1.2}>
             <p className={FRASE}>
-              {t.masLargo.fecha ? `Fue el ${t.masLargo.fecha}.` : ""} {t.masLargo.local ? "Un vuelo local, sin salir de la zona del aeródromo." : "El que más tiempo te tuvo en el aire este año."}
+              {t.masLargo.fecha ? `El ${t.masLargo.fecha}.` : ""} {t.masLargo.local ? "Sin salir de la zona del aeródromo." : "El que más tiempo te tuvo en el aire."}
             </p>
           </Aparece>
         </Pantalla>
@@ -241,24 +271,22 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 7. Tu mes ----------------------------------------------------------------
+  // 7. Tu mes ------------------------------------------------------------------
   if (t.mesTop) {
     const acM = "#bef264";
     const pct = Math.round((t.mesTop.horas / t.horas) * 100);
     h.push({
       id: "mes",
-      fondo: degrade("#1a2e05", "#365314"),
+      paleta: paleta("#0b1503", "rgba(163,230,53,0.45)", "rgba(54,83,20,0.85)", "rgba(190,242,100,0.25)"),
       acento: acM,
       auto: true,
       contenido: (
         <Pantalla rotulo="Tu mes" acento={acM}>
-          <Aparece retraso={0.15}>
-            <h2 className="font-display font-extrabold text-[22cqw] leading-[0.9] tracking-[-0.07em] text-white">{mayuscula(t.mesTop.nombre)}</h2>
-          </Aparece>
+          <Titular lineas={[mayuscula(t.mesTop.nombre)]} className="text-[22cqw]" acento={acM} pintadas={[0]} />
           <BarrasPorMes horasPorMes={t.horasPorMes} acento={acM} />
           <Aparece retraso={1.2}>
             <p className={FRASE}>
-              En {t.mesTop.nombre} volaste {horasTxt(t.mesTop.horas)} h, el {pct}% de todo tu año.
+              {horasTxt(t.mesTop.horas)} h en {t.mesTop.nombre}: el {pct}% de tu año.
             </p>
           </Aparece>
         </Pantalla>
@@ -266,89 +294,77 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 8. Tu estilo: el momento del día ----------------------------------------
+  // 8. Tu horario --------------------------------------------------------------
   if (t.momento) {
     const acE = "#67e8f9";
+    const Icono = t.momento.nombre.includes("madrugada") ? Moon : t.momento.nombre.includes("mañana") ? Sunrise : t.momento.nombre.includes("atardecer") ? Sunset : Sun;
     h.push({
       id: "estilo",
-      fondo: degrade("#0c1a26", "#164e63"),
+      paleta: paleta("#041419", "rgba(34,211,238,0.45)", "rgba(22,78,99,0.85)", "rgba(250,204,21,0.18)"),
       acento: acE,
       auto: true,
       contenido: (
-        <Pantalla rotulo="Tu estilo" acento={acE}>
-          {t.momento && (
-            <Aparece retraso={0.2}>
-              <p className="font-mono text-[3.4cqw] uppercase tracking-[0.16em] mb-[2cqw]" style={{ color: acE }}>Cuándo volás</p>
-              <p className="font-display font-extrabold text-[13cqw] leading-[0.95] tracking-[-0.05em] text-white text-balance">
-                Volás sobre todo {t.momento.nombre}
-              </p>
-              <p className={`${FRASE} mt-[2.5cqw]`}>
-                {horasTxt(t.momento.horas)} h entre las {t.momento.rango}, hora argentina.
-              </p>
-            </Aparece>
-          )}
+        <Pantalla rotulo="Tu horario" acento={acE}>
+          <Aparece retraso={0.1}>
+            <Icono className="w-[22cqw] h-[22cqw]" strokeWidth={1.4} style={{ color: acE }} aria-hidden="true" />
+          </Aparece>
+          <Titular lineas={["Volás", "sobre todo", t.momento.nombre]} className="text-[13cqw]" acento={acE} pintadas={[2]} retraso={0.3} />
+          <Aparece retraso={1}>
+            <p className={FRASE}>
+              {horasTxt(t.momento.horas)} h entre las {t.momento.rango}, hora argentina.
+            </p>
+          </Aparece>
         </Pantalla>
       ),
     });
   }
 
-  // 8 bis. Tus aviones: los más volados, con matrícula (Federico, 2026-11-15) ---
+  // 9. Tus aviones: los más volados, con matrícula (Federico, 2026-11-15) -----
   if (t.aviones.length) {
     const acA = "#fde047";
     const max = t.aviones[0].horas || 1;
     h.push({
       id: "aviones",
-      fondo: degrade("#1a1605", "#3f3a0b"),
+      paleta: paleta("#141103", "rgba(250,204,21,0.4)", "rgba(63,58,11,0.9)", "rgba(253,224,71,0.2)"),
       acento: acA,
       auto: true,
       contenido: (
-        <Pantalla
-          rotulo={t.aviones.length === 1 ? "Tu avión del año" : "Tus aviones del año"}
-          acento={acA}
-          pie={<p className={FRASE}>{t.aviones.length === 1 ? `Todas tus horas del año en ${t.aviones[0].matricula}.` : `${t.aviones[0].matricula} se llevó la mayor parte: ${horasTxt(t.aviones[0].horas)} h.`}</p>}
-        >
-          {t.aviones.map((a, i) => (
-            <Aparece key={a.matricula} retraso={0.2 + i * 0.35}>
-              <p className={`font-display font-extrabold leading-[0.95] tracking-[-0.04em] text-white ${i === 0 ? "text-[15cqw]" : "text-[10cqw]"}`}>{a.matricula}</p>
-              <p className="font-mono text-[3.4cqw] uppercase tracking-[0.12em] mt-[1.5cqw]" style={{ color: acA }}>
-                {[a.tipo, `${horasTxt(a.horas)} h`, `${a.vuelos} ${a.vuelos === 1 ? "vuelo" : "vuelos"}`].filter(Boolean).join(" · ")}
-              </p>
-              <div className="mt-[2cqw] h-[1.6cqw] rounded-full bg-white/10 overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${Math.max(6, (a.horas / max) * 100)}%`, backgroundColor: acA }} />
-              </div>
-            </Aparece>
-          ))}
+        <Pantalla rotulo={t.aviones.length === 1 ? "Tu avión del año" : "Tus aviones del año"} acento={acA}>
+          <Titular lineas={t.aviones.length === 1 ? ["Tu", "compañero"] : ["Tu", "hangar"]} className="text-[15cqw]" acento={acA} pintadas={[1]} />
+          <Ranking
+            acento={acA}
+            filas={t.aviones.map((a) => ({
+              titulo: a.matricula,
+              detalle: `${a.tipo} · ${a.vuelos} ${a.vuelos === 1 ? "vuelo" : "vuelos"}`,
+              valor: `${horasTxt(a.horas)} h`,
+              proporcion: a.horas / max,
+            }))}
+          />
         </Pantalla>
       ),
     });
   }
 
-  // 9. Noche e instrumentos --------------------------------------------------
+  // 10. Noche e instrumentos ---------------------------------------------------
   if (t.nocheHoras > 0 || t.ifrHoras > 0) {
     const acN = "#c4b5fd";
     h.push({
       id: "noche",
-      fondo: degrade("#0f0a2a", "#1e1b4b"),
+      paleta: paleta("#05031a", "rgba(139,92,246,0.45)", "rgba(30,27,75,0.9)", "rgba(196,181,253,0.25)"),
       acento: acN,
       auto: true,
       contenido: (
         <Pantalla rotulo={t.nocheHoras > 0 && t.ifrHoras > 0 ? "Noche e instrumentos" : t.nocheHoras > 0 ? "Vuelo nocturno" : "Instrumentos"} acento={acN}>
           {t.nocheHoras > 0 && (
             <div>
-              <p className="font-mono text-[3.4cqw] uppercase tracking-[0.16em] mb-[1cqw]" style={{ color: acN }}>De noche</p>
-              <div className="flex items-baseline gap-[2cqw]">
-                <Contador valor={t.nocheHoras} decimales={1} className={`${NUMERO} text-[22cqw] text-white`} />
-                <span className="font-display font-extrabold text-[7cqw]" style={{ color: acN }}>h</span>
-              </div>
+              <p className="font-mono text-[3.2cqw] uppercase tracking-[0.16em] mb-[1cqw]" style={{ color: acN }}>De noche</p>
+              <Cifra valor={t.nocheHoras} decimales={1} acento={acN} unidad="hs" tam="24cqw" />
             </div>
           )}
           {t.ifrHoras > 0 && (
             <div>
-              <p className="font-mono text-[3.4cqw] uppercase tracking-[0.16em] mb-[1cqw]" style={{ color: acN }}>Por instrumentos (IMC)</p>
-              <div className="flex items-baseline gap-[2cqw]">
-                <Contador valor={t.ifrHoras} decimales={1} retraso={0.5} className={`${NUMERO} text-[22cqw] text-white`} />
-                <span className="font-display font-extrabold text-[7cqw]" style={{ color: acN }}>h</span>
-              </div>
+              <p className="font-mono text-[3.2cqw] uppercase tracking-[0.16em] mb-[1cqw]" style={{ color: acN }}>Por instrumentos (IMC)</p>
+              <Cifra valor={t.ifrHoras} decimales={1} acento={acN} unidad="hs" tam="24cqw" retraso={0.5} />
             </div>
           )}
           <Aparece retraso={1}>
@@ -362,28 +378,26 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 10. Hitos ------------------------------------------------------------------
+  // 11. Hitos ------------------------------------------------------------------
   if (t.hitos.horas || t.hitos.ppa) {
     const acT = "#fde047";
     h.push({
       id: "hitos",
-      fondo: degrade("#3a2a05", "#854d0e"),
+      paleta: paleta("#170f02", "rgba(234,179,8,0.5)", "rgba(133,77,14,0.85)", "rgba(253,224,71,0.3)"),
       acento: acT,
       auto: true,
       contenido: (
         <Pantalla rotulo="Hitos del año" acento={acT}>
           {t.hitos.horas && (
-            <Aparece retraso={0.2}>
-              <p className="font-display font-extrabold text-[9cqw] leading-none tracking-[-0.04em] text-white/80">Pasaste las</p>
-              <p className={`${NUMERO} text-[30cqw] text-white`}>{formatearNumero(t.hitos.horas)}</p>
-              <p className="font-display font-extrabold text-[9cqw] leading-none tracking-[-0.04em]" style={{ color: acT }}>horas de vuelo en total</p>
-            </Aparece>
+            <div>
+              <Titular lineas={["Pasaste las"]} className="text-[9cqw] text-white/80" />
+              <Cifra valor={t.hitos.horas} acento={acT} tam="32cqw" />
+              <Titular lineas={["horas de vuelo"]} className="text-[9cqw]" acento={acT} pintadas={[0]} retraso={0.5} />
+            </div>
           )}
           {t.hitos.ppa && (
             <Aparece retraso={0.9}>
-              <p className="font-display font-extrabold text-[12cqw] leading-[0.95] tracking-[-0.05em] text-white text-balance">
-                Rendiste la PPA
-              </p>
+              <p className="font-display font-extrabold text-[12cqw] leading-[0.95] tracking-[-0.05em] text-white text-balance">Rendiste la PPA</p>
               <p className={`${FRASE} mt-[2cqw]`}>El {t.hitos.ppa.fecha}. De ahí en más, el cielo es tuyo.</p>
             </Aparece>
           )}
@@ -392,21 +406,20 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
     });
   }
 
-  // 11. Contra el año anterior -------------------------------------------------
+  // 12. Contra el año anterior: dos barras -------------------------------------
   if (t.comparacion) {
     const acC = "#6ee7b7";
     const c = t.comparacion;
+    const max = Math.max(t.horas, c.horasAnterior, 0.1);
     h.push({
       id: "comparacion",
-      fondo: degrade("#07261f", "#065f46"),
+      paleta: paleta("#03140f", "rgba(16,185,129,0.45)", "rgba(6,95,70,0.85)", "rgba(110,231,183,0.25)"),
       acento: acC,
       auto: true,
       contenido: (
         <Pantalla rotulo={`Contra ${c.anioAnterior}`} acento={acC}>
           {c.porcentaje === 0 ? (
-            <Aparece retraso={0.2}>
-              <h2 className="font-display font-extrabold text-[18cqw] leading-[0.92] tracking-[-0.06em] text-white">Igual que en {c.anioAnterior}</h2>
-            </Aparece>
+            <Titular lineas={["Igual que", `en ${c.anioAnterior}`]} className="text-[17cqw]" />
           ) : (
             <div className="flex items-baseline">
               <span className={`${NUMERO} text-[30cqw] text-white`}>{c.porcentaje > 0 ? "+" : "−"}</span>
@@ -414,34 +427,41 @@ export function historiasDe(t: TuAno, anios: number[]): Historia[] {
               <span className="font-display font-extrabold text-[14cqw] tracking-[-0.04em]" style={{ color: acC }}>%</span>
             </div>
           )}
-          <Aparece retraso={0.9}>
-            <p className={FRASE}>
-              {horasTxt(t.horas)} h este año contra {horasTxt(c.horasAnterior)} h en {c.anioAnterior}.{" "}
-              {c.porcentaje > 0 ? "Más cielo que el año pasado." : c.porcentaje < 0 ? "Un año más tranquilo; el cielo espera." : ""}
-            </p>
+          <Ranking
+            acento={acC}
+            filas={[
+              { titulo: String(t.anio), detalle: "este año", valor: `${horasTxt(t.horas)} h`, proporcion: t.horas / max },
+              { titulo: String(c.anioAnterior), detalle: "el anterior", valor: `${horasTxt(c.horasAnterior)} h`, proporcion: c.horasAnterior / max },
+            ]}
+          />
+          <Aparece retraso={1}>
+            <p className={FRASE}>{c.porcentaje > 0 ? "Más cielo que el año pasado." : c.porcentaje < 0 ? "Un año más tranquilo; el cielo espera." : "Constancia de piloto."}</p>
           </Aparece>
         </Pantalla>
       ),
     });
   }
 
-  // 12. Cierre: exportar -------------------------------------------------------
+  // 13. Cierre: la imagen para compartir -----------------------------------------
   const acF = "#38bdf8";
   h.push({
     id: "cierre",
-    fondo: `radial-gradient(circle at 20% 100%, rgba(56,189,248,0.3), rgba(11,13,16,0) 60%), linear-gradient(180deg, ${NOCHE} 0%, #0c1a26 100%)`,
+    paleta: paleta(NOCHE, "rgba(56,189,248,0.4)", "rgba(12,26,38,0.9)", "rgba(251,146,60,0.22)"),
     acento: acF,
     auto: false,
     contenido: (
-      <div className="flex flex-col h-full px-[7cqw] pt-[22cqw] pb-[6cqw] gap-[3cqw]">
-        <Aparece>
-          <Rotulo color={acF}>Para compartir</Rotulo>
-          <h2 className="font-display font-extrabold text-[10.5cqw] leading-[0.95] tracking-[-0.05em] text-white mt-[1.5cqw]">
-            Tu {t.anio}, en una imagen
-          </h2>
-        </Aparece>
+      <div className="relative flex flex-col h-full px-[7cqw] pt-[22cqw] pb-[6cqw] gap-[3cqw]">
+        <div>
+          <Aparece>
+            <Rotulo color={acF}>Para compartir</Rotulo>
+          </Aparece>
+          <Titular lineas={[`Tu ${t.anio}, en una imagen`]} className="text-[9.5cqw] mt-[1.5cqw]" />
+          <Aparece retraso={0.4}>
+            <p className="text-[3.6cqw] text-white/65 mt-[1.5cqw]">Mandala al grupo del aeroclub o subila a tus historias: ya viene con lugar para la barra de arriba y la de abajo.</p>
+          </Aparece>
+        </div>
         <ExportarImagen anio={t.anio} acento={acF} />
-        <p className="text-center text-[3cqw] text-white/45">No lleva matrícula ni tu apellido.</p>
+        <p className="text-center text-[3cqw] text-white/45">Lleva las matrículas de tus aviones, no tu nombre.</p>
       </div>
     ),
   });

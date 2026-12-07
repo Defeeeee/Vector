@@ -29,6 +29,8 @@ import {
   distanceTotals,
   headlineStats,
   openingTotals,
+  statsConApertura,
+  matrizConApertura,
   timeOfDay,
   topAirports,
   topRoutes,
@@ -162,36 +164,8 @@ export default function SummaryClient({
   // sin que el piloto pueda distinguirlos.
   const millas = useMemo(() => distanceTotals(scoped, airportDetails), [scoped, airportDetails]);
 
-  const stats = useMemo(() => {
-    const base = headlineStats(scoped);
-    if (!opening) return base;
-    return {
-      totalHours: base.totalHours + opening.totalHours,
-      pic: base.pic + opening.pic,
-      imc: base.imc + opening.imc,
-      night: base.night + opening.night,
-      hood: base.hood + opening.hood,
-      landings: base.landings + opening.landings,
-      flights: base.flights,
-    };
-  }, [scoped, opening]);
-
-  const matrix = useMemo(() => {
-    const base = anacMatrix(scoped);
-    if (!opening) return base;
-    const merge = (cells: number[], add: number[]) => cells.map((v, i) => v + add[i]);
-    const rows = [
-      { ...base.rows[0], cells: merge(base.rows[0].cells, opening.cells.local) },
-      { ...base.rows[1], cells: merge(base.rows[1].cells, opening.cells.travesia) },
-    ].map((r) => ({ ...r, total: r.cells.reduce((a, b) => a + b, 0) }));
-    const extraAdd = [opening.cells.imcPil, opening.cells.imcCop, opening.cells.capota, 0, 0];
-    return {
-      ...base,
-      rows,
-      extras: base.extras.map((e, i) => ({ ...e, value: e.value + extraAdd[i] })),
-      total: rows.reduce((a, r) => a + r.total, 0),
-    };
-  }, [scoped, opening]);
+  const stats = useMemo(() => statsConApertura(headlineStats(scoped), opening), [scoped, opening]);
+  const matrix = useMemo(() => matrizConApertura(anacMatrix(scoped), opening), [scoped, opening]);
   const airports = useMemo(() => topAirports(scoped), [scoped]);
   const routes = useMemo(() => topRoutes(scoped), [scoped]);
   // Counted unsliced: the caption reports how many exist, not how many the

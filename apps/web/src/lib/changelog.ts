@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.64.0",
+    fecha: "2026-12-07",
+    titulo: "Tu año en vuelo, renovado",
+    novedades: [
+      {
+        icono: "festejo",
+        titulo: "Tu año en vuelo, con otra pinta",
+        texto: "Las historias se mueven: fondos que respiran, títulos que entran línea por línea, tu top 5 de aeródromos, tus aviones como un ranking y la ruta de tu vuelo más largo dibujándose. La imagen para compartir ahora deja lugar a las barras de Instagram y WhatsApp.",
+        href: "/dashboard/summary/tu-ano",
+        cta: "Ver mi año",
+      },
+    ],
+  },
+  {
     version: "3.62.4",
     fecha: "2026-12-06",
     titulo: "Las horas al mando, sin la instrucción",

@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import type { TuAno } from "@/lib/tu-ano";
 import { historiasDe } from "./historias";
+import { Aurora } from "./piezas";
 
 /**
  * "Tu año en vuelo": las historias a pantalla completa. Un portal sobre `body` (lo `fixed`
@@ -61,7 +62,7 @@ function Barras({
         const lleno = i < indice || (i === indice && !auto);
         const ancho = lleno ? 1 : i === indice ? p : 0;
         return (
-          <div key={i} className="flex-1 h-[3px] rounded-full bg-white/25 overflow-hidden">
+          <div key={i} className="flex-1 h-[2.5px] rounded-full bg-white/20 overflow-hidden">
             <div className="h-full w-full bg-white origin-left" style={{ transform: `scaleX(${ancho})` }} />
           </div>
         );
@@ -136,39 +137,48 @@ export default function TuAnoExperiencia({ datos, anios }: { datos: TuAno; anios
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-black flex items-center justify-center"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
+      style={{ background: h.paleta.base, transition: "background 0.6s" }}
       role="dialog"
       aria-modal="true"
       aria-label={`Tu ${datos.anio} en vuelo`}
     >
+      {/* En la compu, la misma aurora detrás del marco, enorme y desenfocada, como un reproductor de música. */}
+      <div aria-hidden="true" className="hidden lg:block absolute inset-0 opacity-70 [container-type:size]" style={{ filter: "blur(40px)" }}>
+        <Aurora paleta={h.paleta} />
+      </div>
       <div
         ref={marco}
-        className="@container relative h-full w-full lg:h-[min(calc(100dvh-2rem),980px)] lg:w-auto lg:aspect-[9/16] lg:rounded-[2rem] lg:ring-1 lg:ring-white/10 overflow-hidden select-none touch-manipulation"
-        style={{ background: h.fondo, transition: "background 0.5s" }}
+        className="@container relative h-full w-full lg:h-[min(calc(100dvh-2rem),980px)] lg:w-auto lg:aspect-[9/16] lg:rounded-[2rem] lg:ring-1 lg:ring-white/15 lg:shadow-[0_40px_120px_rgba(0,0,0,0.6)] overflow-hidden select-none touch-manipulation"
         onPointerDown={alApretar}
         onPointerUp={alSoltar}
         onPointerCancel={alCancelar}
         onPointerLeave={alCancelar}
         onContextMenu={(e) => e.preventDefault()}
       >
+        <Aurora paleta={h.paleta} />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={h.id}
             className="absolute inset-0"
-            initial={reducido ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reducido ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.35 }}
+            initial={reducido ? false : { opacity: 0, scale: 1.06, filter: "blur(10px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+            exit={reducido ? undefined : { opacity: 0, scale: 0.97, filter: "blur(6px)" }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           >
             {h.contenido}
           </motion.div>
         </AnimatePresence>
 
         {/* Barras y cerrar, arriba de todo. */}
-        <div className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-6 bg-gradient-to-b from-black/45 to-transparent pointer-events-none">
+        <div className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-6 bg-gradient-to-b from-black/35 to-transparent pointer-events-none">
           <Barras total={historias.length} indice={indice} pausado={pausado} auto={h.auto && !reducido} onFin={siguiente} />
           <div className="mt-3 flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/70">Vector · {datos.anio}</span>
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/75">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/marca/isotipo-blanco.svg" alt="" className="w-4 h-4" />
+              Tu {datos.anio} en vuelo{pausado ? " · en pausa" : ""}
+            </span>
             <button
               type="button"
               data-no-tap

@@ -429,3 +429,39 @@ export function distanceTotals(flights: Flight[], coords: Coords) {
 
   return { totalNm, estimadasNm, masLargo, sinPosicion };
 }
+
+type Apertura = ReturnType<typeof openingTotals>;
+
+/**
+ * Las horas de apertura sumadas a los números del período. Sólo para "todo": un saldo de apertura
+ * no tiene fecha y sumarlo a "los últimos 28 días" inventaría vuelo reciente. Lo usan la pantalla
+ * del Resumen y `/api/app/resumen` (la app de iOS).
+ */
+export function statsConApertura(base: HeadlineStats, opening: Apertura | null): HeadlineStats {
+  if (!opening) return base;
+  return {
+    totalHours: base.totalHours + opening.totalHours,
+    pic: base.pic + opening.pic,
+    imc: base.imc + opening.imc,
+    night: base.night + opening.night,
+    hood: base.hood + opening.hood,
+    landings: base.landings + opening.landings,
+    flights: base.flights,
+  };
+}
+
+export function matrizConApertura(base: AnacMatrix, opening: Apertura | null): AnacMatrix {
+  if (!opening) return base;
+  const merge = (cells: number[], add: number[]) => cells.map((v, i) => v + add[i]);
+  const rows = [
+    { ...base.rows[0], cells: merge(base.rows[0].cells, opening.cells.local) },
+    { ...base.rows[1], cells: merge(base.rows[1].cells, opening.cells.travesia) },
+  ].map((r) => ({ ...r, total: r.cells.reduce((a, b) => a + b, 0) }));
+  const extraAdd = [opening.cells.imcPil, opening.cells.imcCop, opening.cells.capota, 0, 0];
+  return {
+    ...base,
+    rows,
+    extras: base.extras.map((e, i) => ({ ...e, value: e.value + extraAdd[i] })),
+    total: rows.reduce((a, r) => a + r.total, 0),
+  };
+}
