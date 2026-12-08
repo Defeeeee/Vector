@@ -90,25 +90,35 @@ final class Sesion: ObservableObject {
 
     /// Lo mismo con el cuerpo JSON ya armado (el formulario del plan va como diccionario).
     func enviarCrudo(_ metodo: String, _ url: URL, _ json: Data?) async throws -> (Data, Int) {
+        try await enviarConTipo(metodo, url, json, tipo: "application/json", espera: 20)
+    }
+
+    /// Un multipart (las fotos de una publicación), con más espera: subir cuatro fotos tarda más que un GET.
+    func enviarMultipart(_ url: URL, _ cuerpo: Data, limite: String) async throws -> (Data, Int) {
+        try await enviarConTipo("POST", url, cuerpo, tipo: "multipart/form-data; boundary=\(limite)", espera: 90)
+    }
+
+    private func enviarConTipo(_ metodo: String, _ url: URL, _ cuerpo: Data?, tipo: String, espera: TimeInterval) async throws -> (Data, Int) {
         guard let t = tokens else { throw ErrorVector.sesionVencida }
-        let (data, code) = try await conToken(url, t.access, metodo, json)
+        let (data, code) = try await conToken(url, t.access, metodo, cuerpo, tipo, espera)
         guard code == 401 else { return (data, code) }
         let nuevos: Tokens
         do { nuevos = try await renovar(t) } catch ErrorVector.red { throw ErrorVector.red } catch { salir(); throw ErrorVector.sesionVencida }
-        let (d2, c2) = try await conToken(url, nuevos.access, metodo, json)
+        let (d2, c2) = try await conToken(url, nuevos.access, metodo, cuerpo, tipo, espera)
         if c2 == 401 { salir(); throw ErrorVector.sesionVencida }
         return (d2, c2)
     }
 
-    private func conToken(_ url: URL, _ access: String, _ metodo: String = "GET", _ cuerpo: Data? = nil) async throws -> (Data, Int) {
+    private func conToken(_ url: URL, _ access: String, _ metodo: String = "GET", _ cuerpo: Data? = nil,
+                          _ tipo: String = "application/json", _ espera: TimeInterval = 20) async throws -> (Data, Int) {
         var req = URLRequest(url: url)
         req.httpMethod = metodo
         req.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
         if let cuerpo {
             req.httpBody = cuerpo
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue(tipo, forHTTPHeaderField: "Content-Type")
         }
-        req.timeoutInterval = 20
+        req.timeoutInterval = espera
         let (data, resp) = try await enviar(req)
         return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
     }
