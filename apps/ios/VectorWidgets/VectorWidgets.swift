@@ -10,6 +10,7 @@ struct VectorWidgets: WidgetBundle {
         CaminoLicencia()
         Vencimientos()
         LoQueTeQueda()
+        TusHoras()
         TusVuelos()
         ClimaAerodromo()
         ControlVolar()
