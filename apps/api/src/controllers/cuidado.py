@@ -2,6 +2,8 @@
 Cuidar la red: los avisos push y los reportes (migración 021).
 
 - `/push/...`: la clave pública para suscribirse, y dar de alta o de baja el navegador.
+  `/push/apns` y `/push/apns/baja`, lo mismo para un iPhone o iPad con la app de iOS
+  (migración 061, `services/apns.py`).
 - `/reportes`: reportar un perfil, una publicación o un comentario. Se escribe y no se
   lee: lo revisa quien administra, al que se le manda un aviso push si está en
   `ADMINS_RED`.
@@ -13,6 +15,7 @@ integración con API key.
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 from typing import Dict
 
 from litestar import Controller, Request, get, post
@@ -23,7 +26,8 @@ from src.auth.guards import auth_guard
 from src.config import settings
 from src.controllers.publicaciones import _SIN_HANDLE, _fabrica, _hace_un_dia, _token_o_401
 from src.controllers.social import _perfil_de, _yo
-from src.models.social import BajaPushIn, ClavePush, ReporteIn, SuscripcionPushIn
+from src.models.social import BajaApnsIn, BajaPushIn, ClavePush, DispositivoApnsIn, ReporteIn, SuscripcionPushIn
+from src.services import apns
 from src.services.avisos import admins, armar_aviso, avisos_configurados, enviar_aviso
 from src.supabase_client import SupabaseManager
 
@@ -71,6 +75,45 @@ class PushController(Controller):
         await asyncio.to_thread(
             lambda: _fabrica(token)().table("suscripciones_push").delete()
             .eq("endpoint", data.endpoint).eq("user_id", yo).execute()
+        )
+        return {"ok": True}
+
+    @post("/apns", status_code=201)
+    async def registrar_dispositivo(self, request: Request, data: DispositivoApnsIn) -> Dict[str, bool]:
+        """
+        Dar de alta este iPhone o iPad para los avisos nativos. Como el `endpoint` del navegador, el
+        token es de un dispositivo, no de una persona: si estaba a nombre de otra cuenta (salió una y
+        entró otra sin poder dar de baja), pasa a ésta. La app lo vuelve a mandar en cada arranque, y
+        eso actualiza `last_seen_at`. `activos` dice si este servidor tiene APNs configurado.
+        """
+        _token_o_401(request)
+        yo = _yo(request)
+
+        def _guardar() -> None:
+            cliente = SupabaseManager.get_service_client()
+            cliente.table("dispositivos_apns").delete().eq("token", data.token).neq("user_id", yo).execute()
+            cliente.table("dispositivos_apns").upsert(
+                {
+                    "user_id": yo,
+                    "token": data.token,
+                    "entorno": data.entorno,
+                    "bundle": data.bundle,
+                    "last_seen_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                },
+                on_conflict="token",
+            ).execute()
+
+        await asyncio.to_thread(_guardar)
+        return {"ok": True, "activos": apns.configurado()}
+
+    @post("/apns/baja", status_code=200)
+    async def dar_de_baja_dispositivo(self, request: Request, data: BajaApnsIn) -> Dict[str, bool]:
+        """Al cerrar sesión en la app. Con el cliente del piloto: sólo puede borrar lo suyo."""
+        token = _token_o_401(request)
+        yo = _yo(request)
+        await asyncio.to_thread(
+            lambda: _fabrica(token)().table("dispositivos_apns").delete()
+            .eq("token", data.token).eq("user_id", yo).execute()
         )
         return {"ok": True}
 

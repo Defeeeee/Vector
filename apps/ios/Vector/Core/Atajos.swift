@@ -2,13 +2,69 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Lo que piden los atajos (Siri, Spotlight, el botón de Acción) a la app abierta. `PrincipalView`
-/// lo escucha y navega; un pedido que llega antes de que la vista exista queda guardado.
+/// Lo que piden los atajos (Siri, Spotlight, el botón de Acción) y los avisos push a la app abierta.
+/// `PrincipalView` lo escucha y navega; un pedido que llega antes de que la vista exista (la app se abrió
+/// tocando un aviso) queda guardado.
 @MainActor
 final class Atajos: ObservableObject {
-    enum Pedido: Equatable { case registrar, volar, mapa, resumen }
+    enum Pedido: Equatable {
+        case registrar, volar, mapa, resumen
+        /// Los de un aviso (`pedido(paraAviso:)`).
+        case red, actividad, hangar
+        case piloto(String)
+        case plan(String)
+        /// Lo que la app no tiene (el importador, el vuelo que te compartieron): se abre en el navegador.
+        case web(URL)
+    }
     static let shared = Atajos()
     @Published var pedido: Pedido?
+
+    /// Tocaron un aviso: abre su pantalla, o sólo la app si la `url` no corresponde a ninguna.
+    func abrirAviso(_ url: String?) {
+        if let p = Atajos.pedido(paraAviso: url) { pedido = p }
+    }
+
+    /**
+     La pantalla de un aviso push. El backend manda la `url` de la web (la misma del push web, ver
+     `services/avisos.py`, `seguidores.py` e `importaciones_libro.py`) y acá se traduce:
+
+     - `/dashboard/pilotos/actividad` → la Actividad; `/dashboard/pilotos` → la Red;
+       `/dashboard/pilotos/<handle>` → ese perfil (aceptó tu solicitud).
+     - `/dashboard/plan-de-vuelo/<id>` → ese plan (contestó la oficina).
+     - `/dashboard/settings` → el Hangar (aviones traídos del libro).
+     - `/vuelo/<token>` (tracker) → el link público del vuelo en el navegador: la app no tiene la vista del
+       seguidor, y en el teléfono el tracker web sólo deja pasar `/seguir` sin instalarlo.
+     - `/dashboard/log-flight/import?…` → el importador, en vectoraero.ar (no está en la app).
+
+     Sólo rutas relativas: un aviso nunca abre un sitio que no sea Vector. Lo demás (`/dashboard`) abre la
+     app y nada más.
+     */
+    nonisolated static func pedido(paraAviso url: String?) -> Pedido? {
+        guard let url, url.hasPrefix("/"), !url.hasPrefix("//"), let c = URLComponents(string: url), c.host == nil else { return nil }
+        let partes = c.path.split(separator: "/").map(String.init)
+        guard let primera = partes.first else { return nil }
+        let seguro = { (s: String) in !s.isEmpty && s.allSatisfy { $0.isLetter || $0.isNumber || "-_.".contains($0) } }
+
+        if primera == "vuelo" || primera == "seguir", partes.count == 2, seguro(partes[1]) {
+            return .web(Config.tracker.appending(path: "seguir").appending(path: partes[1]))
+        }
+        guard primera == "dashboard", partes.count >= 2 else { return nil }
+        switch (partes[1], partes.count) {
+        case ("pilotos", 2): return .red
+        case ("pilotos", 3) where partes[2] == "actividad": return .actividad
+        // Buscar y Publicar cuelgan de la Red en la web; acá son de la Red también.
+        case ("pilotos", 3) where ["buscar", "publicar"].contains(partes[2]): return .red
+        case ("pilotos", 3) where seguro(partes[2]): return .piloto(partes[2])
+        case ("plan-de-vuelo", 3) where seguro(partes[2]): return .plan(partes[2])
+        case ("settings", 2): return .hangar
+        case ("log-flight", 3) where partes[2] == "import":
+            var web = URLComponents(url: Config.web, resolvingAgainstBaseURL: false)
+            web?.path = c.path
+            web?.queryItems = c.queryItems
+            return web?.url.map { .web($0) }
+        default: return nil
+        }
+    }
 }
 
 struct RegistrarVueloIntent: AppIntent {

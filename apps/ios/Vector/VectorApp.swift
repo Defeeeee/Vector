@@ -5,6 +5,8 @@ struct VectorApp: App {
     @StateObject private var sesion = Sesion()
     /// Vive arriba de todo: si la app se abrió grabando (iOS la cerró en vuelo), retoma sola.
     @StateObject private var grabador = Grabador()
+    /// El token de APNs y los avisos que se tocan (`Core/AvisosPush.swift`).
+    @UIApplicationDelegateAdaptor(DelegadoApp.self) private var delegado
 
     init() { Tema.aplicarALaBarra() }
 
@@ -41,6 +43,7 @@ struct RaizView: View {
         }
         .task {
             grabador.sesion = sesion
+            AvisosPush.shared.sesion = sesion
             await sesion.arrancar()
             await DatosParaVolar.shared.actualizarSiHaceFalta()
             #if DEBUG
@@ -50,6 +53,10 @@ struct RaizView: View {
                 grabador.compartir(.init(id: c.id, token: c.token))
             }
             #endif
+        }
+        // Al arrancar con sesión y recién ingresado: si ya hay permiso, el token va (o pasa) a esta cuenta.
+        .onChange(of: sesion.estado) { _, nuevo in
+            if nuevo == .adentro { Task { await AvisosPush.shared.alEntrar() } }
         }
     }
 }

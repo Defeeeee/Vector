@@ -29,6 +29,14 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
+      # Los avisos push (APNs, migración 061 del backend): `aps-environment` del entitlement sale de acá.
+      # Desde Xcode (Debug) los tokens son del APNs de desarrollo; TestFlight y el App Store (Release),
+      # del de producción. `AvisosPush.entorno` le dice al backend cuál, con el mismo corte.
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     info:
       path: Vector/Info.plist
       properties:

@@ -53,6 +53,8 @@ struct RedView: View {
         }
         .refreshable { await cargar() }
         .task { if red == nil { await cargar() } }
+        // La primera vez en la red, el cartel de los avisos (te siguen, aplauden, comentan): con contexto.
+        .task { await AvisosPush.shared.pedirSiHaceFalta() }
     }
 
     private var sinHandle: some View {

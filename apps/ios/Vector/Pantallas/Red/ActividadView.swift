@@ -48,6 +48,8 @@ struct ActividadView: View {
         .navigationTitle("Actividad")
         .refreshable { await cargar() }
         .task { if actividad == nil { await cargar() } }
+        // La primera vez en la red, el cartel de los avisos (te siguen, aplauden, comentan): con contexto.
+        .task { await AvisosPush.shared.pedirSiHaceFalta() }
         .alert("No se pudo", isPresented: Binding(get: { falla != nil }, set: { if !$0 { falla = nil } })) {
             Button("Entendido", role: .cancel) {}
         } message: { Text(falla ?? "") }
