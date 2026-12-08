@@ -54,6 +54,10 @@ struct RaizView: View {
             }
             #endif
         }
+        // Los widgets y los controles abren la app con `vector://…` (`Atajos.pedido(paraURL:)`).
+        .onOpenURL { url in
+            if let p = Atajos.pedido(paraURL: url) { Atajos.shared.pedido = p }
+        }
         // Al arrancar con sesión y recién ingresado: si ya hay permiso, el token va (o pasa) a esta cuenta.
         .onChange(of: sesion.estado) { _, nuevo in
             if nuevo == .adentro { Task { await AvisosPush.shared.alEntrar() } }

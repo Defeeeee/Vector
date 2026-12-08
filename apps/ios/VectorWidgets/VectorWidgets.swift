@@ -7,6 +7,13 @@ struct VectorWidgets: WidgetBundle {
     var body: some Widget {
         VueloEnCurso()
         PuedoVolar()
+        CaminoLicencia()
+        Vencimientos()
+        LoQueTeQueda()
+        TusVuelos()
+        ClimaAerodromo()
+        ControlVolar()
+        ControlRegistrar()
     }
 }
 

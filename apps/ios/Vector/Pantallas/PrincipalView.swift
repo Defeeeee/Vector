@@ -74,6 +74,8 @@ struct PrincipalView: View {
         case .volar: navegacion.pestana = 2
         case .mapa: navegacion.pestana = 4
         case .resumen: resumen = true
+        case .bitacora: navegacion.pestana = 1
+        case .aerodromo(let icao): deAviso = .aerodromo(icao)
         // Un aviso push (`Core/AvisosPush.swift`).
         case .red: deAviso = .red
         case .actividad: deAviso = .actividad
@@ -99,6 +101,7 @@ enum PantallaDeAviso: Identifiable {
     case red, actividad, hangar
     case piloto(String)
     case plan(String)
+    case aerodromo(String)
 
     var id: String {
         switch self {
@@ -107,6 +110,7 @@ enum PantallaDeAviso: Identifiable {
         case .hangar: "hangar"
         case .piloto(let h): "piloto-\(h)"
         case .plan(let id): "plan-\(id)"
+        case .aerodromo(let icao): "aerodromo-\(icao)"
         }
     }
 
@@ -118,6 +122,7 @@ enum PantallaDeAviso: Identifiable {
         case .hangar: HangarView()
         case .piloto(let handle): PerfilPilotoView(handle: handle)
         case .plan(let id): PlanView(id: id, titulo: "Plan de vuelo")
+        case .aerodromo(let icao): AerodromoView(icao: icao)
         }
     }
 }

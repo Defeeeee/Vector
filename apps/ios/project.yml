@@ -55,6 +55,11 @@ targets:
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         VectorPushNativo: $(VECTOR_PUSH_NATIVO)
+        # Los widgets y los controles abren una pantalla con `vector://…` (`Atajos.pedido(paraURL:)`).
+        CFBundleURLTypes:
+          - CFBundleURLName: ar.vectoraero.ios
+            CFBundleURLSchemes:
+              - vector
         # Sólo para probar contra el backend falso en la Mac (127.0.0.1); internet sigue con HTTPS.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

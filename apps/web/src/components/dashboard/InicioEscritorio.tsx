@@ -34,6 +34,8 @@ export interface ItemChequeo {
   etiqueta: string;
   valor: string;
   tono: "ok" | "aviso" | "mal" | "neutro";
+  /** La fecha de vencimiento (`YYYY-MM-DD`) de un documento: el widget de la app cuenta los días con ella. */
+  vence?: string | null;
 }
 
 export type Queda =

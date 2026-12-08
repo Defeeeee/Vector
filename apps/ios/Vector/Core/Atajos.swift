@@ -8,7 +8,9 @@ import WidgetKit
 @MainActor
 final class Atajos: ObservableObject {
     enum Pedido: Equatable {
-        case registrar, volar, mapa, resumen
+        case registrar, volar, mapa, resumen, bitacora
+        /// La ficha de un aeródromo (el widget del clima).
+        case aerodromo(String)
         /// Los de un aviso (`pedido(paraAviso:)`).
         case red, actividad, hangar
         case piloto(String)
@@ -39,6 +41,28 @@ final class Atajos: ObservableObject {
      Sólo rutas relativas: un aviso nunca abre un sitio que no sea Vector. Lo demás (`/dashboard`) abre la
      app y nada más.
      */
+    /**
+     Un link `vector://…` de los widgets y los controles: `registrar`, `volar`, `mapa`, `resumen`, `bitacora`,
+     `hangar`, `red`, `actividad`, `aerodromo/<OACI>`. `inicio` (o cualquier otro) sólo abre la app.
+     */
+    nonisolated static func pedido(paraURL url: URL) -> Pedido? {
+        guard url.scheme == "vector", let host = url.host() else { return nil }
+        switch host {
+        case "registrar": return .registrar
+        case "volar": return .volar
+        case "mapa": return .mapa
+        case "resumen": return .resumen
+        case "bitacora": return .bitacora
+        case "hangar": return .hangar
+        case "red": return .red
+        case "actividad": return .actividad
+        case "aerodromo":
+            let icao = url.pathComponents.dropFirst().first?.uppercased() ?? ""
+            return icao.count == 4 && icao.allSatisfy({ $0.isLetter && $0.isASCII }) ? .aerodromo(icao) : nil
+        default: return nil
+        }
+    }
+
     nonisolated static func pedido(paraAviso url: String?) -> Pedido? {
         guard let url, url.hasPrefix("/"), !url.hasPrefix("//"), let c = URLComponents(string: url), c.host == nil else { return nil }
         let partes = c.path.split(separator: "/").map(String.init)
@@ -148,10 +172,41 @@ extension Instantanea {
         var queda: String?
         if let q = i.queda {
             if let s = q.saldoTexto { queda = "Saldo: \(s)" }
-            else if let r = q.restan { queda = "Te faltan \(Instantanea.horas(r)) h" }
+            else if let r = q.restan { queda = "Te quedan \(Instantanea.horas(r)) h de pack" }
         }
         self.init(tono: i.estado?.tono.rawValue ?? "neutro", puede: i.estado?.puede, seccion: i.estado?.seccion,
                   horasTotales: i.carrera?.total, ultimos30: i.carrera?.ultimos30, vuelos: i.carrera?.vuelos, queda: queda, leidaEn: .now)
+        licencia = i.licencia.map { l in
+            FotoLicencia(meta: l.meta, seccion: l.seccion, faltan: l.faltan, requisitos: l.requisitos.map {
+                FotoRequisito(clave: $0.clave, label: $0.label, actual: $0.actual, objetivo: $0.objetivo, esHoras: $0.esHoras)
+            })
+        }
+        // El CAD no vence: queda en el inicio, no en el widget de vencimientos.
+        vencimientos = i.chequeo.filter { !$0.etiqueta.hasPrefix("CAD") }.map {
+            FotoVencimiento(etiqueta: $0.etiqueta, valor: $0.valor, tono: $0.tono.rawValue, vence: $0.vence)
+        }
+        pack = i.queda.map {
+            FotoPack(modo: $0.modo, restan: $0.restan, total: $0.total, detalle: $0.detalle, alcanza: $0.alcanza, poco: $0.poco,
+                     saldoTexto: $0.saldoTexto, alcanzaHoras: $0.alcanzaHoras, mes: $0.mes)
+        }
+        vuelosRecientes = i.fajas.prefix(5).map {
+            FotoVuelo(id: $0.id, tipo: $0.tipo, fecha: $0.fecha, ruta: $0.ruta, matricula: $0.matricula, horas: $0.horas)
+        }
+        aerodromo = Instantanea.aerodromoBase(i.fajas)
+    }
+
+    /// De donde más salís en los últimos vuelos (sin simulador), si es un indicador OACI: el METAR lo pide así.
+    static func aerodromoBase(_ fajas: [Faja]) -> String? {
+        var cuenta: [String: Int] = [:]
+        var orden: [String] = []
+        for f in fajas where f.tipo != "SIM" {
+            guard let o = f.ruta.components(separatedBy: "→").first?.trimmingCharacters(in: .whitespaces).uppercased(),
+                  o.count == 4, o.allSatisfy({ $0.isLetter && $0.isASCII }) else { continue }
+            if cuenta[o] == nil { orden.append(o) }
+            cuenta[o, default: 0] += 1
+        }
+        // A igual cantidad gana el más reciente (las fajas vienen de la más nueva a la más vieja).
+        return orden.max { (cuenta[$0] ?? 0, -orden.firstIndex(of: $0)!) < (cuenta[$1] ?? 0, -orden.firstIndex(of: $1)!) }
     }
 
     static func actualizar(con i: Inicio) {

@@ -15,25 +15,6 @@ struct PuedoVolar: Widget {
     }
 }
 
-struct Entrada: TimelineEntry {
-    let date: Date
-    let foto: Instantanea?
-}
-
-struct Proveedor: TimelineProvider {
-    func placeholder(in context: Context) -> Entrada {
-        Entrada(date: .now, foto: Instantanea(tono: "ok", puede: "Podés volar como piloto al mando.", seccion: "RAAC 61.060", horasTotales: 168.7, ultimos30: 4.2, vuelos: 80, queda: "Te faltan 31,3 h para la PCA", leidaEn: .now))
-    }
-    func getSnapshot(in context: Context, completion: @escaping (Entrada) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : Entrada(date: .now, foto: Instantanea.leer()))
-    }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entrada>) -> Void) {
-        // La app recarga los widgets cada vez que lee el inicio; esto sólo vuelve a mirar si la foto envejeció.
-        let e = Entrada(date: .now, foto: Instantanea.leer())
-        completion(Timeline(entries: [e], policy: .after(.now.addingTimeInterval(3 * 3600))))
-    }
-}
-
 private let cian = Color(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255)
 
 private func color(_ tono: String) -> Color {
@@ -102,7 +83,7 @@ struct VistaPuedoVolar: View {
             Text(frase).font(.system(size: 13, weight: .semibold)).lineLimit(4).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             if let f = e.foto {
-                Text(f.leidaEn, style: .relative).font(.system(size: 9)).foregroundStyle(.white.opacity(0.5))
+                Text(.currentDate, format: .reference(to: f.leidaEn, allowedFields: [.day, .hour, .minute], maxFieldCount: 1)).font(.system(size: 9)).foregroundStyle(.white.opacity(0.5))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

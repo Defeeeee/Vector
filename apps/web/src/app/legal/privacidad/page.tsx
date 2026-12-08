@@ -249,6 +249,13 @@ export default function PrivacidadPage() {
             MADHEL y sus NOTAM directamente, como si entraras a su sitio: ANAC ve tu IP y qué
             aeródromo consultaste, y no le mandamos ningún otro dato tuyo.
           </li>
+          <li>
+            <strong>aviationweather.gov</strong> (el servicio meteorológico de los Estados
+            Unidos) — si ponés en tu iPhone el widget «Clima del aeródromo», el teléfono le
+            pide el METAR de ese aeródromo directamente: ve tu IP y el código del aeródromo, y
+            nada más. Los demás widgets de la app de iOS leen una copia de tu inicio guardada en
+            el teléfono y no le piden nada a nadie.
+          </li>
         </ul>
         <p>
           <strong>Transferencia internacional:</strong> estos proveedores procesan la

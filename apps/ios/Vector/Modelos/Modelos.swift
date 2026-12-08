@@ -94,6 +94,8 @@ struct ItemChequeo: Decodable, Identifiable {
     let etiqueta: String
     let valor: String
     let tono: Tono
+    /// La fecha de vencimiento de un documento (`YYYY-MM-DD`), para el widget de vencimientos.
+    let vence: String?
     var id: String { etiqueta }
 }
 

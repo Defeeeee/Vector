@@ -127,6 +127,7 @@ export function armarInicio(datos: DatosDelInicio, hoy: Date) {
           etiqueta: d.name,
           valor: dias < 0 ? "Vencido" : dias === 0 ? "Hoy" : dias > 90 ? `${Math.round(dias / 30)} m` : `${dias} d`,
           tono: st.tone === "expired" || st.tone === "critical" ? "mal" : st.tone === "warning" ? "aviso" : "ok",
+          vence: d.expiry_date ?? null,
         });
       });
   }
