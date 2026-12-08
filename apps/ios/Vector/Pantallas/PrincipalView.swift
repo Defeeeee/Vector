@@ -4,6 +4,9 @@ import SwiftUI
 struct PrincipalView: View {
     @StateObject private var navegacion = Navegacion(pestana: PrincipalView.inicial)
     @EnvironmentObject var grabador: Grabador
+    @ObservedObject private var atajos = Atajos.shared
+    @State private var registrar = false
+    @State private var resumen = false
 
     var body: some View {
         TabView(selection: $navegacion.pestana) {
@@ -32,7 +35,33 @@ struct PrincipalView: View {
             PantallaDeVuelo().preferredColorScheme(.dark)
         }
         .onChange(of: grabador.estado) { if grabador.estado != .quieto { navegacion.pestana = 2 } }
-        .onAppear { if grabador.estado != .quieto { navegacion.pestana = 2 } }
+        .onAppear {
+            if grabador.estado != .quieto { navegacion.pestana = 2 }
+            atender(atajos.pedido)
+        }
+        // Siri, Spotlight o el botón de Acción (`Core/Atajos.swift`).
+        .onChange(of: atajos.pedido) { atender(atajos.pedido) }
+        .sheet(isPresented: $registrar) {
+            NavigationStack { RegistrarVueloView(modo: .nuevo(nil)) }
+        }
+        .sheet(isPresented: $resumen) {
+            NavigationStack {
+                ResumenView().toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Listo") { resumen = false } }
+                }
+            }
+        }
+    }
+
+    private func atender(_ p: Atajos.Pedido?) {
+        guard let p else { return }
+        atajos.pedido = nil
+        switch p {
+        case .registrar: navegacion.pestana = 0; registrar = true
+        case .volar: navegacion.pestana = 2
+        case .mapa: navegacion.pestana = 4
+        case .resumen: resumen = true
+        }
     }
 
     /// En desarrollo, `VECTOR_PESTANA=1` abre en la bitácora (para las capturas con `simctl`).

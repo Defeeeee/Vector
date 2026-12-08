@@ -6,6 +6,7 @@ import WidgetKit
 struct VectorWidgets: WidgetBundle {
     var body: some Widget {
         VueloEnCurso()
+        PuedoVolar()
     }
 }
 

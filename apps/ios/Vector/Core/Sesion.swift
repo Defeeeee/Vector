@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 enum ErrorVector: LocalizedError {
     case credenciales
@@ -71,6 +72,9 @@ final class Sesion: ObservableObject {
         tokens = nil
         Llavero.borrar()
         Sesion.borrarJeppesen()
+        // Los widgets no muestran nada de una cuenta que ya no está.
+        Instantanea.borrar()
+        WidgetCenter.shared.reloadAllTimelines()
         estado = .afuera
     }
 

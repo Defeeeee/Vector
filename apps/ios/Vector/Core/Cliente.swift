@@ -4,7 +4,9 @@ import Foundation
 /// web con su código y su RAAC citada (`/api/app/inicio`): la app no los repite.
 extension Sesion {
     func inicio() async throws -> Inicio {
-        try Decodificar.json(Inicio.self, try await pedir(Config.web.appending(path: "api/app/inicio")))
+        let i = try Decodificar.json(Inicio.self, try await pedir(Config.web.appending(path: "api/app/inicio")))
+        Instantanea.actualizar(con: i)
+        return i
     }
 
     func vuelos(offset: Int, buscar: String?) async throws -> PaginaVuelos {
