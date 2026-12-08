@@ -97,15 +97,25 @@ final class DelegadoApp: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Sin el entitlement (un equipo sin el programa pago) o sin red: sin avisos, lo demás igual.
     }
 
+    // Con el handler y no con las variantes `async`: ésas lo llaman fuera del hilo principal y UIKit
+    // aborta al tocar un aviso con la app en segundo plano (pasó en el simulador). Se contesta en el
+    // principal, después de anotar el pedido.
+
     /// Con la app abierta el aviso se muestra igual, salvo que no haya nadie adentro.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        let adentro = await MainActor.run { AvisosPush.shared.sesion?.estado == .adentro }
-        return adentro ? [.banner, .list, .sound] : []
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler listo: @escaping (UNNotificationPresentationOptions) -> Void) {
+        Task { @MainActor in
+            listo(AvisosPush.shared.sesion?.estado == .adentro ? [.banner, .list, .sound] : [])
+        }
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler listo: @escaping () -> Void) {
         let url = response.notification.request.content.userInfo["url"] as? String
-        await MainActor.run { Atajos.shared.abrirAviso(url) }
+        Task { @MainActor in
+            Atajos.shared.abrirAviso(url)
+            listo()
+        }
     }
 }
 
