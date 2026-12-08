@@ -21,7 +21,7 @@ enum FechaDelLibro {
 }
 
 /// Un número opcional en una fila de formulario ("TAS de crucero · 95 kt"), con coma decimal.
-struct CampoNumero: View {
+struct CampoNumeroHangar: View {
     let titulo: String
     @Binding var valor: Double?
     var unidad: String? = nil
@@ -48,7 +48,7 @@ struct CampoHoras: View {
     var entero = false
 
     var body: some View {
-        CampoNumero(titulo: titulo, valor: Binding(get: { valor == 0 ? nil : valor }, set: { valor = max(0, $0 ?? 0) }), unidad: entero ? nil : "h", entero: entero)
+        CampoNumeroHangar(titulo: titulo, valor: Binding(get: { valor == 0 ? nil : valor }, set: { valor = max(0, $0 ?? 0) }), unidad: entero ? nil : "h", entero: entero)
     }
 }
 

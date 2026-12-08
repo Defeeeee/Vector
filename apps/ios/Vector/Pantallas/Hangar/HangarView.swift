@@ -450,7 +450,7 @@ private struct AvionEditor: View {
                     ForEach(categorias, id: \.valor) { c in Text(c.etiqueta).tag(c.valor) }
                     if !categorias.contains(where: { $0.valor == categoria }) { Text(categoria.ifEmpty("Sin elegir")).tag(categoria) }
                 }
-                CampoNumero(titulo: "Potencia", valor: $potencia, unidad: "HP", entero: true)
+                CampoNumeroHangar(titulo: "Potencia", valor: $potencia, unidad: "HP", entero: true)
             }
             Section {
                 Toggle("Es un simulador", isOn: $simulador)
@@ -458,9 +458,9 @@ private struct AvionEditor: View {
                 Text("Las sesiones de simulador se anotan en el libro pero no suman horas de vuelo.")
             }
             Section {
-                CampoNumero(titulo: "TAS de crucero", valor: $tas, unidad: "kt", entero: true)
-                CampoNumero(titulo: "Consumo", valor: $consumo, unidad: "L/h")
-                CampoNumero(titulo: "Tanque utilizable", valor: $tanque, unidad: "L")
+                CampoNumeroHangar(titulo: "TAS de crucero", valor: $tas, unidad: "kt", entero: true)
+                CampoNumeroHangar(titulo: "Consumo", valor: $consumo, unidad: "L/h")
+                CampoNumeroHangar(titulo: "Tanque utilizable", valor: $tanque, unidad: "L")
             } header: {
                 Text("Performance")
             } footer: {
@@ -557,7 +557,7 @@ private struct LibroEditor: View {
             Section("Libro") {
                 TextField("Nombre", text: $nombre)
                 TextField("Descripción (opcional)", text: $descripcion)
-                CampoNumero(titulo: "Renglones por hoja", valor: $renglones, entero: true)
+                CampoNumeroHangar(titulo: "Renglones por hoja", valor: $renglones, entero: true)
             }
             Section {
                 CampoHoras(titulo: "Piloto · día", valor: $a.pic_day_loc)
@@ -723,7 +723,7 @@ private struct PackEditor: View {
         Form {
             Section("Pack") {
                 TextField("Nombre (Pack 10 h · Aeroclub)", text: $nombre)
-                CampoNumero(titulo: "Horas", valor: $total, unidad: "h")
+                CampoNumeroHangar(titulo: "Horas", valor: $total, unidad: "h")
                 DatePicker("Desde", selection: $inicio, displayedComponents: .date)
                 if pack != nil { Toggle("Activo", isOn: $activo) }
             }
