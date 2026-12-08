@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
@@ -310,4 +311,46 @@ class ClavePush(BaseModel):
     """La clave pública VAPID, o `None` si los avisos no están configurados."""
 
     clave: Optional[str] = None
+
+
+def _token_apns(valor: str) -> str:
+    from src.services.apns import normalizar_token
+
+    token = normalizar_token(valor)
+    if not token:
+        raise ValueError("Token de dispositivo inválido.")
+    return token
+
+
+class DispositivoApnsIn(BaseModel):
+    """
+    Lo que manda la app de iOS al registrarse para los avisos (migración 061): el device token que
+    le dio Apple, en hexadecimal, y si es de la app instalada desde Xcode (`sandbox`) o de TestFlight
+    o el App Store (`produccion`).
+    """
+
+    token: str
+    entorno: Literal["sandbox", "produccion"]
+    bundle: str = "ar.vectoraero.ios"
+
+    @field_validator("token")
+    @classmethod
+    def _token(cls, valor: str) -> str:
+        return _token_apns(valor)
+
+    @field_validator("bundle")
+    @classmethod
+    def _bundle(cls, valor: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", valor or ""):
+            raise ValueError("Bundle inválido.")
+        return valor
+
+
+class BajaApnsIn(BaseModel):
+    token: str
+
+    @field_validator("token")
+    @classmethod
+    def _token(cls, valor: str) -> str:
+        return _token_apns(valor)
 

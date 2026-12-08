@@ -75,6 +75,8 @@ final class Sesion: ObservableObject {
         // Los widgets no muestran nada de una cuenta que ya no está.
         Instantanea.borrar()
         WidgetCenter.shared.reloadAllTimelines()
+        // El token de avisos lo da de baja `cerrarSesion` antes de llegar acá (`Core/AvisosPush.swift`).
+        AvisosPush.olvidarToken()
         estado = .afuera
     }
 

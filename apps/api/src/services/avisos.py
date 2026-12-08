@@ -3,6 +3,9 @@ Los avisos push de la red: "Fulano aplaudió tu publicación", "Mengano te pidi�
 
 - **Web push con VAPID** (`pywebpush`). Sin las dos claves configuradas
   (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) no se manda nada, y todo lo demás anda igual.
+- **Y el mismo aviso a los iPhone** (APNs, migración 061, `services/apns.py`): `enviar_ahora` lo
+  manda por los dos canales, así que nada de lo que decide a quién y qué avisar se repite. Cada
+  canal se prende con sus variables; sin ninguna de las dos, nada.
 - **Nunca demora ni rompe lo que el piloto hizo.** Se manda en un hilo aparte, después de
   que la acción ya se guardó, y cualquier error se registra y se olvida: un aviso que no
   llega es mucho mejor que un aplauso que falla.
@@ -19,6 +22,7 @@ import logging
 import threading
 from typing import Any, Callable, Dict, List, Optional
 
+from src.services import apns
 
 log = logging.getLogger(__name__)
 
@@ -41,8 +45,14 @@ def _settings():
 
 
 def avisos_configurados() -> bool:
+    """El push web (VAPID). La clave pública que se le da al navegador depende sólo de esto."""
     s = _settings()
     return bool(s.vapid_public_key and s.vapid_private_key)
+
+
+def algun_canal_configurado() -> bool:
+    """Push web o APNs: con cualquiera de los dos vale la pena buscar a quién avisar."""
+    return avisos_configurados() or apns.configurado()
 
 
 def _recortar(texto: Optional[str], largo: int) -> str:
@@ -151,10 +161,20 @@ def mandar_a(suscripciones: List[Dict[str, Any]], aviso: Dict[str, str], borrar:
 
 
 def enviar_ahora(user_id: str, aviso: Dict[str, str]) -> None:
-    """Manda el aviso a todos los navegadores de `user_id`, en este hilo."""
-    if not avisos_configurados():
-        return
-    mandar_a(_suscripciones(user_id), aviso, _borrar_suscripcion)
+    """
+    Manda el aviso a todos los navegadores y los iPhone de `user_id`, en este hilo. Un canal que
+    falla no se lleva puesto al otro.
+    """
+    if avisos_configurados():
+        try:
+            mandar_a(_suscripciones(user_id), aviso, _borrar_suscripcion)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[avisos] falló el push web: %r", exc)
+    if apns.configurado():
+        try:
+            apns.enviar_a_usuarios([user_id], aviso)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[avisos] falló APNs: %s", type(exc).__name__)
 
 
 def en_segundo_plano(tarea: Callable[[], None]) -> None:
@@ -163,7 +183,7 @@ def en_segundo_plano(tarea: Callable[[], None]) -> None:
     guardada —buscar a quién avisar, mandar el aviso—: nada de eso puede demorar la
     respuesta ni tirarla abajo.
     """
-    if not avisos_configurados():
+    if not algun_canal_configurado():
         return
 
     def _correr() -> None:
@@ -176,7 +196,7 @@ def en_segundo_plano(tarea: Callable[[], None]) -> None:
 
 
 def enviar_aviso(user_id: Optional[str], aviso: Dict[str, str]) -> None:
-    """Manda el aviso a todos los navegadores de `user_id`, en segundo plano."""
+    """Manda el aviso a todos los navegadores y los iPhone de `user_id`, en segundo plano."""
     if user_id:
         en_segundo_plano(lambda: enviar_ahora(user_id, aviso))
 

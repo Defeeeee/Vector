@@ -44,6 +44,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, field_validator
 
+from src.services import apns
 from src.services.avisos import avisos_configurados, mandar_a
 from src.services.seguidores import armar_aviso_tracker, enviar_a_asignados, ids_de_seguimientos_con_seguidores
 from src.services.seguimientos import (
@@ -419,7 +420,8 @@ def barrer(cliente: Any, ahora: Optional[datetime] = None) -> int:
     Una vuelta de avisos: los vuelos que tienen suscripciones y todavía no avisaron el aterrizaje.
     Una falla en un vuelo no frena a los demás. Devuelve cuántos avisos salieron.
     """
-    if not avisos_configurados():
+    # Con VAPID o con APNs (los seguidores del tracker con la app de iOS, migración 061).
+    if not (avisos_configurados() or apns.configurado()):
         return 0
     ahora = ahora or datetime.now(timezone.utc)
     ids = {s["seguimiento_id"] for s in (cliente.table("seguimientos_avisos").select("seguimiento_id").execute().data or [])}

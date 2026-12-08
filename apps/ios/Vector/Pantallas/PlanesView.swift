@@ -407,6 +407,8 @@ struct PlanView: View {
             case .noLoVole: "Anotado: no se voló"
             }
             await cargar()
+            // Mandado el plan, la respuesta de la oficina llega como aviso: es el momento de pedir el permiso.
+            if a == .mandar { await AvisosPush.shared.pedirSiHaceFalta() }
         } catch {
             mostrar(error)
         }

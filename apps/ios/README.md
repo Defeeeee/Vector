@@ -63,7 +63,22 @@ van en el esquema (Run → Arguments → Environment Variables).
 | `Vector/Core/Config.swift` | Las tres URLs (auth, API, web), cambiables por variable de entorno. |
 | `Vector/Core/Sesion.swift` | Entrar, salir, pedir con el token y renovarlo. |
 | `Vector/Core/Llavero.swift` | Los tokens en el llavero. |
+| `Vector/Core/AvisosPush.swift` | Los avisos push nativos (APNs): el permiso, el token al backend (`POST /push/apns`, migración 061) y qué hacer al tocar uno (`Atajos.pedido(paraAviso:)`). |
 | `Vector/Core/Cliente.swift` | Lo que se le pide a Vector. |
 | `Vector/Modelos/` | Lo que vuelve, en `Decodable`. |
 | `Vector/Pantallas/` | Ingreso, inicio, bitácora, cuenta. |
 | `Vector/Estilo/Tema.swift` | Colores, Plus Jakarta Sans e IBM Plex Mono (pasadas a TTF desde `apps/web/src/app/fonts`), rótulos y bloques sin cajas. |
+
+## Avisos push
+
+Los mismos avisos que el push web (te siguieron, aplaudieron, comentaron; la oficina contestó un plan; el
+libro importado está listo; te compartieron un vuelo en el tracker), con el mismo texto, los manda el
+backend por APNs (`apps/api/src/services/apns.py`). El permiso se pide al entrar a la Red o a la
+Actividad, después de mandar un plan, o con «Prender los avisos» en Más.
+
+- **Necesita el programa pago de Apple**: una cuenta gratuita no puede firmar `aps-environment`.
+- Desde Xcode (Debug) el token es del APNs de desarrollo (`sandbox`); TestFlight y el App Store, de
+  producción. El backend manda a cada uno por su host.
+- En el simulador se prueba el toque sin backend:
+  `xcrun simctl push booted ar.vectoraero.ios aviso.apns` con
+  `{"aps":{"alert":{"title":"Ana comentó tu publicación","body":"¡Lindo!"}},"url":"/dashboard/pilotos/actividad"}`.

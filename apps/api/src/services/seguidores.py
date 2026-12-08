@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, field_validator
 
+from src.services import apns
 from src.services.avisos import mandar_a
 from src.services.seguimientos import _fecha
 
@@ -185,10 +186,19 @@ def _suscripciones_de(cliente: Any, user_ids: List[str]) -> List[Dict[str, Any]]
 
 
 def _mandar(cliente: Any, user_ids: List[str], aviso: Dict[str, str]) -> int:
+    """
+    Al navegador donde prendió los avisos del tracker y, si tiene la app de iOS, a su iPhone (APNs,
+    migración 061): el mismo texto, una cuenta vinculada. Un canal que falla no frena al otro.
+    """
+    enviados = 0
     subs = _suscripciones_de(cliente, user_ids)
-    if not subs:
-        return 0
-    return mandar_a(subs, aviso, lambda i: cliente.table("tracker_suscripciones").delete().eq("id", i).execute())
+    if subs:
+        enviados += mandar_a(subs, aviso, lambda i: cliente.table("tracker_suscripciones").delete().eq("id", i).execute())
+    try:
+        enviados += apns.enviar_a_usuarios(user_ids, aviso, cliente)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("[tracker] falló APNs: %s", type(exc).__name__)
+    return enviados
 
 
 def seguidores_asignados(cliente: Any, seguimiento_id: str) -> List[str]:
@@ -219,6 +229,8 @@ def ids_de_seguimientos_con_seguidores(cliente: Any) -> List[str]:
     """
     try:
         usuarios = {s["user_id"] for s in (cliente.table("tracker_suscripciones").select("user_id").execute().data or [])}
+        # Y quien tiene la app de iOS (sin APNs configurado ni se lee).
+        usuarios |= apns.usuarios_con_dispositivo(cliente)
         if not usuarios:
             return []
         filas = {f["id"] for f in (cliente.table("seguidores").select("id").in_("seguidor_id", sorted(usuarios)).execute().data or [])}

@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     vapid_private_key: Optional[str] = Field(default=None, validation_alias="VAPID_PRIVATE_KEY")
     vapid_subject: str = Field(default="mailto:fdiaznemeth@gmail.com", validation_alias="VAPID_SUBJECT")
 
+    # Avisos push nativos de la app de iOS (APNs, migración 061, `services/apns.py`). La clave
+    # .p8 de Apple, en un archivo (`APNS_KEY_PATH`) o pegada en la variable (`APNS_KEY`, con los
+    # saltos de línea como `\n`), y su id. Sin clave o sin id no se manda nada a los iPhone y lo
+    # demás sigue igual, como sin VAPID. El equipo y el bundle no son secretos: van por defecto.
+    apns_key_path: Optional[str] = Field(default=None, validation_alias="APNS_KEY_PATH")
+    apns_key: Optional[str] = Field(default=None, validation_alias="APNS_KEY")
+    apns_key_id: Optional[str] = Field(default=None, validation_alias="APNS_KEY_ID")
+    apns_team_id: str = Field(default="73D7XMRQAB", validation_alias="APNS_TEAM_ID")
+    apns_topic: str = Field(default="ar.vectoraero.ios", validation_alias="APNS_TOPIC")
+
     # Quién recibe el aviso de un reporte nuevo: user_ids separados por coma. Vacío,
     # los reportes se guardan igual y se revisan en la tabla `reportes`.
     admins_red: Optional[str] = Field(default=None, validation_alias="ADMINS_RED")

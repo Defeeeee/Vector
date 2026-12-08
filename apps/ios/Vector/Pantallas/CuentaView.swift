@@ -6,6 +6,7 @@ struct CuentaView: View {
     @EnvironmentObject var sesion: Sesion
     @State private var perfil: Perfil?
     @State private var confirmarSalida = false
+    @ObservedObject private var avisos = AvisosPush.shared
 
     private var version: String {
         let i = Bundle.main.infoDictionary
@@ -55,6 +56,15 @@ struct CuentaView: View {
             .listRowBackground(Tema.tarjeta)
 
             Section {
+                filaAvisos
+            } header: {
+                Text("Avisos")
+            } footer: {
+                Text("Cuando te siguen, te aplauden o te comentan, cuando la oficina contesta un plan, cuando tu libro importado está listo y cuando te comparten un vuelo. Nunca datos de tu bitácora.")
+            }
+            .listRowBackground(Tema.tarjeta)
+
+            Section {
                 pantalla("Hangar", "airplane", .indigo) { HangarView() }
                 enlace("Importar el libro", "square.and.arrow.down.fill", .purple, "dashboard/log-flight/import")
             } header: {
@@ -79,9 +89,47 @@ struct CuentaView: View {
         .background(Tema.noche)
         .navigationTitle("Más")
         .confirmationDialog("¿Cerrar sesión en este dispositivo?", isPresented: $confirmarSalida, titleVisibility: .visible) {
-            Button("Cerrar sesión", role: .destructive) { sesion.salir() }
+            Button("Cerrar sesión", role: .destructive) { Task { await sesion.cerrarSesion() } }
         }
         .task { perfil = try? await sesion.perfil() }
+        .task { await avisos.leerPermiso() }
+        // Al volver de Ajustes con el permiso cambiado.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await avisos.alEntrar() }
+        }
+    }
+
+    /// Prender los avisos (el cartel de iOS, una sola vez), o ir a Ajustes si se dijo que no.
+    @ViewBuilder
+    private var filaAvisos: some View {
+        if avisos.prendidos {
+            HStack(spacing: 12) {
+                cuadradito("bell.badge.fill", .red)
+                Text("Avisos prendidos")
+                Spacer()
+                Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Tema.cian)
+            }
+        } else if avisos.permiso == .denied {
+            Button {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                HStack(spacing: 12) {
+                    cuadradito("bell.slash.fill", .gray)
+                    Text("Prendelos en Ajustes")
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+            }
+            .tint(.primary)
+        } else {
+            Button { Task { await avisos.pedir() } } label: {
+                HStack(spacing: 12) {
+                    cuadradito("bell.fill", .red)
+                    Text("Prender los avisos")
+                }
+            }
+            .tint(.primary)
+        }
     }
 
     private func pantalla<D: View>(_ titulo: String, _ icono: String, _ color: Color, @ViewBuilder destino: @escaping () -> D) -> some View {

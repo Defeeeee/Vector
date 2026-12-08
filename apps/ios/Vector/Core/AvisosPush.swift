@@ -1,0 +1,134 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+
+/**
+ Los avisos push nativos (APNs, migración 061 del backend): los mismos que el push web de la red, las
+ respuestas de la oficina a un plan, la importación del libro y los vuelos que te comparten en el tracker,
+ con el mismo texto (lo arma el backend; nunca datos de la bitácora, invariante 14).
+
+ - **El permiso se pide con contexto**, nunca al abrir la app por primera vez: al entrar a la Red o a la
+   Actividad, después de mandar un plan a la oficina, o con «Prender los avisos» en Más. Si ya contestó,
+   no se vuelve a preguntar (`pedirSiHaceFalta`).
+ - **El token se registra en cada arranque con sesión** (Apple lo pide: puede cambiar) en `POST /push/apns`,
+   que también actualiza cuándo se lo vio. Se guarda el último para darlo de baja al cerrar sesión
+   (`Sesion.cerrarSesion`).
+ - **`sandbox` o `produccion`** según cómo se compiló: Debug firma con `aps-environment` development
+   (`project.yml`) y sus tokens sólo valen contra el APNs de desarrollo.
+ - **Tocar un aviso** abre la pantalla con `Atajos.pedido(paraAviso:)`, que traduce la `url` de la web.
+ */
+@MainActor
+final class AvisosPush: ObservableObject {
+    static let shared = AvisosPush()
+
+    @Published private(set) var permiso: UNAuthorizationStatus = .notDetermined
+    /// La pone `RaizView` al arrancar: registrar el token necesita la sesión.
+    weak var sesion: Sesion?
+
+    private static let claveToken = "vector.avisos.token"
+
+    /// El último token que el backend aceptó, para darlo de baja al cerrar sesión.
+    static var tokenGuardado: String? { UserDefaults.standard.string(forKey: claveToken) }
+    static func olvidarToken() { UserDefaults.standard.removeObject(forKey: claveToken) }
+
+    static var entorno: String {
+        #if DEBUG
+        return "sandbox"
+        #else
+        return "produccion"
+        #endif
+    }
+
+    var prendidos: Bool { [.authorized, .provisional, .ephemeral].contains(permiso) }
+
+    func leerPermiso() async {
+        permiso = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Con la sesión adentro: si ya dio permiso, vuelve a pedir el token (llega a `recibio(token:)`).
+    func alEntrar() async {
+        await leerPermiso()
+        if prendidos { UIApplication.shared.registerForRemoteNotifications() }
+    }
+
+    /// La primera vez que tiene sentido (la Red, un plan mandado). Si ya contestó, nada.
+    func pedirSiHaceFalta() async {
+        await leerPermiso()
+        guard permiso == .notDetermined else { return }
+        await pedir()
+    }
+
+    /// El cartel de iOS. Con un sí, registra el dispositivo.
+    func pedir() async {
+        let si = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        await leerPermiso()
+        if si { UIApplication.shared.registerForRemoteNotifications() }
+    }
+
+    /// Apple dio el token: va al backend, a nombre de la cuenta que está adentro.
+    func recibio(token datos: Data) {
+        let token = datos.map { String(format: "%02x", $0) }.joined()
+        Task { await registrar(token) }
+    }
+
+    private func registrar(_ token: String) async {
+        guard let sesion, sesion.estado == .adentro else { return }
+        // Sin red o con el backend sin la migración: el próximo arranque lo vuelve a mandar.
+        if (try? await sesion.registrarDispositivo(token: token, entorno: AvisosPush.entorno)) != nil {
+            UserDefaults.standard.set(token, forKey: AvisosPush.claveToken)
+        }
+    }
+}
+
+/// Lo que iOS le avisa a la app: el token de APNs y los avisos que llegan o se tocan.
+@MainActor
+final class DelegadoApp: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions opciones: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Antes de terminar de arrancar: si la app se abrió tocando un aviso, ese toque llega acá.
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        AvisosPush.shared.recibio(token: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        // Sin el entitlement (un equipo sin el programa pago) o sin red: sin avisos, lo demás igual.
+    }
+
+    /// Con la app abierta el aviso se muestra igual, salvo que no haya nadie adentro.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let adentro = await MainActor.run { AvisosPush.shared.sesion?.estado == .adentro }
+        return adentro ? [.banner, .list, .sound] : []
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let url = response.notification.request.content.userInfo["url"] as? String
+        await MainActor.run { Atajos.shared.abrirAviso(url) }
+    }
+}
+
+extension Sesion {
+    /// `POST /push/apns` del backend (migración 061): este iPhone, a nombre de esta cuenta.
+    func registrarDispositivo(token: String, entorno: String) async throws {
+        struct Cuerpo: Encodable { let token: String; let entorno: String; let bundle: String }
+        let cuerpo = Cuerpo(token: token, entorno: entorno, bundle: Bundle.main.bundleIdentifier ?? "ar.vectoraero.ios")
+        let (_, code) = try await enviar("POST", Config.api.appending(path: "push/apns"), cuerpo: cuerpo)
+        guard (200..<300).contains(code) else { throw ErrorVector.servidor(code) }
+    }
+
+    /// `POST /push/apns/baja`: este iPhone deja de recibir los avisos de esta cuenta.
+    func darDeBajaDispositivo(_ token: String) async throws {
+        let (_, code) = try await enviar("POST", Config.api.appending(path: "push/apns/baja"), cuerpo: ["token": token])
+        guard (200..<300).contains(code) else { throw ErrorVector.servidor(code) }
+    }
+
+    /// «Cerrar sesión»: primero da de baja este iPhone (con la sesión, que todavía sirve y se renueva si
+    /// venció la hora), después sale. Si no se puede (sin red), sale igual: la próxima cuenta que entre
+    /// en este iPhone se queda con el token.
+    func cerrarSesion() async {
+        if let token = AvisosPush.tokenGuardado { try? await darDeBajaDispositivo(token) }
+        salir()
+    }
+}

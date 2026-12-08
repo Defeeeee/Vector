@@ -7,6 +7,9 @@ struct PrincipalView: View {
     @ObservedObject private var atajos = Atajos.shared
     @State private var registrar = false
     @State private var resumen = false
+    /// La pantalla que pidió un aviso push (`Atajos.pedido(paraAviso:)`).
+    @State private var deAviso: PantallaDeAviso?
+    @Environment(\.openURL) private var abrirURL
 
     var body: some View {
         TabView(selection: $navegacion.pestana) {
@@ -51,6 +54,16 @@ struct PrincipalView: View {
                 }
             }
         }
+        .sheet(item: $deAviso) { p in
+            NavigationStack {
+                p.vista.toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Listo") { deAviso = nil } }
+                }
+            }
+            // El plan pide la navegación («Abrir en el Mapa»); la hoja no la hereda de la TabView.
+            .environmentObject(navegacion)
+        }
+        .onChange(of: navegacion.pestana) { if deAviso != nil, navegacion.pestana == 4 { deAviso = nil } }
     }
 
     private func atender(_ p: Atajos.Pedido?) {
@@ -61,6 +74,13 @@ struct PrincipalView: View {
         case .volar: navegacion.pestana = 2
         case .mapa: navegacion.pestana = 4
         case .resumen: resumen = true
+        // Un aviso push (`Core/AvisosPush.swift`).
+        case .red: deAviso = .red
+        case .actividad: deAviso = .actividad
+        case .hangar: deAviso = .hangar
+        case .piloto(let handle): deAviso = .piloto(handle)
+        case .plan(let id): deAviso = .plan(id)
+        case .web(let url): abrirURL(url)
         }
     }
 
@@ -71,5 +91,33 @@ struct PrincipalView: View {
         #else
         return 0
         #endif
+    }
+}
+
+/// Lo que abre un aviso push, en una hoja arriba de la pestaña en la que estaba.
+enum PantallaDeAviso: Identifiable {
+    case red, actividad, hangar
+    case piloto(String)
+    case plan(String)
+
+    var id: String {
+        switch self {
+        case .red: "red"
+        case .actividad: "actividad"
+        case .hangar: "hangar"
+        case .piloto(let h): "piloto-\(h)"
+        case .plan(let id): "plan-\(id)"
+        }
+    }
+
+    @MainActor @ViewBuilder
+    var vista: some View {
+        switch self {
+        case .red: RedView()
+        case .actividad: ActividadView()
+        case .hangar: HangarView()
+        case .piloto(let handle): PerfilPilotoView(handle: handle)
+        case .plan(let id): PlanView(id: id, titulo: "Plan de vuelo")
+        }
     }
 }
