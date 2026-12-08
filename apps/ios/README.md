@@ -76,7 +76,10 @@ libro importado está listo; te compartieron un vuelo en el tracker), con el mis
 backend por APNs (`apps/api/src/services/apns.py`). El permiso se pide al entrar a la Red o a la
 Actividad, después de mandar un plan, o con «Prender los avisos» en Más.
 
-- **Necesita el programa pago de Apple**: una cuenta gratuita no puede firmar `aps-environment`.
+- **Necesita el programa pago de Apple**: una cuenta gratuita no puede firmar `aps-environment`. Por eso
+  están **apagados por defecto** (`VECTOR_PUSH_NATIVO: NO` en `project.yml`): la app se instala con una
+  cuenta gratis y no pide el permiso ni muestra «Avisos» en Más. Con el programa: `YES` y `xcodegen`.
+  El widget (App Groups) y el GPS en segundo plano sí andan con la cuenta gratis.
 - Desde Xcode (Debug) el token es del APNs de desarrollo (`sandbox`); TestFlight y el App Store, de
   producción. El backend manda a cada uno por su host.
 - En el simulador se prueba el toque sin backend:

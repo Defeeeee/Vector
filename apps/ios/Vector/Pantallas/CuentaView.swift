@@ -55,14 +55,16 @@ struct CuentaView: View {
             }
             .listRowBackground(Tema.tarjeta)
 
-            Section {
-                filaAvisos
-            } header: {
-                Text("Avisos")
-            } footer: {
-                Text("Cuando te siguen, te aplauden o te comentan, cuando la oficina contesta un plan, cuando tu libro importado está listo y cuando te comparten un vuelo. Nunca datos de tu bitácora.")
+            if AvisosPush.disponible {
+                Section {
+                    filaAvisos
+                } header: {
+                    Text("Avisos")
+                } footer: {
+                    Text("Cuando te siguen, te aplauden o te comentan, cuando la oficina contesta un plan, cuando tu libro importado está listo y cuando te comparten un vuelo. Nunca datos de tu bitácora.")
+                }
+                .listRowBackground(Tema.tarjeta)
             }
-            .listRowBackground(Tema.tarjeta)
 
             Section {
                 pantalla("Hangar", "airplane", .indigo) { HangarView() }

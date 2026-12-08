@@ -25,11 +25,16 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.vectoraero.ios
-        CODE_SIGN_ENTITLEMENTS: Vector/Vector.entitlements
+        # Los avisos push nativos (APNs) necesitan el programa pago de Apple: con una cuenta gratis
+        # (Personal Team) Xcode no firma `aps-environment`. Apagados por defecto, la app se instala
+        # igual y no ofrece los avisos; con el programa, `VECTOR_PUSH_NATIVO: YES` y regenerar.
+        # Elige el entitlement (`Vector-push-NO`/`-YES`) y llega al Info.plist (`AvisosPush.disponible`).
+        VECTOR_PUSH_NATIVO: NO
+        CODE_SIGN_ENTITLEMENTS: Vector/Vector-push-$(VECTOR_PUSH_NATIVO).entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
-      # Los avisos push (APNs, migración 061 del backend): `aps-environment` del entitlement sale de acá.
+      # Con `VECTOR_PUSH_NATIVO: YES` (APNs, migración 061 del backend): `aps-environment` sale de acá.
       # Desde Xcode (Debug) los tokens son del APNs de desarrollo; TestFlight y el App Store (Release),
       # del de producción. `AvisosPush.entorno` le dice al backend cuál, con el mismo corte.
       configs:
@@ -49,6 +54,7 @@ targets:
           UIImageName: Isotipo
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
+        VectorPushNativo: $(VECTOR_PUSH_NATIVO)
         # Sólo para probar contra el backend falso en la Mac (127.0.0.1); internet sigue con HTTPS.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

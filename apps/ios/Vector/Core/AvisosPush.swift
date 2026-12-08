@@ -16,6 +16,7 @@ import UserNotifications
  - **`sandbox` o `produccion`** según cómo se compiló: Debug firma con `aps-environment` development
    (`project.yml`) y sus tokens sólo valen contra el APNs de desarrollo.
  - **Tocar un aviso** abre la pantalla con `Atajos.pedido(paraAviso:)`, que traduce la `url` de la web.
+ - **Sólo con el programa pago de Apple** (`disponible`): sin él no se pide el permiso ni se muestra nada.
  */
 @MainActor
 final class AvisosPush: ObservableObject {
@@ -39,6 +40,10 @@ final class AvisosPush: ObservableObject {
         #endif
     }
 
+    /// Si la app se firmó con `aps-environment` (`VECTOR_PUSH_NATIVO` en `project.yml`). Una cuenta gratis
+    /// de Apple no puede: entonces no se pide un permiso que no serviría para nada.
+    static let disponible = (Bundle.main.object(forInfoDictionaryKey: "VectorPushNativo") as? String) == "YES"
+
     var prendidos: Bool { [.authorized, .provisional, .ephemeral].contains(permiso) }
 
     func leerPermiso() async {
@@ -47,12 +52,14 @@ final class AvisosPush: ObservableObject {
 
     /// Con la sesión adentro: si ya dio permiso, vuelve a pedir el token (llega a `recibio(token:)`).
     func alEntrar() async {
+        guard AvisosPush.disponible else { return }
         await leerPermiso()
         if prendidos { UIApplication.shared.registerForRemoteNotifications() }
     }
 
     /// La primera vez que tiene sentido (la Red, un plan mandado). Si ya contestó, nada.
     func pedirSiHaceFalta() async {
+        guard AvisosPush.disponible else { return }
         await leerPermiso()
         guard permiso == .notDetermined else { return }
         await pedir()
@@ -60,6 +67,7 @@ final class AvisosPush: ObservableObject {
 
     /// El cartel de iOS. Con un sí, registra el dispositivo.
     func pedir() async {
+        guard AvisosPush.disponible else { return }
         let si = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
         await leerPermiso()
         if si { UIApplication.shared.registerForRemoteNotifications() }
