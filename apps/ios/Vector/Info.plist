@@ -29,6 +29,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Vector usa la cámara para fotografiar las firmas y los sellos de tu libro de vuelo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.</string>
 	<key>NSSupportsLiveActivities</key>

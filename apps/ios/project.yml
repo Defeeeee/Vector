@@ -50,6 +50,8 @@ targets:
         UIBackgroundModes:
           - location
         NSLocationWhenInUseUsageDescription: Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.
+        # Firmas del libro (Fase 5): la foto de una firma, un sello o una constancia.
+        NSCameraUsageDescription: Vector usa la cámara para fotografiar las firmas y los sellos de tu libro de vuelo.
         UIAppFonts:
           - plus-jakarta-sans-latin-wght-normal.ttf
           - ibm-plex-mono-latin-400-normal.ttf
