@@ -283,11 +283,14 @@ base8, fila8 = nueva_base([], **mapa)
 check("vuelo del Mapa con GPS del teléfono: avisa el despegue", barrer(base8, T0 + timedelta(minutes=2, seconds=50)) == 1 and enviados[-1][1] == "Federico despegó de SADM")
 check("...y el aterrizaje no se inventa (lo cierra el piloto)", barrer(base8, T0 + timedelta(minutes=30)) == 0)
 
-# Sin las claves VAPID, nada.
+# Sin las claves VAPID ni las de APNs (la 061), nada.
 av.avisos_configurados = lambda: False
+_apns_configurado = av.apns.configurado
+av.apns.configurado = lambda: False
 base9, _ = nueva_base(sin_volar + despegue)
-check("sin claves VAPID no se manda nada", barrer(base9, T0 + timedelta(minutes=34, seconds=20)) == 0)
+check("sin claves VAPID ni APNs no se manda nada", barrer(base9, T0 + timedelta(minutes=34, seconds=20)) == 0)
 av.avisos_configurados = lambda: True
+av.apns.configurado = _apns_configurado
 
 
 # --- aterrizar en otro aeródromo, el avión que reaparece y los tramos encadenados (migración 057) -------------------
