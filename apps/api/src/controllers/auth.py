@@ -1,9 +1,15 @@
 from litestar import Controller, post, get, status_codes, Request
-from litestar.exceptions import InternalServerException, NotAuthorizedException, TooManyRequestsException
+from litestar.exceptions import (
+    InternalServerException,
+    NotAuthorizedException,
+    ServiceUnavailableException,
+    TooManyRequestsException,
+)
 from supabase import Client
 from src.config import settings
 from src.supabase_client import SupabaseManager, establecer_sesion_de_auth
 from src.auth.security import AuthHandler
+from src.services.renovar_sesion import ParNuevo, RefreshInvalido, RefreshNoDisponible, renovar
 from src.models.auth import UserRegister, UserLogin, AuthResponse, PasswordRecover, PasswordUpdate, TokenRefresh
 
 # Las webs desde las que se acepta iniciar Google o recuperar contraseña: las dos conviven
@@ -186,24 +192,26 @@ class AuthController(Controller):
            navegaciones simultáneas con el token vencido: las dos canjean, las dos
            reciben lo mismo. Fuera de esa ventana la segunda recibe 401, y el 401
            acá significa "andá a login", no "reintentá".
+        3. **Desde el 2026-12-08 el canje se recuerda una hora** y lo que no es un
+           "no" de Supabase vuelve como 503: ver `services/renovar_sesion.py`.
 
         Sin guard a propósito: quien llama acá **no tiene** un access token válido
         —ése es justamente el motivo por el que llama—. La autorización es el
         refresh token mismo, que Supabase valida.
         """
+        def canjear(token: str) -> ParNuevo:
+            r = supabase_client.auth.refresh_session(token)
+            if not r.session or not r.user:
+                raise RuntimeError("Supabase no devolvió la sesión")
+            return ParNuevo(r.session.access_token, r.session.refresh_token, str(r.user.id))
+
+        # Sólo un "no" de Supabase es 401 ("andá a login"); lo demás es 503 y se reintenta con
+        # el mismo token, que se recuerda canjeado una hora (`services/renovar_sesion.py`).
         try:
-            auth_response = supabase_client.auth.refresh_session(data.refresh_token)
-        except Exception as e:
-            # Refresh token vencido, ya usado o revocado. Es el camino esperado
-            # cuando alguien vuelve después de 30 días, no un error del servidor.
-            error_msg = getattr(e, "message", str(e))
-            raise NotAuthorizedException(detail=f"Refresh failed: {error_msg}")
+            par = renovar(canjear, data.refresh_token)
+        except RefreshInvalido as e:
+            raise NotAuthorizedException(detail=f"Refresh failed: {e}")
+        except RefreshNoDisponible:
+            raise ServiceUnavailableException(detail="No se pudo renovar la sesión ahora. Probá de nuevo.")
 
-        if not auth_response.session or not auth_response.user:
-            raise NotAuthorizedException(detail="Refresh failed: no session returned")
-
-        return AuthResponse(
-            access_token=auth_response.session.access_token,
-            refresh_token=auth_response.session.refresh_token,
-            user_id=str(auth_response.user.id),
-        )
+        return AuthResponse(access_token=par.access_token, refresh_token=par.refresh_token, user_id=par.user_id)

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WidgetKit
 
 enum ErrorVector: LocalizedError {
@@ -20,7 +21,13 @@ enum ErrorVector: LocalizedError {
 /**
  La sesión: entrar, salir y pedir con el token. El access token de Supabase dura una hora; con un
  401 se canjea el refresh token **una sola vez** (son de un solo uso: cada canje devuelve un par nuevo
- y hay que guardar los dos, ver `/auth/refresh` del backend) y se reintenta. Si el canje falla, se sale.
+ y hay que guardar los dos, ver `/auth/refresh` del backend) y se reintenta.
+
+ **La sesión no se cierra sola salvo que el backend diga que el refresh token no vale** (su 401,
+ 2026-12-08): un 502 de un deploy, un corte de red o una respuesta rara dejan la sesión como está y
+ el próximo pedido vuelve a probar. Antes cualquier falla del canje mandaba al ingreso. El backend,
+ además, recuerda cada canje una hora: si la respuesta se perdió (en vuelo, sin señal), reintentar
+ con el token viejo devuelve el mismo par en vez de matar la sesión (`services/renovar_sesion.py`).
  */
 @MainActor
 final class Sesion: ObservableObject {
@@ -42,7 +49,14 @@ final class Sesion: ObservableObject {
 
     func arrancar() async {
         guard estado == .cargando else { return }
-        tokens = Llavero.leer()
+        var lectura = Llavero.lectura()
+        // Con el teléfono sin desbloquear desde que prendió, el llavero no contesta: no es "no hay
+        // sesión". Se espera al desbloqueo en vez de mostrar el ingreso.
+        while case .bloqueado = lectura {
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification) { break }
+            lectura = Llavero.lectura()
+        }
+        if case .tokens(let t) = lectura { tokens = t }
         #if DEBUG
         // Sólo en desarrollo: un token del backend falso para probar sin tipear (`simctl launch`).
         if let t = Config.desarrollo("VECTOR_TOKEN_PRUEBA") { tokens = Tokens(access: t, refresh: "", userId: "prueba") }
@@ -108,11 +122,12 @@ final class Sesion: ObservableObject {
         guard let t = tokens else { throw ErrorVector.sesionVencida }
         let (data, code) = try await conToken(url, t.access, metodo, cuerpo, tipo, espera)
         guard code == 401 else { return (data, code) }
+        // Sólo "tu refresh token no vale" cierra la sesión; cualquier otra falla se devuelve y la
+        // sesión queda para el próximo pedido.
         let nuevos: Tokens
-        do { nuevos = try await renovar(t) } catch ErrorVector.red { throw ErrorVector.red } catch { salir(); throw ErrorVector.sesionVencida }
-        let (d2, c2) = try await conToken(url, nuevos.access, metodo, cuerpo, tipo, espera)
-        if c2 == 401 { salir(); throw ErrorVector.sesionVencida }
-        return (d2, c2)
+        do { nuevos = try await renovar(t) } catch ErrorVector.sesionVencida { salir(); throw ErrorVector.sesionVencida }
+        // Un 401 con el token recién renovado es de esa ruta, no de la sesión: lo mira quien llama.
+        return try await conToken(url, nuevos.access, metodo, cuerpo, tipo, espera)
     }
 
     private func conToken(_ url: URL, _ access: String, _ metodo: String = "GET", _ cuerpo: Data? = nil,
@@ -140,16 +155,46 @@ final class Sesion: ObservableObject {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONEncoder().encode(["refresh_token": viejos.refresh])
             let (data, resp) = try await self.enviar(req)
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw ErrorVector.sesionVencida }
-            let r = try JSONDecoder().decode(RespuestaAuth.self, from: data)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            // El backend contesta 401 sólo cuando Supabase rechazó el token (vencido, usado, revocado).
+            if code == 401 { throw ErrorVector.sesionVencida }
+            guard code == 200, let r = try? JSONDecoder().decode(RespuestaAuth.self, from: data) else { throw ErrorVector.servidor(code) }
             return Tokens(access: r.access_token, refresh: r.refresh_token ?? viejos.refresh, userId: r.user_id ?? viejos.userId)
         }
         renovando = tarea
-        defer { renovando = nil }
+        // Si iOS suspende la app en el medio, que el canje termine y se guarde: un par nuevo que no
+        // se guarda deja al teléfono con un token ya usado.
+        let fondo = UIApplication.shared.beginBackgroundTask(withName: "Renovar la sesión")
+        defer {
+            renovando = nil
+            if fondo != .invalid { UIApplication.shared.endBackgroundTask(fondo) }
+        }
         let nuevos = try await tarea.value
+        // Si el llavero no lo guarda, el par vive en memoria; al reabrir, el token viejo recibe el
+        // mismo par del backend durante una hora.
         Llavero.guardar(nuevos)
         tokens = nuevos
         return nuevos
+    }
+
+    /// Al volver a la app: si el token vence en menos de 10 minutos se renueva ya, en tierra y con
+    /// red, en vez de en el aire en el próximo pedido del vuelo compartido.
+    func renovarSiPorVencer() async {
+        guard estado == .adentro, let t = tokens, !t.refresh.isEmpty,
+              let vence = Sesion.vencimiento(t.access), vence.timeIntervalSinceNow < 600 else { return }
+        do { _ = try await renovar(t) } catch ErrorVector.sesionVencida { salir() } catch {}
+    }
+
+    /// El `exp` del JWT, sin verificar la firma (eso lo hace el backend): sólo para saber cuándo renovar.
+    nonisolated static func vencimiento(_ jwt: String) -> Date? {
+        let partes = jwt.split(separator: ".")
+        guard partes.count == 3 else { return nil }
+        var b = partes[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        b += String(repeating: "=", count: (4 - b.count % 4) % 4)
+        guard let d = Data(base64Encoded: b),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let exp = o["exp"] as? Double else { return nil }
+        return Date(timeIntervalSince1970: exp)
     }
 
     private func enviar(_ req: URLRequest) async throws -> (Data, URLResponse) {

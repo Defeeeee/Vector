@@ -157,6 +157,11 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: "dummy-key"
         run: python test_importaciones_libro.py
 
+      # Offline: el canje del refresh token con un Supabase de mentira. Un tropiezo
+      # no es 401 y una respuesta perdida no mata la sesión.
+      - name: Renovar la sesión
+        run: python test_renovar_sesion.py
+
       # Offline: arma su propio árbol de PDF en un directorio temporal. Lo que
       # importa de verdad es que no se pueda escapar de la carpeta configurada
       # con `../` en la categoría o el nombre de archivo.

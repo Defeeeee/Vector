@@ -25,6 +25,7 @@ struct VectorApp: App {
 struct RaizView: View {
     @EnvironmentObject var sesion: Sesion
     @EnvironmentObject var grabador: Grabador
+    @Environment(\.scenePhase) private var fase
 
     var body: some View {
         ZStack {
@@ -53,6 +54,9 @@ struct RaizView: View {
                 grabador.compartir(.init(id: c.id, token: c.token))
             }
             #endif
+        }
+        .onChange(of: fase) { _, f in
+            if f == .active { Task { await sesion.renovarSiPorVencer() } }
         }
         // Los widgets y los controles abren la app con `vector://…` (`Atajos.pedido(paraURL:)`).
         .onOpenURL { url in
