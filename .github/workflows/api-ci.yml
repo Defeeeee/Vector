@@ -160,6 +160,9 @@ jobs:
       # Offline: el canje del refresh token con un Supabase de mentira. Un tropiezo
       # no es 401 y una respuesta perdida no mata la sesión.
       - name: Renovar la sesión
+        env:
+          SUPABASE_URL: "https://dummy.supabase.co"
+          SUPABASE_PUBLISHABLE_KEY: "dummy-key"
         run: python test_renovar_sesion.py
 
       # Offline: arma su propio árbol de PDF en un directorio temporal. Lo que

@@ -163,7 +163,9 @@ class AuthController(Controller):
                 error_msg = e.message
             raise NotAuthorizedException(f"Login failed: {error_msg}")
 
-    @post("/refresh")
+    # 200 y no el 201 que Litestar pone a los POST: la app de iOS hasta la versión del 2026-12-08
+    # pedía exactamente 200 al renovar, y con el 201 te mostraba un error (antes, te sacaba).
+    @post("/refresh", status_code=200)
     async def refresh(self, supabase_client: Client, data: TokenRefresh) -> AuthResponse:
         """
         Canjea un refresh token por un par nuevo. **La sesión de Vector no se

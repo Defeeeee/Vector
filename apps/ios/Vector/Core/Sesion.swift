@@ -158,7 +158,7 @@ final class Sesion: ObservableObject {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             // El backend contesta 401 sólo cuando Supabase rechazó el token (vencido, usado, revocado).
             if code == 401 { throw ErrorVector.sesionVencida }
-            guard code == 200, let r = try? JSONDecoder().decode(RespuestaAuth.self, from: data) else { throw ErrorVector.servidor(code) }
+            guard (200..<300).contains(code), let r = try? JSONDecoder().decode(RespuestaAuth.self, from: data) else { throw ErrorVector.servidor(code) }
             return Tokens(access: r.access_token, refresh: r.refresh_token ?? viejos.refresh, userId: r.user_id ?? viejos.userId)
         }
         renovando = tarea

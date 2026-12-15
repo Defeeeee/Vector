@@ -1,4 +1,8 @@
 """renovar_sesion: un tropiezo no cierra la sesión y una respuesta perdida no la mata."""
+import os
+
+os.environ.setdefault("SUPABASE_URL", "https://dummy.supabase.co")
+os.environ.setdefault("SUPABASE_PUBLISHABLE_KEY", "dummy-key")
 from supabase_auth.errors import AuthApiError, AuthRetryableError
 
 from src.services import renovar_sesion as rs
@@ -73,7 +77,14 @@ def test_solo_un_no_de_supabase_es_invalido():
     assert renovar(sb, "r1").refresh_token == "r2"  # el token sigue sirviendo
 
 
+def test_refresh_contesta_200():
+    # Litestar pone 201 a los POST; la app de iOS instalada pide exactamente 200 (2026-12-15).
+    from src.controllers.auth import AuthController
+    assert AuthController.refresh.status_code == 200
+
+
 if __name__ == "__main__":
+    test_refresh_contesta_200()
     test_respuesta_perdida_devuelve_el_mismo_par()
     test_pasada_la_hora_se_pregunta_de_nuevo()
     test_canjear_el_nuevo_olvida_el_viejo()
