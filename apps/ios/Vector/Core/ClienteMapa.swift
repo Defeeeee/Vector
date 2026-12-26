@@ -57,4 +57,21 @@ extension Sesion {
         guard let d = try? await pedir(c.url!) else { return nil }
         return try? JSONDecoder().decode(Trafico.self, from: d)
     }
+
+    /// El viento pronosticado a mitad de cada tramo, a la hora en que se pasa saliendo ahora (`/api/viento`).
+    func vientos(_ tramos: [TramoRuta], altitudFt: Double) async throws -> [Viento?] {
+        struct Pedido: Encodable { struct P: Encodable { let lat: Double; let lon: Double; let hora: String }; let puntos: [P]; let altitudFt: Double }
+        struct Respuesta: Decodable { let puntos: [Viento?] }
+        var minutos = 0.0
+        let f = ISO8601DateFormatter()
+        let puntos = tramos.map { t -> Pedido.P in
+            let m = Nav.puntoDesde(t.desde.punto, Nav.rumboVerdadero(t.desde.punto, t.hasta.punto), t.nm / 2)
+            let hora = Date.now.addingTimeInterval((minutos + (t.minutos ?? 0) / 2) * 60)
+            minutos += t.minutos ?? 0
+            return .init(lat: m.lat, lon: m.lon, hora: f.string(from: hora))
+        }
+        let (d, code) = try await enviar("POST", Config.web.appending(path: "api/viento"), cuerpo: Pedido(puntos: puntos, altitudFt: altitudFt))
+        guard code == 200 else { throw ErrorVector.servidor(code) }
+        return try Decodificar.json(Respuesta.self, d).puntos
+    }
 }

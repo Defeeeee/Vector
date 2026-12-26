@@ -3,7 +3,7 @@
 App nativa en SwiftUI para iPhone y iPad (iOS 18 o más), **en desarrollo**: se instala desde Xcode,
 no está en el App Store.
 
-## Qué hace hoy (0.1.0)
+## Qué hace hoy (0.11.0)
 
 - **Ingreso** con email y contraseña (`auth.vectoraero.ar/login`). Los tokens van al llavero y el
   access token se renueva solo con un 401 (`/refresh`; los refresh token son de un solo uso).
@@ -13,6 +13,11 @@ no está en el App Store.
   la app no repite en Swift las reglas de la RAAC (invariante 6).
 - **Bitácora**: el libro por mes, de a 50, con búsqueda y el detalle de cada vuelo
   (`api.vectoraero.ar/flights/history`). Las horas en UTC, como la web.
+- **Mapa** (0.11): una sola pantalla para preparar y volar, a pantalla completa. Se toca un punto para ver qué
+  hay y sumarlo, se arrastra la línea de la ruta, y en vuelo se cambia igual ("Directo", con "Deshacer"). 20 capas
+  combinables (cartas del AIP y nubes con opacidad, METAR, tráfico, espacios, puntos), perfil con el terreno,
+  combustible con la reserva y 8 casilleros de instrumentos que se eligen tocándolos. En pantalla ancha, un panel fijo.
+  Fuentes de afuera: aviationweather.gov, NASA GIBS y Terrain Tiles (AWS).
 - **Cuenta**: el perfil, links a lo que sigue en la web y cerrar sesión.
 
 ## Armar el proyecto
@@ -43,6 +48,22 @@ Volvé a correr `xcodegen generate` cuando agregues o muevas un archivo.
 Con una cuenta gratuita de Apple la app deja de abrir a los **7 días** y hay que volver a darle Run;
 con el programa pago (USD 99/año) dura un año y se puede pasar por TestFlight.
 
+### A distancia, por Tailscale
+
+Con el equipo en otra red, sin cable y sin programa pago. Una vez, con el equipo en el mismo Wi-Fi que la Mac:
+
+```bash
+apps/ios/scripts/instalar-remoto.py anotar ipad <IP de Tailscale>
+```
+
+Después, desde cualquier red (compila e instala; el equipo desbloqueado, con Tailscale y en algún Wi-Fi):
+
+```bash
+apps/ios/scripts/instalar-remoto.py instalar ipad
+```
+
+Cómo funciona y por qué, en el encabezado del script.
+
 ## Probar sin tocar producción
 
 Con el backend falso y la web local (`backend-falso` y `vector-falso` de `.claude/launch.json`), en
@@ -54,7 +75,8 @@ SIMCTL_CHILD_VECTOR_AUTH_URL=http://127.0.0.1:7599/api SIMCTL_CHILD_VECTOR_API_U
 
 La cuenta de prueba es la de `apps/web/marketing/recursos/backend-falso.mjs`. En compilaciones Debug,
 `VECTOR_TOKEN_PRUEBA` entra con un token sin pasar por el ingreso. En Xcode, las mismas variables
-van en el esquema (Run → Arguments → Environment Variables).
+van en el esquema (Run → Arguments → Environment Variables). Para el Mapa: `VECTOR_PESTANA 4`, `VECTOR_MAPA_RUTA`,
+`VECTOR_MAPA_HOJA`, `VECTOR_MAPA_CAPAS` y `VECTOR_CARTAS_URL` (el backend falso no tiene cartas).
 
 ## Cómo está armada
 
@@ -66,6 +88,8 @@ van en el esquema (Run → Arguments → Environment Variables).
 | `Vector/Core/AvisosPush.swift` | Los avisos push nativos (APNs): el permiso, el token al backend (`POST /push/apns`, migración 061) y qué hacer al tocar uno (`Atajos.pedido(paraAviso:)`). |
 | `Vector/Core/Cliente.swift` | Lo que se le pide a Vector. |
 | `Vector/Modelos/` | Lo que vuelve, en `Decodable`. |
+| `Vector/Mapa/` | `MapaVector` (MKMapView: dibujo, toques y arrastre), las capas, las cartas y el terreno. |
+| `Vector/Vuelo/` | Lo que anda sin red: el catálogo de puntos, la ruta editable, el grabador y con quién hablás. |
 | `Vector/Pantallas/` | Ingreso, inicio, bitácora, cuenta. |
 | `Vector/Estilo/Tema.swift` | Colores, Plus Jakarta Sans e IBM Plex Mono (pasadas a TTF desde `apps/web/src/app/fonts`), rótulos y bloques sin cajas. |
 

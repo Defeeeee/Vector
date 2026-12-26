@@ -26,6 +26,8 @@ struct RaizView: View {
     @EnvironmentObject var sesion: Sesion
     @EnvironmentObject var grabador: Grabador
     @Environment(\.scenePhase) private var fase
+    /// El Mapa la pide; adentro, la suya es la de `PrincipalView`.
+    @StateObject private var sinSesion = Navegacion(pestana: 4)
 
     var body: some View {
         ZStack {
@@ -35,7 +37,7 @@ struct RaizView: View {
                 Image("Isotipo").resizable().scaledToFit().frame(width: 72)
             case .afuera where grabador.estado != .quieto:
                 // Grabando un vuelo no se pide la sesión: en el aire puede no haber red para renovarla.
-                PantallaDeVuelo()
+                MapaView().environmentObject(sinSesion)
             case .afuera:
                 IngresoView()
             case .adentro:

@@ -20,10 +20,10 @@ struct PrincipalView: View {
                 NavigationStack { BitacoraView() }
             }
             Tab("Mapa", systemImage: "map.fill", value: 4) {
-                NavigationStack { MapaView(irAVolar: { navegacion.pestana = 2 }) }.id(navegacion.reinicioMapa)
+                NavigationStack { MapaView() }
             }
-            Tab("Volar", systemImage: "location.north.line.fill", value: 2) {
-                NavigationStack { VolarView() }
+            Tab("Planes", systemImage: "doc.text.fill", value: 2) {
+                NavigationStack { PlanesView() }
             }
             // La búsqueda de aeródromos es la pestaña de buscar de iOS, aparte de las secciones. La cuenta
             // se abre desde el inicio: con seis pestañas, iOS las metía en «More».
@@ -33,13 +33,10 @@ struct PrincipalView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .environmentObject(navegacion)
-        // Grabando, el modo vuelo tapa todo; al terminar se vuelve a Volar con el resumen.
-        .fullScreenCover(isPresented: Binding(get: { grabador.estado != .quieto }, set: { _ in })) {
-            PantallaDeVuelo().preferredColorScheme(.dark)
-        }
-        .onChange(of: grabador.estado) { if grabador.estado != .quieto { navegacion.pestana = 2 } }
+        // El vuelo se ve en el Mapa; las demás pestañas (la ficha de un aeródromo, el plan) quedan a mano.
+        .onChange(of: grabador.estado) { if grabador.estado == .grabando { navegacion.pestana = 4 } }
         .onAppear {
-            if grabador.estado != .quieto { navegacion.pestana = 2 }
+            if grabador.estado != .quieto { navegacion.pestana = 4 }
             atender(atajos.pedido)
         }
         // Siri, Spotlight o el botón de Acción (`Core/Atajos.swift`).
@@ -71,7 +68,7 @@ struct PrincipalView: View {
         atajos.pedido = nil
         switch p {
         case .registrar: navegacion.pestana = 0; registrar = true
-        case .volar: navegacion.pestana = 2
+        case .volar: navegacion.pestana = 4; navegacion.pedirVolar = true
         case .mapa: navegacion.pestana = 4
         case .resumen: resumen = true
         case .bitacora: navegacion.pestana = 1

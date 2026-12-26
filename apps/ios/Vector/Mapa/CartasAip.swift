@@ -27,8 +27,11 @@ final class CapaCarta: MKTileOverlay {
     private let limites: MKMapRect
     override var boundingMapRect: MKMapRect { limites }
 
+    /// Con el backend falso no hay cartas: VECTOR_CARTAS_URL toma las publicadas.
+    private static var origen: URL { Config.desarrollo("VECTOR_CARTAS_URL").flatMap(URL.init(string:)) ?? Config.web }
+
     static func url(_ carta: String, airac: String, z: Int, x: Int, y: Int) -> URL {
-        var c = URLComponents(url: Config.web.appending(path: "api/cartas/\(carta)/\(z)/\(x)/\(y)"), resolvingAgainstBaseURL: false)!
+        var c = URLComponents(url: origen.appending(path: "api/cartas/\(carta)/\(z)/\(x)/\(y)"), resolvingAgainstBaseURL: false)!
         c.queryItems = [.init(name: "airac", value: airac)]
         return c.url!
     }
@@ -91,8 +94,8 @@ final class CapaCarta: MKTileOverlay {
         return out
     }
 
-    /// Baja las teselas de la ruta que no están guardadas. Devuelve cuántas quedaron en el teléfono.
-    static func guardarParaVolar(_ cartas: DatosVuelo.Cartas, _ puntos: [Punto], progreso: @escaping @MainActor (Int, Int) -> Void) async -> Int {
+    /// Baja las teselas de la ruta que no están guardadas. Devuelve cuántas quedaron en el teléfono y cuántas eran.
+    static func guardarParaVolar(_ cartas: DatosVuelo.Cartas, _ puntos: [Punto], progreso: @escaping @MainActor (Int, Int) -> Void) async -> (Int, Int) {
         let todas = cartas.capas.flatMap { c in teselasDeRuta(c, puntos).map { (c.id, $0.z, $0.x, $0.y) } }
         var listas = 0
         for (i, t) in todas.enumerated() {
@@ -101,11 +104,12 @@ final class CapaCarta: MKTileOverlay {
                 listas += 1
             } else if let (d, r) = try? await URLSession.shared.data(from: url(t.0, airac: cartas.airac, z: t.1, x: t.2, y: t.3)) {
                 // 404 = fuera de la carta: no hay nada que guardar, cuenta como lista.
-                if (r as? HTTPURLResponse)?.statusCode == 200 { guardar(d, en: archivo) }
-                listas += 1
+                let codigo = (r as? HTTPURLResponse)?.statusCode
+                if codigo == 200 { guardar(d, en: archivo) }
+                if codigo == 200 || codigo == 404 { listas += 1 }
             }
             if i % 20 == 0 || i == todas.count - 1 { await progreso(i + 1, todas.count) }
         }
-        return listas
+        return (listas, todas.count)
     }
 }

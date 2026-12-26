@@ -37,6 +37,9 @@ struct DatosVuelo: Codable {
         var controlado: Bool?
         var canal: [String]
         var torre: Radio?
+        /// Desde la 0.11: la variación oeste (MADHEL) y el tamaño (L, M, S), para los rumbos y para dibujarlo.
+        var variacionW: Double?
+        var tamano: String = "S"
 
         init(from decoder: Decoder) throws {
             var c = try decoder.unkeyedContainer()
@@ -48,12 +51,16 @@ struct DatosVuelo: Codable {
             controlado = try c.decodeIfPresent(Bool.self)
             canal = try c.decode([String].self)
             torre = try c.decodeIfPresent(Radio.self)
+            // Un paquete de antes de la 0.11 termina acá.
+            if !c.isAtEnd { variacionW = try c.decodeIfPresent(Double.self) }
+            if !c.isAtEnd { tamano = try c.decode(String.self) }
         }
 
         func encode(to encoder: Encoder) throws {
             var c = encoder.unkeyedContainer()
             try c.encode(icao); try c.encode(local); try c.encode(nombre); try c.encode(lat); try c.encode(lon)
             try c.encode(controlado); try c.encode(canal); try c.encode(torre)
+            try c.encode(variacionW); try c.encode(tamano)
         }
 
         /// Lo que se escribe en la ruta: el OACI y, si no tiene, el designador local.
@@ -97,6 +104,8 @@ struct DatosVuelo: Codable {
         var fuera: Regla
         var surDentroNm: Double?
         var informacion: String?
+        /// La franja con su ancho, para dibujarla (0.11).
+        var banda: [[Double]]?
     }
 
     struct SectorVfr: Codable {
@@ -130,6 +139,12 @@ struct DatosVuelo: Codable {
     var firs: [Fir]
     var corredores: [Corredor]
     var sectores: [SectorVfr]
+    /// Desde la 0.11 (`Vuelo/Catalogo.swift`): los puntos de una ruta que no son aeródromos.
+    var radioayudas: [Radioayuda]?
+    var fixes: [Fix]?
+    var puntosVfr: [PuntoVfr]?
+    var aerovias: [Aerovia]?
+    var visuales: Visuales?
 
     /// Sube sólo si cambia la forma (`ESQUEMA_DATOS_VUELO` de la web).
     static let esquemaConocido = 1

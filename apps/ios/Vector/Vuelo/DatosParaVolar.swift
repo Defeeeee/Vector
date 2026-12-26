@@ -16,14 +16,20 @@ final class DatosParaVolar: ObservableObject {
     private static var archivo: URL { URL.applicationSupportDirectory.appending(path: "datos-vuelo.json") }
     private static let cada: TimeInterval = 24 * 3600
 
+    /// Los puntos por su código, para ubicar una ruta sin red.
+    private(set) var catalogo = Catalogo(nil)
+
     private init() {
-        if let d = try? Data(contentsOf: Self.archivo), let v = Self.leer(d) {
+        // Lo guardado por una versión anterior de la app no trae los puntos de ruta: ahí vale más la copia
+        // que vino con ésta.
+        if let d = try? Data(contentsOf: Self.archivo), let v = Self.leer(d), v.fixes != nil {
             datos = v
             bajadoEn = (try? FileManager.default.attributesOfItem(atPath: Self.archivo.path)[.modificationDate]) as? Date
         } else if let url = Bundle.main.url(forResource: "datos-vuelo", withExtension: "json"),
                   let d = try? Data(contentsOf: url) {
             datos = Self.leer(d)
         }
+        catalogo = Catalogo(datos)
     }
 
     private static func leer(_ d: Data) -> DatosVuelo? {
@@ -37,10 +43,12 @@ final class DatosParaVolar: ObservableObject {
         var pedido = URLRequest(url: Config.web.appending(path: "api/app/datos-vuelo"))
         pedido.timeoutInterval = 30
         guard let (d, r) = try? await URLSession.shared.data(for: pedido),
-              (r as? HTTPURLResponse)?.statusCode == 200, let v = Self.leer(d) else { return }
+              (r as? HTTPURLResponse)?.statusCode == 200, let v = Self.leer(d),
+              v.fixes != nil || datos?.fixes == nil else { return }
         try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
         try? d.write(to: Self.archivo, options: .atomic)
         datos = v
+        catalogo = Catalogo(v)
         bajadoEn = .now
     }
 }
@@ -82,33 +90,39 @@ enum RutaEscrita {
         var variacionW: Double?
     }
 
-    /// Con red, cada token se resuelve contra `/api/puntos` (aerovías, fixes, radioayudas,
-    /// coordenadas). Sin red, sólo los aeródromos, con el paquete del teléfono.
-    static func resolver(_ texto: String, datos: DatosVuelo?) async -> Resultado {
+    /// Cada token, con el catálogo del teléfono (la misma precedencia que `/api/puntos`); lo que no está
+    /// (un aeródromo de afuera, un radial) se le pregunta a la web, si hay red.
+    @MainActor
+    static func paradas(_ texto: String, catalogo: Catalogo) async -> [RutaEditable.Parada] {
         let tk = tokens(texto)
-        var puntos: [PuntoRuta] = []
-        var sinUbicar: [String] = []
-        var variacion: Double?
-        func agregar(_ p: PuntoRuta) {
-            if let u = puntos.last, u.codigo == p.codigo, abs(u.lat - p.lat) < 1e-6 { return }
-            puntos.append(p)
-        }
+        var out: [RutaEditable.Parada] = []
         for (i, t) in tk.enumerated() {
-            let aerovia = esAerovia(t)
-            if let r = await preguntar(t, desde: aerovia && i > 0 ? tk[i - 1] : "", hasta: aerovia && i + 1 < tk.count ? tk[i + 1] : "") {
-                if variacion == nil { variacion = r.variacionW }
-                if r.clase == "aerovia" {
-                    for p in r.tramo ?? [] { agregar(PuntoRuta(codigo: p.codigo, nombre: p.label, lat: p.lat, lon: p.lon)) }
+            let antes = i > 0 ? tk[i - 1] : "", despues = i + 1 < tk.count ? tk[i + 1] : ""
+            if esAerovia(t) {
+                if let tramo = catalogo.via(t, desde: antes, hasta: despues) {
+                    out.append(.init(token: t, puntos: tramo, esVia: true))
+                } else if let r = await preguntar(t, desde: antes, hasta: despues), r.clase == "aerovia" {
+                    out.append(.init(token: t, puntos: (r.tramo ?? []).map { PuntoRuta(codigo: $0.codigo, nombre: $0.label, lat: $0.lat, lon: $0.lon) }, esVia: true))
                 } else {
-                    agregar(PuntoRuta(codigo: r.codigo, nombre: r.label, lat: r.lat, lon: r.lon))
+                    out.append(.init(token: t, puntos: [], sinUbicar: true))
                 }
-            } else if let a = datos?.aerodromos.first(where: { $0.icao == t || $0.local == t }) {
-                agregar(PuntoRuta(codigo: t, nombre: a.nombre, lat: a.lat, lon: a.lon))
+            } else if let p = catalogo.punto(t) {
+                out.append(.init(token: t, puntos: [p]))
+            } else if let r = await preguntar(t, desde: "", hasta: "") {
+                out.append(.init(token: t, puntos: [PuntoRuta(codigo: r.codigo, nombre: r.label, lat: r.lat, lon: r.lon)]))
             } else {
-                sinUbicar.append(t)
+                out.append(.init(token: t, puntos: [], sinUbicar: true))
             }
         }
-        return Resultado(puntos: puntos, sinUbicar: sinUbicar, variacionW: variacion)
+        return out
+    }
+
+    /// Lo mismo, ya como puntos (para el grabador).
+    @MainActor
+    static func resolver(_ texto: String, datos: DatosVuelo?) async -> Resultado {
+        let catalogo = DatosParaVolar.shared.catalogo
+        let r = RutaEditable(paradas: await paradas(texto, catalogo: catalogo))
+        return Resultado(puntos: r.puntos, sinUbicar: r.sinUbicar, variacionW: r.puntos.first.flatMap { catalogo.variacionW(cerca: $0.punto) })
     }
 
     private static func preguntar(_ q: String, desde: String, hasta: String) async -> PuntoResuelto? {

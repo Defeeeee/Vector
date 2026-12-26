@@ -2,7 +2,12 @@ import type { armarMapa } from "./mapa-datos";
 import { rangoEnPies } from "./firs";
 import { AIRAC_CARTAS, CAPAS_CARTAS, type CapaCarta } from "./cartas-aip";
 import { RESERVA_VFR_DIURNO_MIN, RESERVA_VFR_NOCTURNO_MIN } from "./combustible";
-import { etiquetaCorredor, informacionCorredor, reglas, SUR_DEL_2, type CorredorVfr } from "./corredores-vfr";
+import { etiquetaCorredor, informacionCorredor, puntosVfr, reglas, SUR_DEL_2, type CorredorVfr } from "./corredores-vfr";
+import { getAirport } from "./airports";
+import { allAerovias } from "./aerovias";
+import { allFixes } from "./fixes";
+import { frecuencia } from "./puntos";
+import { VISUALES, type DatosAerodromoVisual } from "./procedimientos-visuales";
 
 /**
  * **Lo que la app de iOS necesita para volar sin red** (plan 12, 0.5): los espacios aéreos, las FIR,
@@ -22,8 +27,8 @@ type Mapa = ReturnType<typeof armarMapa>;
 export interface DatosVuelo {
   esquema: number;
   version: string;
-  /** [icao, local, nombre, lat, lon, controlado, canal de llamada, torre] */
-  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null][];
+  /** [icao, local, nombre, lat, lon, controlado, canal de llamada, torre, variación oeste (MADHEL), tamaño] */
+  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null, number | null, string][];
   espacios: {
     id: string;
     tipo: "ATZ" | "CTR" | "TMA";
@@ -55,7 +60,23 @@ export interface DatosVuelo {
     /** El Nº 2 de Baires: del lado sur del eje, dentro de la CTR, sólo esto (ENR 3.3). */
     surDentroNm: number | null;
     informacion: string | null;
+    /** La franja con su ancho de verdad, para dibujarla (`bandaDeCorredor`). */
+    banda: [number, number][];
   }[];
+  /**
+   * Los puntos de una ruta que no son aeródromos (app 0.11): con esto el teléfono ubica la ruta entera
+   * sin red, con la misma precedencia que `/api/puntos` (aeródromo, radioayuda, fix), y los dibuja.
+   */
+  /** [ident, tipo, nombre, lat, lon, frecuencia ya escrita] */
+  radioayudas: [string, string, string, number, number, string | null][];
+  /** [designador, lat, lon] */
+  fixes: [string, number, number][];
+  /** [código que se escribe en la ruta, nombre, lat, lon] */
+  puntosVfr: [string, string, number, number][];
+  /** [designador, puntos en orden] */
+  aerovias: [string, string[]][];
+  /** Los procedimientos visuales de Morón (indicativos: vale la carta). */
+  visuales: Pick<DatosAerodromoVisual, "fuente" | "precision" | "procedimientos" | "referencias" | "vias" | "fuenteVias">;
   sectores: { nombre: string; poligono: [number, number][]; techoFt: number; informacion: string | null }[];
   /** Las cartas del AIP que se ven en el Mapa (`lib/cartas-aip.ts`): el ciclo va en la URL de cada tesela. */
   cartas: { airac: string; capas: CapaCarta[] };
@@ -75,12 +96,13 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
     esquema: ESQUEMA_DATOS_VUELO,
     version,
     aerodromos: mapa.aerodromos.map((f) => {
-      const [icao, local, nombre, lat, lon, , controlado, canal, torre] = f as unknown as [
+      const [icao, local, nombre, lat, lon, tamano, controlado, canal, torre] = f as unknown as [
         string, string, string, number, number, unknown, boolean | null, { mhz: string[] } | null,
         { distintivo: string; sectores: { nombre: string | null; mhz: string[] }[] } | null,
       ];
       const canales = canal?.mhz ?? [];
-      return [icao, local, nombre, lat, lon, controlado, canales, torre ? { distintivo: torre.distintivo, mhz: mhzDe(torre) } : null];
+      return [icao, local, nombre, lat, lon, controlado, canales, torre ? { distintivo: torre.distintivo, mhz: mhzDe(torre) } : null,
+        getAirport(icao || local)?.variacionW ?? null, String(tamano ?? "S")];
     }),
     espacios: mapa.espacios.map((e) => {
       const r = rangoEnPies(e.limites);
@@ -114,8 +136,20 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
         fuera: r.fuera,
         surDentroNm: c.zona !== "cordoba" && c.numero === "2" ? SUR_DEL_2 : null,
         informacion: informacionCorredor(c as CorredorVfr),
+        banda: c.banda as [number, number][],
       };
     }),
+    radioayudas: mapa.radioayudas.map((r) => {
+      const [ident, tipo, nombre, lat, lon, khz] = r as [string, string, string, number, number, number | null];
+      return [ident, tipo, nombre, lat, lon, frecuencia(khz ?? undefined, tipo)];
+    }),
+    fixes: allFixes().map((f) => [f.designador, f.lat, f.lon]),
+    puntosVfr: [...puntosVfr(mapa.vfr.corredores as CorredorVfr[])].map(([codigo, p]) => [codigo, p.nombre, p.lat, p.lon]),
+    aerovias: allAerovias().map((a) => [a.designador, a.puntos]),
+    visuales: {
+      fuente: VISUALES.fuente, precision: VISUALES.precision, procedimientos: VISUALES.procedimientos,
+      referencias: VISUALES.referencias, vias: VISUALES.vias, fuenteVias: VISUALES.fuenteVias,
+    },
     sectores: mapa.vfr.sectores.map((s) => ({ nombre: s.nombre, poligono: s.poligono as [number, number][], techoFt: s.techoFt, informacion: s.informacion })),
     cartas: { airac: AIRAC_CARTAS, capas: CAPAS_CARTAS },
     reservaVfr: { diurnoMin: RESERVA_VFR_DIURNO_MIN, nocturnoMin: RESERVA_VFR_NOCTURNO_MIN, fuente: "RAAC 91.151(a)" },

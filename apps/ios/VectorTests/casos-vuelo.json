@@ -2958,5 +2958,268 @@
     "eteMin": 0.26678826184943566
    }
   }
+ ],
+ "puntos": [
+  {
+   "token": "SADF",
+   "resultado": {
+    "codigo": "SADF",
+    "lat": -34.4532,
+    "lon": -58.5896
+   }
+  },
+  {
+   "token": "FDO",
+   "resultado": {
+    "codigo": "FDO",
+    "lat": -34.4532,
+    "lon": -58.5896
+   }
+  },
+  {
+   "token": "SADM",
+   "resultado": {
+    "codigo": "SADM",
+    "lat": -34.6763,
+    "lon": -58.6428
+   }
+  },
+  {
+   "token": "MOR",
+   "resultado": {
+    "codigo": "MOR",
+    "lat": -34.6763,
+    "lon": -58.6428
+   }
+  },
+  {
+   "token": "BCA",
+   "resultado": {
+    "codigo": "BCA",
+    "lat": -38.725,
+    "lon": -62.1693
+   }
+  },
+  {
+   "token": "EZE",
+   "resultado": {
+    "codigo": "EZE",
+    "lat": -34.8222,
+    "lon": -58.5358
+   }
+  },
+  {
+   "token": "UGIMI",
+   "resultado": {
+    "codigo": "UGIMI",
+    "lat": -34.98278,
+    "lon": -56.88389
+   }
+  },
+  {
+   "token": "AKNOS",
+   "resultado": {
+    "codigo": "AKNOS",
+    "lat": -38.00139,
+    "lon": -62.88444
+   }
+  },
+  {
+   "token": "SAZM",
+   "resultado": {
+    "codigo": "SAZM",
+    "lat": -37.9342,
+    "lon": -57.5733
+   }
+  },
+  {
+   "token": "MDP",
+   "resultado": {
+    "codigo": "MDP",
+    "lat": -37.9342,
+    "lon": -57.5733
+   }
+  },
+  {
+   "token": "GEZ",
+   "resultado": {
+    "codigo": "GEZ",
+    "lat": -34.6803,
+    "lon": -59.0358
+   }
+  },
+  {
+   "token": "S34.4091/W58.6847",
+   "resultado": {
+    "codigo": "S34.4091/W58.6847",
+    "lat": -34.4091,
+    "lon": -58.6847
+   }
+  },
+  {
+   "token": "CBA",
+   "resultado": {
+    "codigo": "CBA",
+    "lat": -31.3123,
+    "lon": -64.2083
+   }
+  },
+  {
+   "token": "SIS",
+   "resultado": {
+    "codigo": "SIS",
+    "lat": -27.4499,
+    "lon": -59.0561
+   }
+  },
+  {
+   "token": "NOEXISTE",
+   "resultado": null
+  }
+ ],
+ "vias": [
+  {
+   "desde": "PAPIX",
+   "via": "A314",
+   "hasta": "EZE",
+   "resultado": []
+  },
+  {
+   "desde": "UGIMI",
+   "via": "A306",
+   "hasta": "EZE",
+   "resultado": [
+    "PTA"
+   ]
+  },
+  {
+   "desde": "EZE",
+   "via": "A306",
+   "hasta": "UGIMI",
+   "resultado": [
+    "PTA"
+   ]
+  },
+  {
+   "desde": "ARPAS",
+   "via": "A428",
+   "hasta": "IMBAK",
+   "resultado": [
+    "FSA",
+    "DIGET",
+    "SIS",
+    "BURSA",
+    "DAMIS",
+    "KILIP",
+    "TODES"
+   ]
+  },
+  {
+   "desde": "GUA",
+   "via": "A428",
+   "hasta": "SIS",
+   "resultado": [
+    "DALAB",
+    "IMBAK",
+    "TODES",
+    "KILIP",
+    "DAMIS",
+    "BURSA"
+   ]
+  },
+  {
+   "desde": "SADF",
+   "via": "A428",
+   "hasta": "SIS",
+   "resultado": null
+  }
+ ],
+ "aqui": {
+  "lat": -34.55,
+  "lon": -58.8
+ },
+ "directos": [
+  {
+   "tokens": [
+    "SADF",
+    "SADM",
+    "SADF"
+   ],
+   "destino": "SADF",
+   "desde": 1,
+   "resultado": [
+    "S34.5500/W58.8000",
+    "SADF"
+   ]
+  },
+  {
+   "tokens": [
+    "SADF",
+    "SADM",
+    "SADF"
+   ],
+   "destino": "SADM",
+   "desde": 1,
+   "resultado": [
+    "S34.5500/W58.8000",
+    "SADM",
+    "SADF"
+   ]
+  },
+  {
+   "tokens": [
+    "SADF",
+    "UGIMI",
+    "SAAK"
+   ],
+   "destino": "SAAK",
+   "desde": 0,
+   "resultado": [
+    "S34.5500/W58.8000",
+    "SAAK"
+   ]
+  },
+  {
+   "tokens": [
+    "SADF",
+    "SAAK"
+   ],
+   "destino": "SADM",
+   "desde": 1,
+   "resultado": [
+    "S34.5500/W58.8000",
+    "SADM"
+   ]
+  }
+ ],
+ "trasCambio": [
+  {
+   "posicion": {
+    "lat": -34.55,
+    "lon": -58.8
+   },
+   "resultado": 1
+  },
+  {
+   "posicion": {
+    "lat": -34.68,
+    "lon": -59.1
+   },
+   "resultado": 3
+  },
+  {
+   "posicion": {
+    "lat": -34.46,
+    "lon": -58.6
+   },
+   "resultado": 1
+  },
+  {
+   "posicion": {
+    "lat": -36,
+    "lon": -60
+   },
+   "resultado": 2
+  }
  ]
 }

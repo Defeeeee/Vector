@@ -33,7 +33,9 @@ const USER_AGENT = `Vector (${SITIO_URL})`;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
 
 export async function POST(req: NextRequest) {
-  if (!req.cookies.get("session_token")) return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
+  // La app de iOS manda su token en `Authorization` (no tiene la cookie).
+  const conToken = req.headers.get("authorization")?.startsWith("Bearer ") ?? false;
+  if (!conToken && !req.cookies.get("session_token")) return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
 
   let cuerpo: unknown;
   try {

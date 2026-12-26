@@ -88,6 +88,7 @@ final class Grabador: ObservableObject {
     private static let claveRuta = "vector.ruta"
     private static let claveCronometros = "vector.cronometros"
     private var navegadoEn: Date?
+    private var envioRuta: Task<Void, Never>?
 
     private struct RutaGuardada: Codable {
         var puntos: [PuntoRuta]
@@ -445,35 +446,33 @@ final class Grabador: ObservableObject {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "espacio-\(a.espacioId)", content: c, trigger: nil))
     }
 
-    /// "Directo a": desde la posición, al punto (y lo que sigue de la ruta, si es uno de ella).
-    func directoA(_ destino: PuntoRuta) {
-        guard let l = ultima else { return }
-        let aqui = PuntoRuta(codigo: Self.tokenDePosicion(l.lat, l.lon), nombre: "Posición", lat: l.lat, lon: l.lon)
-        let desde = max(0, proximo)
-        let resto: [PuntoRuta]
-        if let i = ruta.indices.first(where: { $0 >= desde && ruta[$0].codigo == destino.codigo }) {
-            resto = Array(ruta[i...])
-        } else {
-            resto = [destino]
-        }
-        fijarRuta(Array(([aqui] + resto).prefix(RutaEscrita.maxTokens)), proximo: 1, variacionW: variacionW, sinUbicar: [])
-        let codigos = ruta.map(\.codigo)
-        if var t = track {
+    /// La ruta cambiada en vuelo (`RutaActiva`): un directo, un punto movido con el dedo, uno menos.
+    /// Sin `proximo`, se va al final del tramo más cercano.
+    func cambiarRuta(_ nueva: RutaEditable, proximo p: Int? = nil) {
+        guard estado != .quieto else { return }
+        let puntos = nueva.puntos
+        let aqui = ultima.map { Punto(lat: $0.lat, lon: $0.lon) }
+        let i = p ?? aqui.map { RutaEditable.proximoTrasCambio(puntos.map(\.punto), $0) } ?? 0
+        fijarRuta(puntos, proximo: min(max(0, i), max(0, puntos.count - 1)),
+                  variacionW: puntos.first.flatMap { DatosParaVolar.shared.catalogo.variacionW(cerca: $0.punto) } ?? variacionW,
+                  sinUbicar: nueva.sinUbicar)
+        let codigos = nueva.paradas.map(\.token)
+        if var t = track, !codigos.isEmpty {
             t.ruta = Self.rutaDelTrack(t.ruta, codigos)
             track = t
             guardar()
         }
         if let c = compartido, let sesion {
-            let puntos = ruta
-            Task { await sesion.cambiarRutaSeguimiento(c.id, ruta: codigos.joined(separator: " "), puntos: puntos) }
+            // Arrastrar un punto cambia la ruta varias veces seguidas: se manda la última.
+            envioRuta?.cancel()
+            envioRuta = Task {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                await sesion.cambiarRutaSeguimiento(c.id, ruta: codigos.joined(separator: " "), puntos: puntos)
+            }
         }
         aviso = nil
         actualizarActividad(forzar: true)
-    }
-
-    /// `tokenDePosicion` de la web: "S34.4532/W58.5896".
-    static func tokenDePosicion(_ lat: Double, _ lon: Double) -> String {
-        "\(lat < 0 ? "S" : "N")\(String(format: "%.4f", abs(lat)))/\(lon < 0 ? "W" : "E")\(String(format: "%.4f", abs(lon)))"
     }
 
     /// `rutaDelTrack`: la salida original y el destino de ahora (una coordenada no es un aeródromo del libro).

@@ -7,13 +7,12 @@ final class Navegacion: ObservableObject {
     struct RutaParaMapa: Equatable { let ruta: String; let avionId: String?; let vez = UUID() }
     @Published var pestana: Int
     @Published var rutaParaMapa: RutaParaMapa?
-    /// Cambia para rehacer la pila del Mapa: el plan se abre desde adentro del Mapa y tiene que volver a la raíz.
-    @Published var reinicioMapa = 0
+    /// Siri, un control o un widget pidieron volar: el Mapa abre "Empezar el vuelo".
+    @Published var pedirVolar = false
     init(pestana: Int) { self.pestana = pestana }
 
     func abrirEnElMapa(_ ruta: String, avionId: String?) {
         rutaParaMapa = RutaParaMapa(ruta: ruta, avionId: avionId)
-        reinicioMapa += 1
         pestana = 4
     }
 }

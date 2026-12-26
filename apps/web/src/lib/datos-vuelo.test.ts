@@ -7,6 +7,9 @@ import { rangoEnPies, dependenciasEn } from "./firs";
 import { avisoDeEspacios } from "./aviso-espacios";
 import { aerodromosMasCercanos, type FilaAerodromo } from "./ruta-en-vuelo";
 import { proximoPunto, haciaPunto } from "./mapa-ruta";
+import { rutaDirectoA, proximoTrasCambio } from "./ruta-en-vuelo";
+import { resolverPunto } from "./resolucion-puntos";
+import { catalogoServidor } from "./catalogo-servidor";
 
 const mapa = armarMapa();
 const datos = armarDatosVuelo(mapa, "test");
@@ -30,6 +33,15 @@ describe("datos para volar en la app de iOS", () => {
   it("las reservas son las de la RAAC 91.151 y las cartas, las del Mapa", () => {
     expect(datos.reservaVfr).toEqual({ diurnoMin: 30, nocturnoMin: 45, fuente: "RAAC 91.151(a)" });
     expect(datos.cartas.capas.map((c) => c.id)).toEqual(["inf", "sup", "vfr"]);
+  });
+
+  it("los puntos de la ruta: cada radioayuda, fix y aerovía del paquete se ubica como en /api/puntos", () => {
+    expect(datos.fixes.length).toBeGreaterThan(900);
+    expect(datos.puntosVfr.map((p) => p[0])).toContain("BENAVIDEZ");
+    expect(datos.aerodromos.filter((a) => a[8] !== null).length).toBeGreaterThan(500);
+    // Ningún punto de una aerovía queda sin ubicar en el teléfono.
+    const conocidos = new Set([...datos.aerodromos.flatMap((a) => [a[0], a[1]]), ...datos.radioayudas.map((r) => r[0]), ...datos.fixes.map((f) => f[0])]);
+    expect(datos.aerovias.flatMap(([, puntos]) => puntos).filter((p) => !conocidos.has(p) && !resolverPunto(p, {}, catalogoServidor).punto)).toEqual([]);
   });
 
   it("nunca lleva teléfonos ni nada del piloto", () => {
@@ -106,8 +118,28 @@ describe.skipIf(!process.env.GENERAR_CASOS_IOS)("casos para la app de iOS", () =
       const i = proximoPunto(ruta, c.posicion, c.actual);
       return { ...c, resultado: i, hacia: haciaPunto(c.posicion, ruta[i], 95) };
     });
+    // Editar la ruta (app 0.11): cómo se ubica cada token, el directo y el próximo tras un cambio.
+    const tokens = ["SADF", "FDO", "SADM", "MOR", "BCA", "EZE", "UGIMI", "AKNOS", "SAZM", "MDP", "GEZ", "S34.4091/W58.6847", "CBA", "SIS", "NOEXISTE"];
+    const puntos = tokens.map((t) => {
+      const p = resolverPunto(t, {}, catalogoServidor).punto;
+      return { token: t, resultado: p && { codigo: p.codigo, lat: p.lat, lon: p.lon } };
+    });
+    const vias = [["PAPIX", "A314", "EZE"], ["UGIMI", "A306", "EZE"], ["EZE", "A306", "UGIMI"], ["ARPAS", "A428", "IMBAK"], ["GUA", "A428", "SIS"], ["SADF", "A428", "SIS"]].map(([desde, via, hasta]) => {
+      const p = resolverPunto(via, { desde, hasta }, catalogoServidor).punto;
+      return { desde, via, hasta, resultado: p ? (p.tramo ?? []).map((q) => q.codigo) : null };
+    });
+    const aqui = { lat: -34.55, lon: -58.8 };
+    const directos = [
+      { tokens: ["SADF", "SADM", "SADF"], destino: "SADF", desde: 1 },
+      { tokens: ["SADF", "SADM", "SADF"], destino: "SADM", desde: 1 },
+      { tokens: ["SADF", "UGIMI", "SAAK"], destino: "SAAK", desde: 0 },
+      { tokens: ["SADF", "SAAK"], destino: "SADM", desde: 1 },
+    ].map((c) => ({ ...c, resultado: rutaDirectoA(c.tokens, aqui, c.destino, c.desde) }));
+    const trasCambio = [aqui, { lat: -34.68, lon: -59.1 }, { lat: -34.46, lon: -58.6 }, { lat: -36, lon: -60 }].map((posicion) => ({
+      posicion, resultado: proximoTrasCambio(ruta, posicion),
+    }));
     fs.writeFileSync(path.join(recursos, "datos-vuelo.json"), JSON.stringify(datos));
-    fs.writeFileSync(path.join(carpeta, "casos-vuelo.json"), JSON.stringify({ dependencias, avisos, cercanos, ruta, proximos }, null, 1));
+    fs.writeFileSync(path.join(carpeta, "casos-vuelo.json"), JSON.stringify({ dependencias, avisos, cercanos, ruta, proximos, puntos, vias, aqui, directos, trasCambio }, null, 1));
     expect(avisos.filter((a) => a.resultado).length).toBeGreaterThan(5);
   });
 });
