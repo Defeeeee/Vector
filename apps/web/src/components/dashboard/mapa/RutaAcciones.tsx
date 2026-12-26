@@ -8,7 +8,7 @@ import type { PuntoResuelto } from "@/lib/resolucion-puntos";
 import type { PilotoParaPlan } from "@/lib/formulario-plan";
 import { crearPlan } from "@/actions/plan-de-vuelo";
 import { borrarRuta, guardarRuta } from "@/actions/rutas";
-import { formularioDesdePlanificador } from "@/components/dashboard/plan-de-vuelo/ArmarDesdePlanificador";
+import { formularioDesdePlanificador } from "@/lib/plan-desde-ruta";
 import type { PlanParaElMapa } from "@/lib/plan-al-mapa";
 import { MAX_NOMBRE_RUTA, nombreSugerido, type RutaGuardada } from "@/lib/rutas-guardadas";
 import { armarPiernera, nombrePiernera, type DatosPiernera } from "@/lib/piernera";

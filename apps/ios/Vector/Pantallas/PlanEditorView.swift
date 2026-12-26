@@ -62,6 +62,7 @@ struct PlanEditorView: View {
             Section("Destino") {
                 campo("Aeródromo", aerodromo("destino"), "SADL")
                 campo("EET", "eet", "0045", teclado: .numberPad)
+                sugerida("eet")
                 campo("Alternativa", aerodromo("altn1"), "")
                 campo("2ª alternativa", aerodromo("altn2"), "")
             }
@@ -78,6 +79,7 @@ struct PlanEditorView: View {
 
             Section("A bordo") {
                 campo("Autonomía", "autonomia", "0300", teclado: .numberPad)
+                sugerida("autonomia")
                 campo("Personas", "personas", "2", teclado: .numberPad)
                 campo("Comandante", "piloto", "", mayusculas: false)
             }
@@ -191,6 +193,19 @@ struct PlanEditorView: View {
             Text(titulo)
             Spacer()
             CampoLocal(valor: valor, ejemplo: ejemplo, teclado: teclado, mayusculas: mayusculas)
+        }
+    }
+
+    /// La sugerencia del planificador, que se aplica con un toque (Federico, 2026-10-19: sugerir, no llenar).
+    @ViewBuilder private func sugerida(_ k: String) -> some View {
+        if let s = (f["sugerencias"] as? [String: Any])?[k] as? [String: Any], let v = s["valor"] as? String, v != f[k] as? String ?? "" {
+            Button { cambiar(k, v) } label: {
+                HStack {
+                    Text(s["motivo"] as? String ?? "Sugerida").font(.footnote).foregroundStyle(.secondary)
+                    Spacer()
+                    Text("Usar \(v)").font(Tema.mono(15, .semibold)).foregroundStyle(Tema.cian)
+                }
+            }
         }
     }
 

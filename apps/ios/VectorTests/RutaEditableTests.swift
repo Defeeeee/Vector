@@ -197,3 +197,24 @@ final class RutaEditableTests: XCTestCase {
         XCTAssertEqual(cat.lugar(de: cat.punto("FDO")!)?.codigo, "SADF")
     }
 }
+
+/// La hora de salida del plan (0.14).
+final class HoraDeSalidaTests: XCTestCase {
+    let ahora = Date(timeIntervalSince1970: 1_798_300_812)
+
+    func testSinElegirEsEnMediaHoraRedondeada() {
+        let h = HoraDeSalida.efectiva(nil, ahora: ahora)
+        XCTAssertTrue(Int(h.timeIntervalSince1970) % 300 == 0)
+        XCTAssertTrue((1800...2100).contains(h.timeIntervalSince(ahora)))
+        // Un minuto después sigue siendo la misma: no se vuelve a pedir el pronóstico.
+        XCTAssertTrue(HoraDeSalida.efectiva(nil, ahora: ahora.addingTimeInterval(30)) == h)
+    }
+    func testLaElegidaValeAunqueSeAtrase() {
+        let e = ahora.addingTimeInterval(-10 * 60)
+        XCTAssertTrue(HoraDeSalida.efectiva(e, ahora: ahora) == e)
+        XCTAssertTrue(HoraDeSalida.efectiva(ahora.addingTimeInterval(-3600), ahora: ahora) > ahora)
+    }
+    func testNoSeCorreAlPasado() {
+        XCTAssertTrue(HoraDeSalida.correr(ahora.addingTimeInterval(300), minutos: -15, ahora: ahora) == ahora)
+    }
+}

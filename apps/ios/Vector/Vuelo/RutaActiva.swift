@@ -13,6 +13,10 @@ final class RutaActiva: ObservableObject {
     @Published private(set) var ruta = RutaEditable()
     @Published var avionId: String? { didSet { guardar() } }
     @Published var altitudFt: Double = 3000 { didSet { if altitudFt != oldValue { vientos = nil; guardar() } } }
+    /// La hora de salida elegida; nil = dentro de un rato (`HoraDeSalida.efectiva`).
+    @Published var salida: Date? { didSet { if salida != oldValue { vientos = nil; guardar() } } }
+    /// El aeródromo de alternativa del plan.
+    @Published var alternativa: String? { didSet { guardar() } }
     @Published private(set) var ubicando = false
     /// Los cambios que se pueden deshacer (`TOPE_HISTORIA` de la web).
     @Published private(set) var historia: [RutaEditable] = []
@@ -24,16 +28,16 @@ final class RutaActiva: ObservableObject {
     weak var grabador: Grabador?
 
     private static let clave = "vector.rutaActiva"
-    private struct Guardada: Codable { var ruta: RutaEditable; var avionId: String?; var altitudFt: Double }
+    private struct Guardada: Codable { var ruta: RutaEditable; var avionId: String?; var altitudFt: Double; var salida: Date?; var alternativa: String? }
 
     private init() {
         if let d = UserDefaults.standard.data(forKey: Self.clave), let g = try? JSONDecoder().decode(Guardada.self, from: d) {
-            ruta = g.ruta; avionId = g.avionId; altitudFt = g.altitudFt
+            ruta = g.ruta; avionId = g.avionId; altitudFt = g.altitudFt; salida = g.salida; alternativa = g.alternativa
         }
     }
 
     private func guardar() {
-        if let d = try? JSONEncoder().encode(Guardada(ruta: ruta, avionId: avionId, altitudFt: altitudFt)) {
+        if let d = try? JSONEncoder().encode(Guardada(ruta: ruta, avionId: avionId, altitudFt: altitudFt, salida: salida, alternativa: alternativa)) {
             UserDefaults.standard.set(d, forKey: Self.clave)
         }
     }
@@ -44,6 +48,8 @@ final class RutaActiva: ObservableObject {
     private func aplicar(_ nueva: RutaEditable, proximo: Int? = nil, anotar: Bool = true) {
         guard nueva != ruta else { return }
         if anotar { historia = (historia + [ruta]).suffix(10) }
+        // Otro destino, otra alternativa.
+        if ruta.puntos.last != nueva.puntos.last { alternativa = nil }
         ruta = nueva
         vientos = nil
         guardar()

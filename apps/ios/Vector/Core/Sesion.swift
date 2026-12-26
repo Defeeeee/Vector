@@ -86,6 +86,7 @@ final class Sesion: ObservableObject {
         tokens = nil
         Llavero.borrar()
         Sesion.borrarJeppesen()
+        Preparacion.borrar()
         // Los widgets no muestran nada de una cuenta que ya no está.
         Instantanea.borrar()
         WidgetCenter.shared.reloadAllTimelines()

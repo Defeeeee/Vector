@@ -3,7 +3,7 @@ import SwiftUI
 /// La ruta, en una ventana que baja de la barra y deja el mapa a la vista: **Editar** (las burbujas),
 /// **NavLog** (la planilla) y **Perfil**. El avión y la altitud van arriba porque las tres dependen de ellos.
 struct VentanaDeRuta: View {
-    enum Solapa: String, CaseIterable { case editar = "Editar", navlog = "NavLog", perfil = "Perfil" }
+    enum Solapa: String, CaseIterable { case editar = "Editar", plan = "Plan", navlog = "NavLog", perfil = "Perfil" }
     @Binding var solapa: Solapa
     let aviones: [Avion]
     let volando: Bool
@@ -11,14 +11,15 @@ struct VentanaDeRuta: View {
     let altoMaximo: CGFloat
     let tocar: (PuntoRuta) -> Void
     let cerrar: () -> Void
+    let abrir: (MapaView.Hoja) -> Void
     @ObservedObject private var activa = RutaActiva.shared
 
     private var avion: Avion? { aviones.first { $0.id == activa.avionId } }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 22) {
-                ForEach(Solapa.allCases, id: \.self) { s in
+            HStack(spacing: 18) {
+                ForEach(Solapa.allCases.filter { !(volando && $0 == .plan) }, id: \.self) { s in
                     Button { solapa = s } label: {
                         Text(s.rawValue).font(Tema.mono(14, .semibold)).foregroundStyle(s == solapa ? .white : .secondary)
                             .frame(height: 44)
@@ -30,8 +31,8 @@ struct VentanaDeRuta: View {
                 }
                 Spacer(minLength: 0)
                 if !activa.historia.isEmpty {
-                    Button { activa.deshacer() } label: { Label("Deshacer", systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold)).foregroundStyle(Tema.cian).lineLimit(1).frame(height: 44) }
-                        .buttonStyle(.plain)
+                    Button { activa.deshacer() } label: { Image(systemName: "arrow.uturn.backward").font(.system(size: 16, weight: .semibold)).foregroundStyle(Tema.cian).frame(width: 40, height: 44).contentShape(Rectangle()) }
+                        .buttonStyle(.plain).accessibilityLabel("Deshacer")
                 }
                 Button(action: cerrar) { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.secondary).frame(width: 36, height: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel("Cerrar la ruta")
@@ -42,12 +43,13 @@ struct VentanaDeRuta: View {
             AltoJusto(maximo: max(120, altoMaximo - 92)) {
                 switch solapa {
                 case .editar: EditorDeRuta(avion: avion, volando: volando, lectura: lectura, tocar: tocar)
+                case .plan: PlanDeLaRuta(avion: avion, abrir: abrir)
                 case .navlog: TablaNavLog(avion: avion, volando: volando, lectura: lectura, tocar: tocar)
                 case .perfil: PerfilDeLaRuta(volando: volando, lectura: lectura)
                 }
             }
         }
-        .background(Tema.noche.opacity(0.96))
+        .background(Tema.noche)
         .overlay(alignment: .bottom) { linea }
     }
 
@@ -446,6 +448,8 @@ struct TablaNavLog: View {
     let tocar: (PuntoRuta) -> Void
     @EnvironmentObject var grabador: Grabador
     @ObservedObject private var activa = RutaActiva.shared
+    @ObservedObject private var prep = Preparacion.shared
+    private var plan: Preparado? { prep.vigente(prep.entrada(activa)) }
     @ObservedObject private var datos = DatosParaVolar.shared
     @AppStorage("vector.ruta.noche") private var noche = false
 
@@ -526,8 +530,19 @@ struct TablaNavLog: View {
         VStack(alignment: .leading, spacing: 8) {
             if avion == nil { Text(volando ? "Elegí el avión para ver el combustible." : "Elegí el avión para ver el tiempo y el combustible.") }
             else if (avion?.cruise_tas_kt ?? 0) == 0 { Text("Cargá la velocidad de crucero del avión en el Hangar para ver el tiempo y el combustible.") }
-            else if !volando { Text(activa.vientos == nil ? "Sin viento." : "Con el viento pronosticado (Open-Meteo) saliendo ahora, a esa altitud.") }
-            if !volando, consumo > 0, let vuelo, let r = datos.datos?.reservaVfr {
+            else if !volando { Text(activa.vientos == nil ? "Sin viento." : "Con el viento pronosticado (Open-Meteo) saliendo a las \(Hora.argentina(HoraDeSalida.efectiva(activa.salida, ahora: .now))), a esa altitud y sin contar el ascenso.") }
+            if !volando, let c = plan?.combustible {
+                // El del plan: con el ascenso, la alternativa y la reserva de la hora en que se vuela.
+                HStack {
+                    Text("Mínimo para salir").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    Spacer()
+                    Text("\(Int(c.minimoL.rounded(.up))) L").font(Tema.numero(20)).foregroundStyle(.white)
+                }
+                Text("Vuelo \(Int(c.vueloL.rounded(.up))) L con el ascenso\(c.alternativaL.map { ", alternativa \(Int($0.rounded(.up)))" } ?? "") y \(Int(c.reservaMin)) min de reserva (RAAC 91.151). Sin rodaje ni demoras: es el mínimo, no lo recomendable.")
+                if let t = c.tanqueL, c.minimoL > t {
+                    Label("Es más de lo que entra en el avión (\(Int(t)) L).", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tema.mal)
+                }
+            } else if !volando, consumo > 0, let vuelo, let r = datos.datos?.reservaVfr {
                 let min = noche ? r.nocturnoMin : r.diurnoMin, reserva = min / 60 * consumo, minimo = vuelo + reserva
                 HStack {
                     Text("Mínimo para salir").font(.subheadline.weight(.semibold)).foregroundStyle(.white)

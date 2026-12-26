@@ -16,7 +16,8 @@ struct PesoBalanceoView: View {
     @State private var error: String?
     @State private var avionId = ""
     @State private var perfiles: [String: PerfilPB] = [:]
-    @State private var cargas: [String: [String: Double]] = [:]
+    /// Lo que va hoy en cada avión: queda guardado y lo usa el plan de la ruta.
+    @ObservedObject private var prep = Preparacion.shared
     @State private var quemadoL: Double = 0
     @State private var respuesta: RespuestaPB?
     @State private var errorCuenta: String?
@@ -27,7 +28,7 @@ struct PesoBalanceoView: View {
     private var perfil: PerfilPB? { perfiles[avionId] ?? actual?.perfilPB }
 
     private struct Entrada: Equatable { let avion: String; let perfil: PerfilPB?; let cargas: [String: Double]; let quemado: Double }
-    private var entrada: Entrada { Entrada(avion: avionId, perfil: perfil, cargas: cargas[avionId] ?? [:], quemado: quemadoL) }
+    private var entrada: Entrada { Entrada(avion: avionId, perfil: perfil, cargas: cargasDeHoy, quemado: quemadoL) }
 
     var body: some View {
         Group {
@@ -119,7 +120,7 @@ struct PesoBalanceoView: View {
                         Text(e.nombre).font(.body)
                         Spacer(minLength: 8)
                         CampoNumero(
-                            valor: Binding(get: { cargas[avionId]?[e.id] ?? 0 }, set: { cargas[avionId, default: [:]][e.id] = $0 }),
+                            valor: carga(e, p),
                             unidad: e.esCombustible ? "L" : p.unidadPeso
                         )
                         .accessibilityLabel(e.nombre)
@@ -134,6 +135,22 @@ struct PesoBalanceoView: View {
                 .frame(minHeight: 48)
             }
         }
+    }
+
+    /// Con un solo tanque, los litros son los mismos que los del plan de la ruta: se cargan una vez.
+    private func carga(_ e: EstacionPB, _ p: PerfilPB) -> Binding<Double> {
+        let unTanque = e.esCombustible && p.estaciones.filter(\.esCombustible).count == 1
+        return Binding(get: { (unTanque ? prep.litros[avionId] : nil) ?? prep.cargas[avionId]?[e.id] ?? 0 }, set: { v in
+            prep.cargas[avionId, default: [:]][e.id] = v
+            if unTanque { prep.litros[avionId] = v }
+        })
+    }
+
+    /// Lo que se manda a la cuenta: las cargas, con los litros del plan en su tanque.
+    private var cargasDeHoy: [String: Double] {
+        var c = prep.cargas[avionId] ?? [:]
+        if let t = perfil?.estaciones.filter(\.esCombustible), t.count == 1, let l = prep.litros[avionId] { c[t[0].id] = l }
+        return c
     }
 
     @ViewBuilder private func resultados(_ p: PerfilPB) -> some View {
@@ -211,7 +228,7 @@ struct PesoBalanceoView: View {
         try? await Task.sleep(for: .milliseconds(300))
         if Task.isCancelled { return }
         do {
-            let r = try await sesion.calcularPesoBalanceo(perfil: p, cargas: cargas[avionId] ?? [:], quemadoL: quemadoL)
+            let r = try await sesion.calcularPesoBalanceo(perfil: p, cargas: cargasDeHoy, quemadoL: quemadoL)
             if Task.isCancelled { return }
             respuesta = r
             errorCuenta = nil

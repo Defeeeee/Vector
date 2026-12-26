@@ -238,10 +238,13 @@ struct ResumenDeRuta: View {
     let abrir: (MapaView.Hoja) -> Void
     let verRuta: () -> Void
     @ObservedObject private var activa = RutaActiva.shared
+    @ObservedObject private var prep = Preparacion.shared
     @EnvironmentObject var grabador: Grabador
 
     var body: some View {
         let t = Planilla.totales(Planilla.tramos(activa.puntos, avion: avion, vientos: activa.vientos, catalogo: DatosParaVolar.shared.catalogo))
+        // Con el plan hecho, los mismos números que muestra él (incluyen el ascenso).
+        let plan = prep.vigente(prep.entrada(activa))
         VStack(spacing: 0) {
             if grabador.track?.terminado != nil {
                 Button { abrir(.grabado) } label: {
@@ -263,8 +266,8 @@ struct ResumenDeRuta: View {
                     Button(action: verRuta) {
                         HStack(spacing: 0) {
                             dato("DIST", t.nm < 100 ? Aviso.nmCorto(t.nm) : "\(Int(t.nm.rounded()))", "NM")
-                            dato("ETE", t.minutos.map(Self.reloj) ?? "—", nil)
-                            dato("COMB", t.litros.map { "\(Int($0.rounded(.up)))" } ?? "—", t.litros == nil ? nil : "L")
+                            dato("ETE", (plan?.minutos ?? t.minutos).map(Self.reloj) ?? "—", nil)
+                            dato("COMB", (plan?.combustible?.vueloL ?? t.litros).map { "\(Int($0.rounded(.up)))" } ?? "—", t.litros == nil ? nil : "L")
                             dato("VIENTO", viento(t), activa.vientos == nil ? nil : "kt")
                         }
                         .frame(maxWidth: 460)

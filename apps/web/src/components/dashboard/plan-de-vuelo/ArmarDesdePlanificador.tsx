@@ -2,17 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { ArrowRight, FileText, Loader2 } from "lucide-react";
-import type { Aircraft } from "@/types";
-import type { PuntoResuelto } from "@/app/api/puntos/route";
 import { crearPlan } from "@/actions/plan-de-vuelo";
-import {
-  aplicarAvion,
-  formularioVacio,
-  sugerirAutonomia,
-  type FormularioPlan,
-  type PilotoParaPlan,
-} from "@/lib/formulario-plan";
-import { duracionHhmm, nivelCrucero, rutaItem15, velocidadCrucero, type ElementoRuta } from "@/lib/plan-de-vuelo";
+import { formularioDesdePlanificador, type RutaPlanificada } from "@/lib/plan-desde-ruta";
 
 /**
  * El puente del planificador al plan de vuelo: crea un plan guardado con lo que el
@@ -25,74 +16,7 @@ import { duracionHhmm, nivelCrucero, rutaItem15, velocidadCrucero, type Elemento
  *   y se aplican con un toque.
  */
 
-interface Props {
-  codigos: string[];
-  resueltos: (PuntoResuelto | null)[];
-  aeronave: Aircraft | null;
-  tasKt: number;
-  tasEstimada: boolean;
-  altitudFt: number | null;
-  minutosTotales: number | null;
-  distanciaNm: number;
-  litros: number;
-  consumoLh: number;
-  consumoEstimado: boolean;
-  piloto: PilotoParaPlan;
-  /** Por qué esa duración. Por defecto, la del planificador con viento; el Mapa la calcula sin viento. */
-  motivoEet?: string;
-}
-
-/** Los puntos del medio de la ruta, como los necesita la casilla 15. */
-function elementosDeRuta(codigos: string[], resueltos: (PuntoResuelto | null)[]): ElementoRuta[] {
-  const out: ElementoRuta[] = [];
-  for (let i = 1; i < codigos.length - 1; i++) {
-    const codigo = codigos[i]?.trim();
-    if (!codigo) continue;
-    const r = resueltos[i];
-    if (r?.clase === "aerovia") out.push({ tipo: "aerovia", designador: codigo });
-    else out.push({ tipo: r?.clase ?? "fix", codigo: r?.codigo ?? codigo, lat: r?.lat, lon: r?.lon });
-  }
-  return out;
-}
-
-export function formularioDesdePlanificador(p: Props): FormularioPlan {
-  let f = formularioVacio();
-  f = p.aeronave ? aplicarAvion(f, p.aeronave, p.piloto) : { ...f, piloto: p.piloto.comandante };
-  const ultimo = p.codigos.length - 1;
-  const aerodromo = (i: number) =>
-    p.codigos[i]?.trim()
-      ? { codigo: p.codigos[i].trim().toUpperCase(), nombre: p.resueltos[i]?.label ?? "", lat: p.resueltos[i]?.lat, lon: p.resueltos[i]?.lon }
-      : null;
-  const ruta = rutaItem15(elementosDeRuta(p.codigos, p.resueltos)) ?? "DCT";
-  const origen = { ...f.origen };
-  if (!p.tasEstimada) origen.velocidad = "planificador";
-
-  const sugerencias: FormularioPlan["sugerencias"] = {};
-  if (p.minutosTotales && p.minutosTotales > 0) {
-    sugerencias.eet = {
-      valor: duracionHhmm(Math.max(1, Math.round(p.minutosTotales))),
-      motivo: p.motivoEet ?? `${Math.round(p.distanciaNm)} NM, con el viento del planificador`,
-      ruta,
-    };
-  }
-  if (!p.consumoEstimado) {
-    const a = sugerirAutonomia(p.litros, p.consumoLh, "a bordo, del planificador");
-    if (a) sugerencias.autonomia = a;
-  }
-
-  return {
-    ...f,
-    salida: aerodromo(0),
-    destino: aerodromo(ultimo),
-    ruta,
-    velocidad: p.tasEstimada ? "" : velocidadCrucero(p.tasKt),
-    nivel: p.altitudFt ? nivelCrucero(p.altitudFt) : "",
-    origen,
-    sugerencias,
-  };
-}
-
-export default function ArmarDesdePlanificador(props: Props) {
+export default function ArmarDesdePlanificador(props: RutaPlanificada) {
   const [pendiente, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 

@@ -144,6 +144,19 @@ extension Sesion {
         return (FormularioCrudo(valores: todo["formulario"] as? [String: Any] ?? [:]), (try? JSONDecoder().decode(ConOficinas.self, from: data))?.oficinas ?? [])
     }
 
+    /// El plan de EANA con lo que el Mapa ya sabe (`{ruta}`): la ruta en formato OACI, el nivel, la salida en
+    /// UTC y la alternativa. La duración y la autonomía vienen sugeridas, nunca llenadas.
+    func formularioDesdeLaRuta(_ ruta: [String: Any], avionId: String?) async throws -> (FormularioCrudo, [OficinaParaElegir]) {
+        var pedido: [String: Any] = ["ruta": ruta]
+        if let avionId { pedido["aircraftId"] = avionId }
+        let (data, code) = try await enviarCrudo("POST", Config.web.appending(path: "api/app/planes/formulario"), try JSONSerialization.data(withJSONObject: pedido))
+        guard (200..<300).contains(code) else {
+            throw ErrorVuelo.servidor((try? JSONDecoder().decode(ErrorDeLaWeb.self, from: data))?.error ?? "No se pudo armar el plan (\(code)).")
+        }
+        let todo = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        return (FormularioCrudo(valores: todo["formulario"] as? [String: Any] ?? [:]), (try? JSONDecoder().decode(ConOficinas.self, from: data))?.oficinas ?? [])
+    }
+
     private static func leerEditor(_ data: Data) throws -> (PlanDetalle, FormularioCrudo, [OficinaParaElegir]) {
         let detalle = try Decodificar.json(PlanDetalle.self, data)
         let todo = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]

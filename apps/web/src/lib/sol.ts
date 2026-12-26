@@ -20,3 +20,46 @@ export function alturaDelSol(instante: Date, lat: number, lon: number): number {
   const h = tsl - ar;
   return grados(Math.asin(Math.sin(rad(lat)) * Math.sin(dec) + Math.cos(rad(lat)) * Math.cos(dec) * Math.cos(h)));
 }
+
+const MIN_MS = 60_000;
+/** El borde de arriba del disco en el horizonte, con la refracción: la salida y la puesta. */
+const HORIZONTE = -0.833;
+/** El fin del crepúsculo civil: ahí empieza la noche (RAAC 61.001, "Noche"). */
+const CREPUSCULO_CIVIL = -6;
+
+export interface SolDelDia {
+  /** ms desde epoch; `null` si ese día el sol no cruza esa altura (cerca del polo). */
+  inicioCrepusculo: number | null;
+  salida: number | null;
+  puesta: number | null;
+  finCrepusculo: number | null;
+}
+
+/** La salida, la puesta y el crepúsculo civil del día (solar) que contiene a `instante` en ese lugar. */
+export function solDelDia(instante: Date, lat: number, lon: number): SolDelDia {
+  const dia = 24 * 3600_000;
+  // El mediodía solar medio más cercano: de ahí para atrás el sol sube, para adelante baja.
+  const corrido = (-lon / 15 + 12) * 3600_000;
+  const mediodia = Math.round((instante.getTime() - corrido) / dia) * dia + corrido;
+  const cruce = (otro: number, altura: number): number | null => {
+    let arriba = mediodia, abajo = otro;
+    if (alturaDelSol(new Date(arriba), lat, lon) < altura || alturaDelSol(new Date(abajo), lat, lon) > altura) return null;
+    while (Math.abs(arriba - abajo) > MIN_MS / 4) {
+      const m = (arriba + abajo) / 2;
+      if (alturaDelSol(new Date(m), lat, lon) >= altura) arriba = m;
+      else abajo = m;
+    }
+    return Math.round(arriba / MIN_MS) * MIN_MS;
+  };
+  return {
+    inicioCrepusculo: cruce(mediodia - dia / 2, CREPUSCULO_CIVIL),
+    salida: cruce(mediodia - dia / 2, HORIZONTE),
+    puesta: cruce(mediodia + dia / 2, HORIZONTE),
+    finCrepusculo: cruce(mediodia + dia / 2, CREPUSCULO_CIVIL),
+  };
+}
+
+/** ¿Es de noche ahí? Entre el fin del crepúsculo civil de la tarde y el comienzo del de la mañana. */
+export function esDeNoche(instante: Date, lat: number, lon: number): boolean {
+  return alturaDelSol(instante, lat, lon) < CREPUSCULO_CIVIL;
+}

@@ -14,6 +14,23 @@ actor Relieve {
     private var teselas: [String: [Int16]] = [:]
     private var orden: [String] = []
 
+    /// Si el terreno de toda la ruta ya está en el teléfono, sin pedir nada.
+    nonisolated static func guardado(_ puntos: [Punto], ladoNm: Double = 2) -> Bool {
+        let n = pow(2, Double(zoom))
+        var vistas = Set<String>()
+        for (a, b) in zip(puntos, puntos.dropFirst()) {
+            let largo = Nav.distanciaNm(a, b), rumbo = Nav.rumboVerdadero(a, b)
+            for nm in stride(from: 0, through: largo + 1, by: 1) {
+                let c = Nav.puntoDesde(a, rumbo, min(nm, largo))
+                for q in [c, Nav.puntoDesde(c, rumbo + 90, ladoNm), Nav.puntoDesde(c, rumbo - 90, ladoNm)] {
+                    let r = q.lat * .pi / 180
+                    vistas.insert("\(Int((q.lon + 180) / 360 * n))-\(Int((1 - log(tan(r) + 1 / cos(r)) / .pi) / 2 * n))")
+                }
+            }
+        }
+        return vistas.allSatisfy { FileManager.default.fileExists(atPath: URL.cachesDirectory.appending(path: "relieve/\(zoom)/\($0).png").path) }
+    }
+
     private func tesela(_ x: Int, _ y: Int) async -> [Int16]? {
         let clave = "\(x)-\(y)"
         if let t = teselas[clave] { return t }

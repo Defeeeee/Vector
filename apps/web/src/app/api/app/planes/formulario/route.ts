@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAirport } from "@/lib/airports";
 import { aplicarAvion, duplicar, formularioVacio, leerFormulario } from "@/lib/formulario-plan";
 import { oficinasAro } from "@/lib/oficinas-aro-disco";
+import { catalogoServidor } from "@/lib/catalogo-servidor";
 import { completarFormularioApp, oficinasParaElegir } from "@/lib/plan-app-editor";
+import { formularioDesdeLaApp, leerRutaParaPlan } from "@/lib/plan-desde-ruta";
+import { resolverPunto } from "@/lib/resolucion-puntos";
 import { avionesParaPlan, leerPlan, pilotoParaPlan } from "@/lib/plan-de-vuelo-servidor";
 
 /**
@@ -15,8 +18,15 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   if (!req.headers.get("authorization")?.startsWith("Bearer ")) return NextResponse.json({ error: "Falta el token" }, { status: 401 });
-  const cuerpo = ((await req.json().catch(() => null)) ?? {}) as { formulario?: unknown; aircraftId?: string; duplicarDe?: string };
+  const cuerpo = ((await req.json().catch(() => null)) ?? {}) as { formulario?: unknown; aircraftId?: string; duplicarDe?: string; ruta?: unknown };
   let f = cuerpo.formulario ? leerFormulario(cuerpo.formulario) : { ...formularioVacio(), dofUtc: new Date().toISOString().slice(0, 10) };
+  if (cuerpo.ruta) {
+    const r = leerRutaParaPlan(cuerpo.ruta);
+    if (!r) return NextResponse.json({ error: "No se entendió la ruta." }, { status: 400 });
+    const [aviones, piloto] = await Promise.all([avionesParaPlan(), pilotoParaPlan()]);
+    f = completarFormularioApp(formularioDesdeLaApp(r, aviones.find((a) => a.id === cuerpo.aircraftId) ?? null, piloto, (codigo, antes, despues) => resolverPunto(codigo, { desde: antes, hasta: despues }, catalogoServidor).punto), getAirport, oficinasAro());
+    return NextResponse.json({ formulario: f, oficinas: oficinasParaElegir(f, oficinasAro()) }, { headers: { "Cache-Control": "no-store" } });
+  }
   if (cuerpo.duplicarDe) {
     const p = await leerPlan(cuerpo.duplicarDe);
     if (!p) return NextResponse.json({ error: "No se encontró el plan para duplicar." }, { status: 404 });

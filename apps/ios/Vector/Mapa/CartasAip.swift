@@ -91,6 +91,13 @@ final class CapaCarta: CapaDeTeselas {
         return out
     }
 
+    /// Cuántas de la ruta ya están en el teléfono (o se sabe que la carta no llega), mirando los archivos.
+    static func guardadas(_ cartas: DatosVuelo.Cartas, _ puntos: [Punto]) -> (Int, Int) {
+        let todas = cartas.capas.flatMap { c in teselasDeRuta(c, puntos).map { archivo(c.id, airac: cartas.airac, z: $0.z, x: $0.x, y: $0.y) } }
+        let hay = todas.filter { FileManager.default.fileExists(atPath: $0.path) || FileManager.default.fileExists(atPath: $0.appendingPathExtension("no").path) }
+        return (hay.count, todas.count)
+    }
+
     /// Baja las teselas de la ruta que no están guardadas. Devuelve cuántas quedaron en el teléfono y cuántas eran.
     static func guardarParaVolar(_ cartas: DatosVuelo.Cartas, _ puntos: [Punto], progreso: @escaping @MainActor (Int, Int) -> Void) async -> (Int, Int) {
         let todas = cartas.capas.flatMap { c in teselasDeRuta(c, puntos).map { (c.id, $0.z, $0.x, $0.y) } }
@@ -103,6 +110,7 @@ final class CapaCarta: CapaDeTeselas {
                 // 404 = fuera de la carta: no hay nada que guardar, cuenta como lista.
                 let codigo = (r as? HTTPURLResponse)?.statusCode
                 if codigo == 200 { guardar(d, en: archivo) }
+                if codigo == 404 { guardar(Data(), en: archivo.appendingPathExtension("no")) }
                 if codigo == 200 || codigo == 404 { listas += 1 }
             }
             if i % 20 == 0 || i == todas.count - 1 { await progreso(i + 1, todas.count) }

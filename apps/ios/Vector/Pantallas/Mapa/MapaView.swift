@@ -12,6 +12,7 @@ struct MapaView: View {
     @EnvironmentObject var grabador: Grabador
     @EnvironmentObject var navegacion: Navegacion
     @ObservedObject private var activa = RutaActiva.shared
+    @ObservedObject private var prep = Preparacion.shared
     @ObservedObject private var capas = CapasMapa.shared
     @ObservedObject private var tiempo = TiempoEnElMapa.shared
     @ObservedObject private var datos = DatosParaVolar.shared
@@ -27,6 +28,10 @@ struct MapaView: View {
         case buscar, volar, enVuelo, grabado, cercanos
         case lugar(QueHay)
         case ficha(String)
+        /// El peso y balanceo del avión con lo que quema la ruta, y el plan de EANA armado desde ella.
+        case peso(String, Double?)
+        case plan(PlanParaEditar)
+        case planGuardado(String)
         var id: String {
             switch self {
             case .buscar: "buscar"
@@ -37,6 +42,9 @@ struct MapaView: View {
             // Tocar otro punto cambia lo de adentro de la hoja: no la cierra y la abre de nuevo.
             case .lugar: "lugar"
             case .ficha(let c): "ficha-\(c)"
+            case .peso: "peso"
+            case .plan(let p): "plan-\(p.id)"
+            case .planGuardado(let id): "plan-guardado-\(id)"
             }
         }
     }
@@ -101,7 +109,7 @@ struct MapaView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { altoArriba = $0 }
                     HStack(alignment: .top, spacing: 0) {
                         if let v = ventana {
-                            laVentana(v, ancha: ancha, alto: geo.size.height)
+                            laVentana(v, ancha: ancha, alto: geo.size.height + (ancha ? 0 : geo.safeAreaInsets.top + geo.safeAreaInsets.bottom))
                                 .frame(width: ancha ? Self.anchoVentana : nil)
                                 .overlay(alignment: .trailing) { if ancha { Rectangle().fill(Color.white.opacity(0.12)).frame(width: 0.5) } }
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoVentana = $0 }
@@ -119,7 +127,7 @@ struct MapaView: View {
                     .clipped()
                     .frame(maxHeight: .infinity, alignment: .top)
                     if !costado {
-                        BandaDeAbajo(volando: volando, ancha: ancha, avion: avion, abrir: { hoja = $0 }, verRuta: { solapa = .navlog; ventana = .ruta })
+                        BandaDeAbajo(volando: volando, ancha: ancha, avion: avion, abrir: { hoja = $0 }, verRuta: { solapa = volando ? .navlog : .plan; ventana = .ruta })
                             .background { fondoDeBanda.ignoresSafeArea(edges: [.bottom, .horizontal]) }
                             .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { altoAbajo = $0 }
                     }
@@ -161,7 +169,7 @@ struct MapaView: View {
         .task { await alAbrir() }
         .task { while !Task.isCancelled { await tiempo.actualizar(); try? await Task.sleep(for: .seconds(120)) } }
         .task { await seguirTrafico() }
-        .task(id: ParaElViento(puntos: activa.puntos, avion: activa.avionId, tas: avion?.cruise_tas_kt, altitudFt: activa.altitudFt, volando: volando)) { await pedirViento() }
+        .task(id: ParaElPlan(entrada: prep.entrada(activa), aviones: aviones.count, volando: volando)) { await calcularPlan() }
         .onChange(of: navegacion.rutaParaMapa) { Task { await abrirPendiente() } }
         .onChange(of: navegacion.pedirVolar) { atenderVolar() }
     }
@@ -176,13 +184,13 @@ struct MapaView: View {
     @ViewBuilder
     private func laVentana(_ v: Ventana, ancha: Bool, alto: CGFloat) -> some View {
         // En el teléfono deja ver el mapa abajo; en la ancha, hasta la banda de abajo.
-        let maximo = ancha ? max(200, alto - altoArriba) : max(200, (alto - altoAbajo) * 0.62)
+        let maximo = ancha ? max(200, alto - altoArriba) : max(200, solapa == .plan && v == .ruta ? alto - altoArriba - altoAbajo : (alto - altoAbajo) * 0.62)
         switch v {
         case .capas: MenuDeCapas(altoMaximo: maximo, volando: volando).background(Tema.noche.opacity(0.96))
         case .ruta:
             VentanaDeRuta(solapa: $solapa, aviones: aviones, volando: volando, lectura: lectura, altoMaximo: maximo, tocar: elegir) {
                 withAnimation(.snappy(duration: 0.22)) { ventana = nil }
-            }
+            } abrir: { hoja = $0 }
         }
     }
 
@@ -236,6 +244,16 @@ struct MapaView: View {
             case .lugar(let q):
                 VistaQueHay(que: q, volando: volando, lectura: lectura, abrirFicha: { hoja = .ficha($0) }, cerrar: { elegido = nil })
                     .presentationDetents([.height(330), .large]).presentationBackgroundInteraction(.enabled(upThrough: .height(330)))
+            case .peso(let id, let quemado):
+                NavigationStack {
+                    PesoBalanceoView(avion: id, quemado: quemado).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Listo") { hoja = nil } } }
+                }
+                .presentationSizing(.page)
+            case .plan(let p):
+                // Al terminar, el plan guardado: ahí se presenta.
+                NavigationStack { PlanEditorView(plan: p, alTerminar: { id in Task { try? await Task.sleep(for: .milliseconds(600)); hoja = .planGuardado(id) } }) }.presentationSizing(.page)
+            case .planGuardado(let id):
+                NavigationStack { PlanView(id: id, titulo: "Plan de vuelo").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Listo") { hoja = nil } } } }.presentationSizing(.page)
             case .ficha(let icao):
                 NavigationStack {
                     AerodromoView(icao: icao).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { hoja = nil } } }
@@ -256,10 +274,13 @@ struct MapaView: View {
         #if DEBUG
         // Para las capturas con `simctl`: VECTOR_MAPA_RUTA="SADF SAAK", VECTOR_MAPA_HOJA=capas.
         if let r = Config.desarrollo("VECTOR_MAPA_RUTA"), activa.ruta.texto != r { await activa.escribir(r) }
+        if let a = Config.desarrollo("VECTOR_MAPA_AVION") { activa.avionId = a }
+        if let a = Config.desarrollo("VECTOR_MAPA_ALTERNATIVA") { activa.alternativa = a }
         switch Config.desarrollo("VECTOR_MAPA_HOJA") {
         case "capas": ventana = .capas
         case "ruta": ventana = .ruta
         case "navlog": solapa = .navlog; ventana = .ruta
+        case "plan": solapa = .plan; ventana = .ruta
         case "perfil": solapa = .perfil; ventana = .ruta
         case "buscar": hoja = .buscar
         case "volar": hoja = .volar
@@ -278,19 +299,20 @@ struct MapaView: View {
         }
     }
 
-    private struct ParaElViento: Equatable { var puntos: [PuntoRuta]; var avion: String?; var tas: Double?; var altitudFt: Double; var volando: Bool }
+    private struct ParaElPlan: Equatable { var entrada: Preparacion.Entrada; var aviones: Int; var volando: Bool }
 
-    /// El viento pronosticado se pide solo cuando la ruta, el avión o la altitud se quedan quietos. En vuelo
-    /// no: ahí el tiempo sale de la GS. Sin red queda sin viento, y los totales lo dicen con una raya.
-    private func pedirViento() async {
-        guard !volando, activa.vientos == nil, activa.puntos.count > 1, (avion?.cruise_tas_kt ?? 0) > 0 else { return }
-        try? await Task.sleep(for: .seconds(1))
-        guard !Task.isCancelled else { return }
-        let puntos = activa.puntos, alt = activa.altitudFt
-        let tramos = Planilla.tramos(puntos, avion: avion, vientos: nil, catalogo: datos.catalogo)
-        // Sin el pronóstico de todos los tramos no se suma: el total mezclaría los que tienen y los que no.
-        guard let v = try? await sesion.vientos(tramos, altitudFt: alt), v.count == puntos.count - 1, v.allSatisfy({ $0 != nil }),
-              puntos == activa.puntos, alt == activa.altitudFt else { return }
+    /// El plan se calcula solo cuando la ruta, el avión, la hora o la carga se quedan quietos, y se refresca cada
+    /// quince minutos. En vuelo no: ahí el tiempo sale de la GS. Los vientos del NavLog son los del plan, y si falta
+    /// el de un tramo no se suma: el total mezclaría los que tienen y los que no.
+    private func calcularPlan() async {
+        guard !volando, activa.puntos.count > 1 else { return }
+        let e = prep.entrada(activa)
+        if prep.vieja(e) {
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            await prep.calcular(e, sesion: sesion)
+        }
+        guard !Task.isCancelled, let v = prep.vigente(e)?.vientos, v.count == e.puntos.count - 1, v.allSatisfy({ $0 != nil }) else { return }
         activa.vientos = v
     }
 
