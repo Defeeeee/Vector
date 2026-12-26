@@ -13,7 +13,11 @@ final class EnVueloTests: XCTestCase {
         struct CasoCerca: Decodable { var lat: Double; var lon: Double; var codigos: [String] }
         struct Hacia: Decodable { var distanciaNm: Double; var rumboT: Double; var eteMin: Double? }
         struct CasoProx: Decodable { var posicion: Punto; var actual: Int; var resultado: Int; var hacia: Hacia }
+        struct Cambio: Decodable { var desdeNm: Double; var tipo: String; var distintivo: String; var mhz: [String] }
+        struct Codigo: Decodable { var codigo: String; var lat: Double; var lon: Double }
+        struct CasoCambio: Decodable { var puntos: [Codigo]; var altitudFt: Double; var desdeElAire: Bool; var resultado: [Cambio] }
         var dependencias: [CasoDep]
+        var cambios: [CasoCambio]
         var avisos: [CasoAviso]
         var cercanos: [CasoCerca]
         var ruta: [Punto]
@@ -43,6 +47,34 @@ final class EnVueloTests: XCTestCase {
             XCTAssertEqual(r.map(\.mhz), c.resultado.map(\.mhz))
             XCTAssertEqual(r.map(\.nota), c.resultado.map(\.nota))
         }
+    }
+
+    func testConQuienHablasEnLaRuta() {
+        XCTAssertFalse(casos.cambios.isEmpty)
+        for c in casos.cambios {
+            let p = c.puntos.map { PuntoRuta(codigo: $0.codigo, nombre: "", lat: $0.lat, lon: $0.lon) }
+            let r = Frecuencias.deRuta(p, altitudFt: c.altitudFt, datos, desdeElAire: c.desdeElAire)
+            let que = "\(p.map(\.codigo)) a \(c.altitudFt)"
+            XCTAssertEqual(r.map(\.dependencia.distintivo), c.resultado.map(\.distintivo), que)
+            XCTAssertEqual(r.map(\.dependencia.mhz), c.resultado.map(\.mhz), que)
+            XCTAssertEqual(r.map(\.dependencia.tipo.rawValue), c.resultado.map(\.tipo), que)
+            for (a, b) in zip(r, c.resultado) { XCTAssertEqual(a.desdeNm, b.desdeNm, accuracy: 1e-6) }
+        }
+    }
+
+    func testFrases() {
+        XCTAssertEqual(Frases.frecuencia("118.850"), "uno uno ocho decimal ocho cinco")
+        XCTAssertEqual(Frases.frecuencia("119.00"), "uno uno nueve decimal cero")
+        XCTAssertEqual(Frases.frecuencia("123.5 (ALTN)"), "uno dos tres decimal cinco")
+        XCTAssertNil(Frases.frecuencia("5 kHz"))
+        XCTAssertEqual(Frases.nombre("ATZ SAN FERNANDO (I)"), "A T Z San Fernando (I)")
+        XCTAssertEqual(Frases.millas(0.4), "menos de una milla")
+        let a = AvisoEspacio(espacioId: "x", nombre: "ATZ SAN FERNANDO", distanciaNm: 3.2, minutos: 2, entrada: Punto(lat: 0, lon: 0), dependencia: Radio(distintivo: "San Fernando Torre", mhz: ["119.00", "120.05"]))
+        XCTAssertEqual(Frases.espacio(a), "En 3 millas entrás a la A T Z San Fernando. San Fernando Torre, uno uno nueve decimal cero.")
+        XCTAssertEqual(Frases.proximo(PuntoRuta(codigo: "UGIMI", nombre: "Punto significativo", lat: 0, lon: 0), nm: 12.3, rumbo: 90), "Próximo punto, Ugimi. 12 millas, rumbo cero nueve cero.")
+        // Una frecuencia que no se entiende no se dice; la clase G, sin número.
+        XCTAssertNil(Frases.frecuenciaNueva(Dependencia(tipo: .torre, donde: "", distintivo: "X", mhz: [])))
+        XCTAssertEqual(Frases.frecuenciaNueva(Dependencia(tipo: .claseG, donde: "", distintivo: "", mhz: [])), "Fuera de espacio controlado.")
     }
 
     func testAvisoDeEspacios() {

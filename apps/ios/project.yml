@@ -10,7 +10,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: 73D7XMRQAB
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: 0.12.0
+    MARKETING_VERSION: 0.13.0
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 targets:
@@ -69,6 +69,8 @@ targets:
         NSSupportsLiveActivities: true
         UIBackgroundModes:
           - location
+          # La voz en vuelo (0.13) habla también con la pantalla bloqueada.
+          - audio
         NSLocationWhenInUseUsageDescription: Vector usa tu ubicación para grabar el vuelo mientras volás, también con la pantalla bloqueada. El recorrido queda en tu teléfono.
         # Firmas del libro (Fase 5): la foto de una firma, un sello o una constancia.
         NSCameraUsageDescription: Vector usa la cámara para fotografiar las firmas y los sellos de tu libro de vuelo.
@@ -76,8 +78,11 @@ targets:
           - plus-jakarta-sans-latin-wght-normal.ttf
           - ibm-plex-mono-latin-400-normal.ttf
           - ibm-plex-mono-latin-600-normal.ttf
+        # En el iPhone sólo el Mapa gira (`Orientacion`): las demás pantallas se piden verticales.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

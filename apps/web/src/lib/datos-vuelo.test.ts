@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { armarMapa } from "./mapa-datos";
 import { armarDatosVuelo } from "./datos-vuelo";
-import { rangoEnPies, dependenciasEn } from "./firs";
+import { rangoEnPies, dependenciasDeRuta, dependenciasEn, type RadioDeAerodromo } from "./firs";
 import { avisoDeEspacios } from "./aviso-espacios";
 import { aerodromosMasCercanos, type FilaAerodromo } from "./ruta-en-vuelo";
 import { proximoPunto, haciaPunto } from "./mapa-ruta";
@@ -100,6 +100,27 @@ describe.skipIf(!process.env.GENERAR_CASOS_IOS)("casos para la app de iOS", () =
         tipo: d.tipo, donde: d.donde, distintivo: d.distintivo, mhz: d.mhz, nota: d.nota ?? null,
       })),
     }));
+    // Con quién hablás a lo largo de una ruta (app 0.13), en tierra y desde el aire.
+    const radios = new Map<string, RadioDeAerodromo>();
+    for (const [icao, local, , , , controlado, canal, torre] of datos.aerodromos as unknown as [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null][]) {
+      const r = { controlado, llamada: canal, torre: torre && { distintivo: torre.distintivo, sectores: [{ mhz: torre.mhz }] } } as unknown as RadioDeAerodromo;
+      for (const c of [icao, local]) if (c && !radios.has(c)) radios.set(c, r);
+    }
+    const cambios = [["SADF", "BENAVIDEZ", "SAAK", "SAAG"], ["SADF", "SADM"], ["SADM", "SAZM"], ["SACO", "SAOC"], ["SAAK", "SADF"]].flatMap((r) =>
+      [1500, 4500].flatMap((altitudFt) => [false, true].map((desdeElAire) => {
+        // Los puntos VFR no están en `/api/puntos`: los ubica el paquete, como en el teléfono.
+        const q = r.map((t) => {
+          const v = (datos.puntosVfr as unknown as [string, string, number, number][]).find((x) => x[0] === t);
+          const x = v ? { codigo: v[0], lat: v[2], lon: v[3] } : resolverPunto(t, {}, catalogoServidor).punto!;
+          return { codigo: x.codigo, lat: x.lat, lon: x.lon };
+        });
+        return {
+          puntos: q, altitudFt, desdeElAire,
+          resultado: dependenciasDeRuta(q, altitudFt, mapa.espacios as never, mapa.firs as never, radios, desdeElAire, mapa.vfr as never)
+            .map((c) => ({ desdeNm: c.desdeNm, tipo: c.dependencia.tipo, distintivo: c.dependencia.distintivo, mhz: c.dependencia.mhz })),
+        };
+      })),
+    );
     const avisos = posiciones.map((p, i) => {
       const l = { ...p, gsKt: 60 + ((i * 17) % 90), trackT: (i * 37) % 360 };
       const a = avisoDeEspacios(l, mapa.espacios as never, mapa.firs as never);
@@ -150,7 +171,7 @@ describe.skipIf(!process.env.GENERAR_CASOS_IOS)("casos para la app de iOS", () =
       posicion, resultado: proximoTrasCambio(ruta, posicion),
     }));
     fs.writeFileSync(path.join(recursos, "datos-vuelo.json"), JSON.stringify(datos));
-    fs.writeFileSync(path.join(carpeta, "casos-vuelo.json"), JSON.stringify({ dependencias, avisos, cercanos, ruta, proximos, puntos, vias, aqui, directos, trasCambio }, null, 1));
+    fs.writeFileSync(path.join(carpeta, "casos-vuelo.json"), JSON.stringify({ dependencias, cambios, avisos, cercanos, ruta, proximos, puntos, vias, aqui, directos, trasCambio }, null, 1));
     expect(avisos.filter((a) => a.resultado).length).toBeGreaterThan(5);
   });
 });

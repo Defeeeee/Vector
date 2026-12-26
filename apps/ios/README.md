@@ -3,7 +3,7 @@
 App nativa en SwiftUI para iPhone y iPad (iOS 18 o más), **en desarrollo**: se instala desde Xcode,
 no está en el App Store.
 
-## Qué hace hoy (0.11.0)
+## Qué hace hoy (0.13.0)
 
 - **Ingreso** con email y contraseña (`auth.vectoraero.ar/login`). Los tokens van al llavero y el
   access token se renueva solo con un 401 (`/refresh`; los refresh token son de un solo uso).
@@ -13,11 +13,14 @@ no está en el App Store.
   la app no repite en Swift las reglas de la RAAC (invariante 6).
 - **Bitácora**: el libro por mes, de a 50, con búsqueda y el detalle de cada vuelo
   (`api.vectoraero.ar/flights/history`). Las horas en UTC, como la web.
-- **Mapa** (0.12): una sola pantalla para preparar y volar, a pantalla completa y sin pestañas (se sale por Menú).
+- **Mapa** (0.13): una sola pantalla para preparar y volar, a pantalla completa y sin pestañas (se sale por Menú).
   Arriba, Menú · Capas · Ruta · Buscar. La ruta va en burbujas (se tocan o se arrastran) con su NavLog y su Perfil;
   también se arrastra la línea en el mapa, y en vuelo se cambia igual ("Directo", con "Deshacer"). Capas
   combinables (cartas del AIP, nubes y terreno, METAR y viento, tráfico, espacios, puntos) y 8 casilleros de
   instrumentos que se eligen tocándolos. Dos dedos quietos miden. En pantalla ancha, todo va al costado.
+  Tres vistas de un toque: Planificar, Volar y Carta. En vuelo: una banda fina que se abre, el panel al costado con el
+  teléfono acostado, «Cercano» (aeródromos con pista, viento, frecuencia y directo), a quién llamás después, avisos por
+  voz y el modo cabina (Más → Modo cabina), con letra grande y fondo claro.
   Fuentes de afuera: aviationweather.gov, NASA GIBS y Terrain Tiles (AWS).
 - **Cuenta**: el perfil, links a lo que sigue en la web y cerrar sesión.
 

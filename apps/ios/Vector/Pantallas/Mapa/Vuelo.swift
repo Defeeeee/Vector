@@ -110,10 +110,19 @@ struct MasEnVuelo: View {
     @EnvironmentObject var grabador: Grabador
     @Environment(\.dismiss) private var cerrar
     @AppStorage("vector.modoNoche") private var modoNoche = false
+    @AppStorage(Cabina.clave) private var cabina = false
+    @ObservedObject private var voz = Voz.shared
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Toggle(isOn: $cabina) { Label("Modo cabina", systemImage: "rectangle.expand.vertical") }.tint(Tema.cian)
+                        .onChange(of: cabina) { if cabina { cerrar() } }
+                    Toggle(isOn: $voz.prendida) { Label("Avisos por voz", systemImage: "waveform") }.tint(Tema.cian)
+                    Button { voz.decir("Así suenan los avisos. En 3 millas entrás a la A T Z San Fernando. Torre San Fernando, uno uno nueve decimal cero.", aunqueEsteApagada: true) } label: { Label("Escuchar una prueba", systemImage: "speaker.wave.2") }
+                } footer: { Text("La voz dice los espacios aéreos adelante, los cambios de frecuencia y el próximo punto. Sale por el auricular Bluetooth si está conectado.") }
+                .listRowBackground(Color.clear)
                 Section {
                     NavigationLink { ChecklistsView().navigationTitle("Checklists") } label: { Label("Checklists", systemImage: "checklist") }
                     NavigationLink { AerodromosView() } label: { Label("Aeródromos", systemImage: "airplane.departure") }

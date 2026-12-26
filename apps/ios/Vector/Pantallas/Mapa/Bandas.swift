@@ -10,7 +10,9 @@ struct BarraDelMapa: View {
     @Binding var derrotaArriba: Bool
     let hayPosicion: Bool
     let ancha: Bool
+    var volando = false
     let buscar: () -> Void
+    let cercanos: () -> Void
     @EnvironmentObject var navegacion: Navegacion
 
     var body: some View {
@@ -25,6 +27,24 @@ struct BarraDelMapa: View {
             .accessibilityHint("Inicio, Bitácora, Planes y Aeródromos")
             boton("Capas", "square.3.layers.3d", activo: ventana == .capas) { abrir(.capas) }
             boton("Ruta", "point.topleft.down.to.point.bottomright.curvepath", activo: ventana == .ruta) { abrir(.ruta) }
+            if volando {
+                // En el aire lo primero es a dónde ir; buscar queda al lado.
+                boton("Buscar", "magnifyingglass", activo: false, buscar)
+                Button(action: cercanos) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "scope").font(.system(size: 17, weight: .bold))
+                        Text("Cercano").font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(Tema.noche)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: ancha ? 190 : .infinity, minHeight: 40)
+                    .background(Tema.aviso, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 4)
+                .accessibilityLabel("Aeródromo más cercano")
+            } else {
             Button(action: buscar) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold))
@@ -39,6 +59,7 @@ struct BarraDelMapa: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 6)
+            }
             if ancha { Spacer(minLength: 0) }
             boton(derrotaArriba ? "Derrota" : "Norte", derrotaArriba ? "location.north.line.fill" : "arrow.up.circle", activo: derrotaArriba) {
                 derrotaArriba.toggle()
@@ -67,7 +88,7 @@ struct BarraDelMapa: View {
             Text(t).font(.system(size: 11, weight: .semibold)).lineLimit(1)
         }
         .foregroundStyle(activo ? Tema.cian : .white)
-        .frame(width: ancha ? 60 : 52, height: 54)
+        .frame(width: ancha ? 60 : volando ? 48 : 52, height: 54)
         .contentShape(Rectangle())
     }
 }
@@ -95,6 +116,8 @@ struct ProximoPunto: View {
     @EnvironmentObject var grabador: Grabador
     @ObservedObject private var datos = DatosParaVolar.shared
     let abrir: () -> Void
+    /// En el panel del costado: sin el nombre largo, los datos no entraban.
+    var angosto = false
 
     var body: some View {
         if let p = grabador.puntoProximo, let l = grabador.ultima {
@@ -106,15 +129,15 @@ struct ProximoPunto: View {
                         .font(.system(size: 22, weight: .bold))
                         .rotationEffect(.degrees(h.rumboT - (l.rumbo ?? h.rumboT)))
                         .foregroundStyle(Tema.magenta)
-                        .frame(width: 28)
+                        .frame(width: angosto ? 22 : 28)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Planilla.nombreCorto(p)).font(Tema.display(22)).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(p.nombre).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(angosto ? h.eteMin.map(Ruta.duracionCorta) ?? "" : p.nombre).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     dato(Aviso.nmCorto(h.distanciaNm), "NM")
                     dato(Planilla.rumbo(v.map { Nav.aMagnetico(h.rumboT, $0) } ?? h.rumboT), v == nil ? "verd." : "mag.")
-                    if let ete = h.eteMin { dato(Hora.argentina(Date.now.addingTimeInterval(ete * 60)), Ruta.duracionCorta(ete)) }
+                    if !angosto, let ete = h.eteMin { dato(Hora.argentina(Date.now.addingTimeInterval(ete * 60)), Ruta.duracionCorta(ete)) }
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 62)
@@ -187,13 +210,20 @@ struct BandaDeAbajo: View {
     let avion: Avion?
     let abrir: (MapaView.Hoja) -> Void
     let verRuta: () -> Void
+    @AppStorage(Cabina.clave) private var cabina = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if volando {
-                ConQuienHablas()
-                Instrumentos(cuantos: 8, columnas: ancha ? 8 : 4)
-                ControlesDeVuelo(abrir: abrir)
+            if volando, cabina {
+                DatosGrandes()
+                FrecuenciaGrande()
+                BotonesDeCabina(abrir: abrir)
+            } else if volando, ancha {
+                Instrumentos(cuantos: 8, columnas: 8)
+                HStack(spacing: 0) { ConQuienHablas().frame(maxWidth: 380); ProximaFrecuencia(); ControlesDeVuelo(abrir: abrir).frame(minWidth: 380) }
+                    .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5) }
+            } else if volando {
+                BandaFina(abrir: abrir)
             } else {
                 ResumenDeRuta(avion: avion, abrir: abrir, verRuta: verRuta)
             }

@@ -68,6 +68,8 @@ final class Grabador: ObservableObject {
     @Published private(set) var sinUbicar: [String] = []
     @Published private(set) var aviso: Aviso.Estado?
     @Published private(set) var dependencia: Dependencia?
+    /// A quién llamás después y dónde, sobre lo que queda de ruta.
+    @Published private(set) var siguienteDependencia: CambioDeDependencia?
     @Published private(set) var tramoDesde: Date?
     @Published private(set) var tanqueDesde: Date?
 
@@ -88,6 +90,10 @@ final class Grabador: ObservableObject {
     private static let claveRuta = "vector.ruta"
     private static let claveCronometros = "vector.cronometros"
     private var navegadoEn: Date?
+    private var siguienteEn: Date?
+    /// La última que se dijo por voz, y la que espera quedarse quieta para decirse.
+    private var dependenciaDicha: String?
+    private var dependenciaPorDecir: (clave: String, desde: Date)?
     private var envioRuta: Task<Void, Never>?
 
     private struct RutaGuardada: Codable {
@@ -218,6 +224,7 @@ final class Grabador: ObservableObject {
     func descartar() {
         terminar()
         fijarRuta([], proximo: 0, variacionW: nil, sinUbicar: [])
+        siguienteDependencia = nil; dependenciaDicha = nil; dependenciaPorDecir = nil
         tramoDesde = nil; tanqueDesde = nil; guardarCronometros()
         track = nil
         ultima = nil
@@ -412,7 +419,16 @@ final class Grabador: ObservableObject {
         let p = Punto(lat: l.lat, lon: l.lon)
         if ruta.count > 1 {
             let n = Ruta.proximo(ruta.map(\.punto), p, proximo)
-            if n != proximo { proximo = n; guardarRuta() }
+            if n != proximo {
+                proximo = n
+                guardarRuta()
+                siguienteEn = nil
+                if volandoDeVerdad(l) {
+                    let h = Ruta.hacia(p, ruta[n].punto, l.gsKt)
+                    let v = DatosParaVolar.shared.catalogo.variacionW(cerca: p)
+                    Voz.shared.decir(Frases.proximo(ruta[n], nm: h.distanciaNm, rumbo: v.map { Nav.aMagnetico(h.rumboT, $0) } ?? h.rumboT))
+                }
+            }
         }
         guard let datos = DatosParaVolar.shared.datos else { return }
         // Cada 2 s alcanza: el horizonte del aviso es de 3 min.
@@ -423,11 +439,38 @@ final class Grabador: ObservableObject {
         aviso = Aviso.sostener(aviso, Aviso.calcular(lv, datos), lv, .now, datos)
         if let a = aviso?.aviso, a.espacioId != antes {
             alertar(a)
+            Voz.shared.decir(Frases.espacio(a))
+            if let d = a.dependencia { dependenciaDicha = Frecuencias.clave(.init(tipo: .torre, donde: "", distintivo: d.distintivo, mhz: d.mhz)) }
             actualizarActividad(forzar: true)
         } else if antes != nil && aviso == nil {
             actualizarActividad(forzar: true)
         }
         dependencia = EnVuelo.dependencias(p, l.altitudFt, datos).first
+        decirDependencia(l)
+        // Recorre lo que queda de ruta: cada 10 s alcanza.
+        if siguienteEn.map({ Date.now.timeIntervalSince($0) >= 10 }) ?? true {
+            siguienteEn = .now
+            siguienteDependencia = ruta.isEmpty ? nil : Frecuencias.siguiente(p, l.altitudFt, resto: Array(ruta[min(proximo, ruta.count - 1)...]), datos)
+        }
+    }
+
+    /// Rodando o parado no se habla.
+    private func volandoDeVerdad(_ l: Lectura) -> Bool { (l.gsKt ?? 0) >= 35 }
+
+    /// El cambio de frecuencia, cuando lleva 8 s firme (en el borde de un espacio el GPS entra y sale) y si el
+    /// aviso de entrada no lo dijo recién.
+    private func decirDependencia(_ l: Lectura) {
+        guard let d = dependencia else { return }
+        let c = Frecuencias.clave(d)
+        guard c != dependenciaDicha else { dependenciaPorDecir = nil; return }
+        guard let q = dependenciaPorDecir, q.clave == c else { dependenciaPorDecir = (c, .now); return }
+        guard Date.now.timeIntervalSince(q.desde) >= 8 else { return }
+        let primera = dependenciaDicha == nil
+        dependenciaDicha = c
+        dependenciaPorDecir = nil
+        // Con una entrada ya avisada, "fuera de espacio controlado" confunde.
+        if d.tipo == .claseG, aviso != nil { return }
+        if !primera, volandoDeVerdad(l), let t = Frases.frecuenciaNueva(d) { Voz.shared.decir(t) }
     }
 
     private func pedirPermisoDeAvisos() {
@@ -456,6 +499,7 @@ final class Grabador: ObservableObject {
         fijarRuta(puntos, proximo: min(max(0, i), max(0, puntos.count - 1)),
                   variacionW: puntos.first.flatMap { DatosParaVolar.shared.catalogo.variacionW(cerca: $0.punto) } ?? variacionW,
                   sinUbicar: nueva.sinUbicar)
+        siguienteEn = nil
         let codigos = nueva.paradas.map(\.token)
         if var t = track, !codigos.isEmpty {
             t.ruta = Self.rutaDelTrack(t.ruta, codigos)

@@ -91,6 +91,10 @@ final class AvisosPush: ObservableObject {
 /// Lo que iOS le avisa a la app: el token de APNs y los avisos que llegan o se tocan.
 @MainActor
 final class DelegadoApp: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ a: UIApplication, supportedInterfaceOrientationsFor v: UIWindow?) -> UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .all : Orientacion.permitidas
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions opciones: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Antes de terminar de arrancar: si la app se abrió tocando un aviso, ese toque llega acá.
         UNUserNotificationCenter.current().delegate = self
@@ -148,5 +152,26 @@ extension Sesion {
     func cerrarSesion() async {
         if let token = AvisosPush.tokenGuardado { try? await darDeBajaDispositivo(token) }
         salir()
+    }
+}
+
+/// Qué puede girar en el iPhone: el Mapa, para volar con el teléfono apaisado. El resto está dibujado en vertical.
+@MainActor
+enum Orientacion {
+    static var permitidas: UIInterfaceOrientationMask = .portrait
+
+    static func permitir(_ pedidas: UIInterfaceOrientationMask) {
+        var m = pedidas
+        #if DEBUG
+        // Para las capturas: `simctl` no gira el simulador.
+        if pedidas != .portrait, Config.desarrollo("VECTOR_APAISADO") != nil { m = .landscapeRight }
+        #endif
+        guard UIDevice.current.userInterfaceIdiom == .phone, permitidas != m else { return }
+        permitidas = m
+        for case let e as UIWindowScene in UIApplication.shared.connectedScenes {
+            e.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            // Al salir del Mapa con el teléfono acostado, vuelve a vertical.
+            if m == .portrait && e.interfaceOrientation.isLandscape || m == .landscapeRight { e.requestGeometryUpdate(.iOS(interfaceOrientations: m)) }
+        }
     }
 }

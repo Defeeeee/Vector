@@ -98,6 +98,7 @@ struct MapaVector: UIViewRepresentable {
         private var distanciaPropia: Double = 0
         private var fondoVisto: FondoMapa?
         private var imagenes: [Capa: CapaDeTeselas] = [:]
+        private var velo: MKPolygon?
         private var espaciosVistos = ""
         private var dibujos: [MKOverlay] = []
         private var nombres: [NombreAnotado] = []
@@ -147,8 +148,24 @@ struct MapaVector: UIViewRepresentable {
             }
         }
 
-        /// De abajo hacia arriba: superior, inferior, VFR, nubes.
+        /// El fondo de Apple con sus rutas, colores y carteles compite con lo aeronáutico: un velo oscuro lo deja
+        /// como referencia. No va con satélite, terreno o una carta, que son el fondo.
+        private func ponerVelo(_ m: MKMapView) {
+            let quiere = padre.fondo == .oscuro && padre.capas.isDisjoint(with: [.terreno, .cartaInf, .cartaSup, .cartaVfr])
+            if quiere, velo == nil {
+                let r = MKMapRect.world
+                let c = [MKMapPoint(x: r.minX, y: r.minY), MKMapPoint(x: r.maxX, y: r.minY), MKMapPoint(x: r.maxX, y: r.maxY), MKMapPoint(x: r.minX, y: r.maxY)]
+                let v = MKPolygon(points: c, count: 4)
+                v.title = "velo"
+                velo = v
+                m.insertOverlay(v, at: 0, level: .aboveLabels)
+            } else if !quiere, let v = velo { m.removeOverlay(v); velo = nil }
+        }
+
+        /// Las cartas tapan los nombres de Apple (ya traen los suyos); el terreno y las nubes los dejan ver.
+        /// Adentro de cada nivel, de abajo hacia arriba: superior, inferior, VFR.
         func ponerImagenes(_ m: MKMapView) {
+            ponerVelo(m)
             let orden: [Capa] = [.cartaSup, .cartaInf, .cartaVfr, .terreno, .nubes]
             for c in orden {
                 let quiere = padre.capas.contains(c)
@@ -162,9 +179,10 @@ struct MapaVector: UIViewRepresentable {
                         guard let carta = padre.datos?.cartas?.capas.first(where: { $0.id == c.rawValue }) else { continue }
                         o = CapaCarta(carta, airac: airac)
                     }
-                    let debajo = orden.prefix { $0 != c }.filter { imagenes[$0] != nil }.count
+                    let esCarta = Capa.cartas.contains(c)
+                    let debajo = orden.prefix { $0 != c }.filter { imagenes[$0] != nil && Capa.cartas.contains($0) == esCarta }.count
                     imagenes[c] = o
-                    m.insertOverlay(o, at: debajo, level: .aboveRoads)
+                    m.insertOverlay(o, at: debajo, level: esCarta ? .aboveLabels : .aboveRoads)
                 }
                 if let t = imagenes[c] as? CapaTerreno, t.poner(padre.altitudFt) { m.renderer(for: t)?.setNeedsDisplay() }
                 if let o = imagenes[c], let r = m.renderer(for: o) {
@@ -174,8 +192,20 @@ struct MapaVector: UIViewRepresentable {
             }
         }
 
+        private var conCarta: Bool { !padre.capas.isDisjoint(with: Capa.cartas) }
         /// Sobre una carta o el fondo claro, los nombres llevan fondo.
-        private var sobreClaro: Bool { padre.fondo == .claro || !padre.capas.isDisjoint(with: [.cartaInf, .cartaSup, .cartaVfr]) }
+        private var sobreClaro: Bool { padre.fondo == .claro || conCarta }
+
+        /// Lo que la carta de abajo ya muestra: queda para tocarlo, pero no se dibuja encima. La inferior trae las
+        /// radioayudas, los fijos y los puntos; la VFR (las TMA Baires y Córdoba), además, los aeródromos.
+        private func yaEstaEnLaCarta(_ l: Lugar) -> Bool {
+            guard conCarta else { return false }
+            guard l.clase == .aerodromo else { return true }
+            guard padre.capas.contains(.cartaVfr) else { return false }
+            return (padre.datos?.espacios ?? []).contains { e in
+                e.tipo == "TMA" && (e.nombre.uppercased().contains("BAIRES") || e.nombre.uppercased().contains("RDOBA")) && Nav.contiene(e.poligono, l.punto)
+            }
+        }
 
         private var airac: String { padre.datos?.cartas?.airac ?? "" }
 
@@ -204,6 +234,7 @@ struct MapaVector: UIViewRepresentable {
                 dibujos.append(o)
             }
             func nombre(_ texto: String, _ lat: Double, _ lon: Double, _ color: UIColor, desde ancho: Double, limites: String? = nil) {
+                if conCarta { return }
                 let a = NombreAnotado()
                 a.limites = limites.map(NombreAnotado.fraccion)
                 a.coordinate = .init(latitude: lat, longitude: lon)
@@ -241,9 +272,9 @@ struct MapaVector: UIViewRepresentable {
                 }
                 for r in v.referencias { nombre(r.nombre, r.lat, r.lon, .systemOrange, desde: 40_000) }
             }
-            m.addOverlays(dibujos, level: .aboveRoads)
-            // Las teselas van siempre abajo de los dibujos.
-            for c in [Capa.nubes, .terreno, .cartaVfr, .cartaInf, .cartaSup] { if let o = imagenes[c] { m.removeOverlay(o); m.insertOverlay(o, at: 0, level: .aboveRoads) } }
+            // Arriba del velo y de las cartas, abajo de la ruta.
+            let base = (velo == nil ? 0 : 1) + imagenes.keys.filter(Capa.cartas.contains).count
+            for (i, o) in dibujos.enumerated() { m.insertOverlay(o, at: base + i, level: .aboveLabels) }
             nombresPuestos = []
             ponerNombres(m)
         }
@@ -271,8 +302,13 @@ struct MapaVector: UIViewRepresentable {
             return (p.map { $0[0] }.reduce(0, +) / Double(p.count), p.map { $0[1] }.reduce(0, +) / Double(p.count))
         }
 
+        /// Los espacios, todos de la familia del azul: el magenta es sólo de la ruta.
         static func color(_ tipo: String) -> UIColor {
-            switch tipo { case "TMA": .systemBlue; case "CTR": .systemPink; default: .systemPurple }
+            switch tipo {
+            case "TMA": UIColor(red: 0.36, green: 0.52, blue: 0.86, alpha: 1)
+            case "CTR": UIColor(red: 0.40, green: 0.72, blue: 1, alpha: 1)
+            default: UIColor(red: 0.62, green: 0.66, blue: 0.98, alpha: 1)
+            }
         }
 
         /// El del texto, más claro que el del borde: sobre el fondo oscuro se tiene que leer.
@@ -313,8 +349,13 @@ struct MapaVector: UIViewRepresentable {
             let prendidas = [Capa.aerodromos, .chicos, .radioayudas, .puntosVfr, .fixes].filter { padre.capas.contains($0) }.map(\.rawValue).joined()
             // Se rehace cuando se movió un cuarto de pantalla o cambió el zoom, no con cada lectura del GPS.
             let paso = max(1, r.width / 4)
-            let clave = "\(prendidas)|\(Int(log2(r.width) * 3))|\(Int(r.midX / paso))|\(Int(r.midY / paso))|\(padre.catalogo.lugares.count)"
+            let clave = "\(prendidas)\(conCarta)\(padre.capas.contains(.cartaVfr))|\(Int(log2(r.width) * 3))|\(Int(r.midX / paso))|\(Int(r.midY / paso))|\(padre.catalogo.lugares.count)"
             guard clave != lugaresClave else { return }
+            // Con o sin carta cambia si se dibujan: se hacen de nuevo.
+            if clave.prefix(while: { $0 != "|" }) != lugaresClave.prefix(while: { $0 != "|" }) {
+                m.removeAnnotations(Array(lugaresVistos.values))
+                lugaresVistos = [:]
+            }
             lugaresClave = clave
             let visible = clases(ancho)
             let grande = r.insetBy(dx: -r.width * 0.3, dy: -r.height * 0.3)
@@ -383,7 +424,7 @@ struct MapaVector: UIViewRepresentable {
                     return o
                 }
             } ?? []
-            m.addOverlays(resaltados, level: .aboveRoads)
+            m.addOverlays(resaltados, level: .aboveLabels)
         }
 
         // MARK: ruta
@@ -436,8 +477,26 @@ struct MapaVector: UIViewRepresentable {
             ponerTramos(m)
         }
 
+        /// Los nombres de la ruta que se pisarían quedan en el punto solo: primero el próximo, después las puntas.
+        private func ponerRotulos(_ m: MKMapView) {
+            var ocupado: [CGRect] = []
+            for (_, p) in puntos.enumerated().sorted(by: { a, b in
+                func peso(_ i: Int, _ p: PuntoAnotado) -> Int { p.esProximo ? 0 : i == puntos.count - 1 ? 1 : i == 0 ? 2 : 3 + i }
+                return peso(a.offset, a.element) < peso(b.offset, b.element)
+            }) {
+                guard let t = p.title else { p.conTexto = true; continue }
+                let s = m.convert(p.coordinate, toPointTo: m)
+                let ancho = CGFloat(t.count) * 8 + 12
+                let r = CGRect(x: s.x - ancho / 2, y: s.y + 4, width: ancho, height: 22)
+                p.conTexto = !ocupado.contains { $0.intersects(r) }
+                if p.conTexto { ocupado.append(r) }
+                (m.view(for: p) as? VistaRotulada)?.mostrar(texto: p.conTexto)
+            }
+        }
+
         /// El rumbo y la distancia de cada tramo, acostados sobre la línea, sólo donde entran.
         private func ponerTramos(_ m: MKMapView) {
+            ponerRotulos(m)
             for e in tramos {
                 let a = m.convert(e.a, toPointTo: m), b = m.convert(e.b, toPointTo: m)
                 let va = arrastre == nil && hypot(b.x - a.x, b.y - a.y) > 170, id = ObjectIdentifier(e)
@@ -843,25 +902,25 @@ struct MapaVector: UIViewRepresentable {
             if let p = overlay as? MKPolygon {
                 let r = MKPolygonRenderer(polygon: p)
                 switch p.title {
+                case "velo":
+                    r.fillColor = UIColor(Tema.noche).withAlphaComponent(0.55)
                 case "corredor":
-                    r.fillColor = UIColor.systemTeal.withAlphaComponent(0.20)
-                    r.strokeColor = UIColor.systemTeal.withAlphaComponent(0.7)
+                    r.strokeColor = UIColor.systemTeal.withAlphaComponent(0.75)
                     r.lineWidth = 1
                 case "resaltado":
                     r.fillColor = UIColor(Tema.cian).withAlphaComponent(0.12)
                     r.strokeColor = UIColor(Tema.cian)
                     r.lineWidth = 3
                 case "sector":
-                    r.fillColor = UIColor.systemTeal.withAlphaComponent(0.08)
                     r.strokeColor = UIColor.systemTeal.withAlphaComponent(0.7)
                     r.lineWidth = 1
                     r.lineDashPattern = [4, 4]
                 default:
                     let color = Self.color(p.title ?? "")
-                    r.strokeColor = color.withAlphaComponent(0.9)
-                    r.fillColor = color.withAlphaComponent(p.title == "TMA" ? 0.03 : 0.08)
-                    r.lineWidth = p.title == "TMA" ? 1.2 : 1.6
-                    if p.title != "TMA" { r.lineDashPattern = [6, 4] }
+                    // Sólo el borde: los rellenos se sumaban uno sobre otro y ensuciaban el mapa.
+                    r.strokeColor = color.withAlphaComponent(p.title == "TMA" ? 0.75 : 0.95)
+                    r.lineWidth = p.title == "CTR" ? 2 : 1.3
+                    if p.title != "TMA" { r.lineDashPattern = [7, 4] }
                 }
                 return r
             }
@@ -901,11 +960,17 @@ struct MapaVector: UIViewRepresentable {
             case let p as PuntoAnotado:
                 let v = vista("punto", VistaRotulada.self)
                 v.poner(imagen: Dibujos.puntoDeRuta(p.esProximo, p.volado), texto: p.title, color: .white, tam: 13, fondo: true, colorFondo: p.esProximo ? Dibujos.magentaOscuro : nil)
+                v.mostrar(texto: p.conTexto)
                 v.displayPriority = .required
                 v.zPriority = .init(800) // abajo del avión
                 return v
             case let l as LugarAnotado:
                 let v = vista("lugar", VistaRotulada.self)
+                if yaEstaEnLaCarta(l.lugar) {
+                    v.poner(imagen: nil, texto: nil, color: .white, tam: 10)
+                    v.displayPriority = .init(1)
+                    return v
+                }
                 v.poner(imagen: Dibujos.lugar(l.lugar), texto: l.lugar.codigo, color: Dibujos.color(l.lugar), tam: l.lugar.clase == .fix ? 9 : l.lugar.controlado == true ? 12 : 11)
                 v.girar(m.camera.heading)
                 v.displayPriority = l.lugar.controlado == true ? .defaultHigh : l.lugar.clase == .aerodromo ? .init(600) : .init(l.lugar.clase == .fix ? 200 : 400)
@@ -928,6 +993,8 @@ struct MapaVector: UIViewRepresentable {
             case let n as NombreAnotado:
                 let v = vista("nombre", VistaRotulada.self)
                 v.poner(imagen: nil, texto: n.conNombre || n.limites == nil ? n.texto : nil, color: Coordinador.claro(n.color), tam: 11, fondo: sobreClaro && n.anchoMaximo.isFinite, limites: n.limites)
+                // Adentro del espacio, no partido por su borde.
+                if n.limites != nil, n.anchoMaximo > 90_000 { v.centerOffset = CGPoint(x: 0, y: v.bounds.height / 2 + 4) }
                 v.displayPriority = .init(300)
                 return v
             case is ElegidoAnotado:
@@ -947,6 +1014,7 @@ struct MapaVector: UIViewRepresentable {
 final class PuntoAnotado: MKPointAnnotation {
     var esProximo = false
     var volado = false
+    var conTexto = true
 }
 
 final class LugarAnotado: NSObject, MKAnnotation {
@@ -1023,7 +1091,13 @@ final class VistaTramo: MKAnnotationView {
         bounds = CGRect(x: 0, y: 0, width: s.width + 10, height: s.height + 4)
         rotulo.frame = bounds
     }
-    func girar(_ a: CGFloat) { rotulo.transform = CGAffineTransform(rotationAngle: a) }
+    /// La caja de choque es la del texto ya girado: con la del texto derecho, los otros carteles se le metían abajo.
+    func girar(_ a: CGFloat) {
+        let s = rotulo.bounds.size
+        bounds = CGRect(x: 0, y: 0, width: abs(cos(a)) * s.width + abs(sin(a)) * s.height, height: abs(sin(a)) * s.width + abs(cos(a)) * s.height)
+        rotulo.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        rotulo.transform = CGAffineTransform(rotationAngle: a)
+    }
 }
 
 final class ElegidoAnotado: MKPointAnnotation {}
@@ -1074,6 +1148,7 @@ final class VistaRotulada: MKAnnotationView {
             rotulo.attributedText = t0 ?? limites.map { NSAttributedString(string: $0.techo, attributes: letra) }
         }
         let texto = rotulo.attributedText
+        rotulo.isHidden = false
         rotulo.backgroundColor = colorFondo ?? (fondo && texto != nil ? UIColor(Tema.noche).withAlphaComponent(0.82) : .clear)
         rotulo.layer.cornerRadius = fondo ? 4 : 0
         rotulo.clipsToBounds = fondo
@@ -1086,6 +1161,8 @@ final class VistaRotulada: MKAnnotationView {
         rotulo.frame = CGRect(x: (ancho - t.width) / 2, y: i.height, width: t.width, height: t.height)
         centerOffset = CGPoint(x: 0, y: imagen == nil ? 0 : t.height / 2)
     }
+
+    func mostrar(texto: Bool) { rotulo.isHidden = !texto }
 
     /// Las pistas y el viento apuntan a donde son, también con la derrota arriba.
     func girar(_ rumboDelMapa: Double) { dibujo.transform = CGAffineTransform(rotationAngle: -rumboDelMapa * .pi / 180) }

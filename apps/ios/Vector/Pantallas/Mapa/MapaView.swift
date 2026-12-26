@@ -17,12 +17,14 @@ struct MapaView: View {
     @ObservedObject private var datos = DatosParaVolar.shared
     @StateObject private var aqui = UbicacionMientrasSeVe()
     @AppStorage("vector.mapa.derrotaArriba") private var derrotaArriba = false
+    @AppStorage(Cabina.clave) private var cabina = false
+    @AppStorage("vector.modoNoche") private var modoNoche = false
 
     /// Lo que baja de la barra.
     enum Ventana { case capas, ruta }
 
     enum Hoja: Identifiable {
-        case buscar, volar, enVuelo, grabado
+        case buscar, volar, enVuelo, grabado, cercanos
         case lugar(QueHay)
         case ficha(String)
         var id: String {
@@ -31,6 +33,7 @@ struct MapaView: View {
             case .volar: "volar"
             case .enVuelo: "enVuelo"
             case .grabado: "grabado"
+            case .cercanos: "cercanos"
             // Tocar otro punto cambia lo de adentro de la hoja: no la cierra y la abre de nuevo.
             case .lugar: "lugar"
             case .ficha(let c): "ficha-\(c)"
@@ -68,17 +71,32 @@ struct MapaView: View {
     var body: some View {
         GeometryReader { geo in
             let ancha = geo.size.width >= 700
+            // Con poco alto (el teléfono acostado) las bandas no dejaban mapa: van al costado.
+            let costado = volando && (geo.size.height < 500 || (cabina && ancha))
+            let panel = costado ? Cabina.anchoPanel : 0
             ZStack(alignment: .top) {
-                mapa(ancha: ancha, alto: geo.size.height).ignoresSafeArea()
+                mapa(ancha: ancha, alto: geo.size.height, panel: panel == 0 ? 0 : panel + geo.safeAreaInsets.leading).ignoresSafeArea()
+                HStack(spacing: 0) {
+                if costado {
+                    PanelDeVuelo(abrir: { hoja = $0 }, verRuta: { solapa = .navlog; ventana = .ruta }, alto: geo.size.height)
+                        .frame(width: panel)
+                        .background { fondoDeBanda.ignoresSafeArea() }
+                        .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.12)).frame(width: 0.5).ignoresSafeArea() }
+                }
                 VStack(spacing: 0) {
                     VStack(spacing: 0) {
-                        BarraDelMapa(ventana: $ventana, seguir: $seguir, derrotaArriba: $derrotaArriba, hayPosicion: lectura != nil, ancha: ancha, buscar: { hoja = .buscar })
-                        if volando {
-                            ProximoPunto(abrir: { solapa = .navlog; ventana = .ruta }).overlay(alignment: .top) { linea }
+                        if !(volando && cabina) {
+                            BarraDelMapa(ventana: $ventana, seguir: $seguir, derrotaArriba: $derrotaArriba, hayPosicion: lectura != nil, ancha: ancha && !costado, volando: volando,
+                                         buscar: { hoja = .buscar }, cercanos: { hoja = .cercanos })
+                        }
+                        if !volando { TirasDeVista().overlay(alignment: .top) { linea } }
+                        if volando, !costado {
+                            if cabina { ProximoGrande(abrir: { solapa = .navlog; ventana = .ruta }) }
+                            else { ProximoPunto(abrir: { solapa = .navlog; ventana = .ruta }).overlay(alignment: .top) { linea } }
                         }
                         AvisosDeVuelo(volando: volando)
                     }
-                    .background(alignment: .top) { Tema.noche.opacity(0.94).ignoresSafeArea(edges: .top) }
+                    .background(alignment: .top) { fondoDeBanda.ignoresSafeArea(edges: costado ? [.top, .trailing] : .top) }
                     .overlay(alignment: .bottom) { linea }
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { altoArriba = $0 }
                     HStack(alignment: .top, spacing: 0) {
@@ -100,10 +118,14 @@ struct MapaView: View {
                     }
                     .clipped()
                     .frame(maxHeight: .infinity, alignment: .top)
-                    BandaDeAbajo(volando: volando, ancha: ancha, avion: avion, abrir: { hoja = $0 }, verRuta: { solapa = .navlog; ventana = .ruta })
-                        .background { Tema.noche.opacity(0.94).ignoresSafeArea(edges: .bottom) }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { altoAbajo = $0 }
+                    if !costado {
+                        BandaDeAbajo(volando: volando, ancha: ancha, avion: avion, abrir: { hoja = $0 }, verRuta: { solapa = .navlog; ventana = .ruta })
+                            .background { fondoDeBanda.ignoresSafeArea(edges: [.bottom, .horizontal]) }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { altoAbajo = $0 }
+                    }
                 }
+                }
+                .onChange(of: costado) { if costado { altoAbajo = 0 } }
             }
             .sheet(item: $hoja, onDismiss: { if case .lugar = hoja {} else if !esAncha { elegido = nil } }) { h in contenido(h) }
             .onChange(of: elegido) { antes, ahora in
@@ -124,12 +146,13 @@ struct MapaView: View {
         .background(Tema.noche)
         .toolbar(.hidden, for: .navigationBar)
         .modifier(ModoNoche())
-        .onAppear { aqui.prender(); UIApplication.shared.isIdleTimerDisabled = volando }
-        .onDisappear { aqui.apagar(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { aqui.prender(); UIApplication.shared.isIdleTimerDisabled = volando; Orientacion.permitir(.allButUpsideDown) }
+        .onDisappear { aqui.apagar(); UIApplication.shared.isIdleTimerDisabled = false; Orientacion.permitir(.portrait) }
         .onChange(of: volando) {
             UIApplication.shared.isIdleTimerDisabled = volando
             hoja = nil
             ventana = nil
+            capas.elegir(volando ? .volar : .planificar)
             if volando { seguir = true; distancia = min(distancia, 60_000) } else {
                 seguir = false
                 if grabador.track?.terminado != nil { hoja = .grabado }
@@ -143,6 +166,9 @@ struct MapaView: View {
         .onChange(of: navegacion.pedirVolar) { atenderVolar() }
     }
 
+    /// En cabina, negro entero: con sol, el gris translúcido se lava.
+    private var fondoDeBanda: Color { volando && cabina ? .black : Tema.noche.opacity(0.94) }
+
     private static let anchoVentana: CGFloat = 440
     private static let anchoFicha: CGFloat = 350
     private var linea: some View { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 0.5) }
@@ -152,7 +178,7 @@ struct MapaView: View {
         // En el teléfono deja ver el mapa abajo; en la ancha, hasta la banda de abajo.
         let maximo = ancha ? max(200, alto - altoArriba) : max(200, (alto - altoAbajo) * 0.62)
         switch v {
-        case .capas: MenuDeCapas(altoMaximo: maximo).background(Tema.noche.opacity(0.96))
+        case .capas: MenuDeCapas(altoMaximo: maximo, volando: volando).background(Tema.noche.opacity(0.96))
         case .ruta:
             VentanaDeRuta(solapa: $solapa, aviones: aviones, volando: volando, lectura: lectura, altoMaximo: maximo, tocar: elegir) {
                 withAnimation(.snappy(duration: 0.22)) { ventana = nil }
@@ -160,14 +186,16 @@ struct MapaView: View {
         }
     }
 
-    private func mapa(ancha: Bool, alto: CGFloat) -> some View {
+    private func mapa(ancha: Bool, alto: CGFloat, panel: CGFloat) -> some View {
         MapaVector(
             ruta: activa.puntos, proximo: volando ? grabador.proximo : nil, estela: estela, avion: lectura,
             trafico: capas.visibles.contains(.trafico) ? trafico : [],
-            datos: datos.datos, catalogo: datos.catalogo, capas: capas.visibles, opacidad: capas.opacidades, fondo: capas.fondo,
+            datos: datos.datos, catalogo: datos.catalogo, capas: capas.visibles, opacidad: capas.opacidades,
+            // En cabina, de día, el fondo claro: es lo que se lee con sol.
+            fondo: volando && cabina && !modoNoche && capas.fondo == .oscuro ? .claro : capas.fondo,
             metar: tiempo.estaciones, elegido: elegido?.punto, derrotaArriba: derrotaArriba,
             seguir: $seguir, distancia: $distancia, encuadre: activa.encuadre,
-            tapado: .init(top: altoArriba + (!ancha && ventana != nil ? min(altoVentana, alto * 0.5) : 0), left: ancha && ventana != nil ? Self.anchoVentana : 0,
+            tapado: .init(top: altoArriba + (!ancha && ventana != nil ? min(altoVentana, alto * 0.5) : 0), left: panel + (ancha && ventana != nil ? Self.anchoVentana : 0),
                           bottom: altoAbajo, right: ancha && elegido != nil ? Self.anchoFicha : 0),
             hojaAbajo: ancha ? 0 : 340,
             altitudFt: volando ? lectura?.altitudFt : activa.altitudFt,
@@ -199,6 +227,9 @@ struct MapaView: View {
                     hoja = nil
                     elegido = QueHay(lugares: [l], punto: l.punto)
                 })
+            case .cercanos:
+                MasCercano(lectura: lectura, volando: volando, ver: { l in elegido = QueHay(lugares: [l], punto: l.punto) })
+                    .presentationDetents([.medium, .large])
             case .volar: EmpezarVuelo(aviones: aviones)
             case .enVuelo: MasEnVuelo(avion: avion).presentationDetents([.medium, .large])
             case .grabado: NavigationStack { VueloGrabadoView() }
@@ -220,7 +251,7 @@ struct MapaView: View {
     private func alAbrir() async {
         activa.grabador = grabador
         activa.adoptarDelGrabador()
-        if volando { seguir = true }
+        if volando { seguir = true; if capas.vista == .planificar { capas.elegir(.volar) } }
         await abrirPendiente()
         #if DEBUG
         // Para las capturas con `simctl`: VECTOR_MAPA_RUTA="SADF SAAK", VECTOR_MAPA_HOJA=capas.
@@ -233,6 +264,8 @@ struct MapaView: View {
         case "buscar": hoja = .buscar
         case "volar": hoja = .volar
         case "enVuelo": hoja = .enVuelo
+        case "cercanos": hoja = .cercanos
+        case "nada": break
         case let t?: if let l = datos.catalogo.buscar(t).first { elegido = QueHay(lugares: [l], punto: l.punto) }
         default: break
         }

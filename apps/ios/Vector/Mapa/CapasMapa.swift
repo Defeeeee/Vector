@@ -68,48 +68,92 @@ enum FondoMapa: String, CaseIterable, Identifiable {
     var nombre: String { switch self { case .oscuro: "Oscuro"; case .claro: "Claro"; case .satelite: "Satélite" } }
 }
 
+/// Las tres maneras de mirar el mapa, de un toque. Cada una tiene sus capas y se acuerda de lo que se le cambió:
+/// prender algo para preparar no ensucia lo que se ve en vuelo.
+enum VistaMapa: String, CaseIterable, Codable, Identifiable {
+    case planificar, volar, carta
+    var id: String { rawValue }
+    var nombre: String { switch self { case .planificar: "Planificar"; case .volar: "Volar"; case .carta: "Carta" } }
+
+    var deEntrada: Set<Capa> {
+        switch self {
+        case .planificar: [.metar, .viento, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr]
+        case .volar: [.trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr, .vector]
+        // La carta ya trae los espacios, los corredores y los nombres: de Vector, sólo lo que se mueve. Los
+        // aeródromos quedan para poder tocarlos (el mapa no los dibuja donde la carta ya los tiene).
+        case .carta: [.cartaVfr, .cartaInf, .trafico, .vector, .aerodromos, .chicos, .puntosVfr]
+        }
+    }
+}
+
 /// Lo elegido, guardado en el teléfono.
 @MainActor
 final class CapasMapa: ObservableObject {
     static let shared = CapasMapa()
 
-    @Published var visibles: Set<Capa> { didSet { guardar() } }
+    @Published private(set) var vista: VistaMapa
+    @Published var visibles: Set<Capa> { didSet { porVista[vista] = visibles; guardar() } }
     @Published var opacidad: [Capa: Double] { didSet { guardar() } }
     @Published var fondo: FondoMapa { didSet { guardar() } }
+    private var porVista: [VistaMapa: Set<Capa>] = [:]
 
-    private struct Guardado: Codable { var visibles: [Capa]; var opacidad: [String: Double]; var fondo: String; var version: Int? }
-    private static let clave = "vector.mapa.capas"
-    static let deEntrada: Set<Capa> = [.metar, .viento, .trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .radioayudas, .puntosVfr, .visuales, .vector]
+    private struct Guardado: Codable { var porVista: [String: [Capa]]; var vista: String; var opacidad: [String: Double]; var fondo: String }
+    /// La clave es nueva desde la 0.13: con lo guardado de antes el mapa seguía arrancando con trece capas prendidas.
+    private static let clave = "vector.mapa.vistas"
 
     private init() {
+        var v = VistaMapa.planificar
         if let d = UserDefaults.standard.data(forKey: Self.clave), let g = try? JSONDecoder().decode(Guardado.self, from: d) {
-            // El viento es de la 0.12: a quien ya tenía capas guardadas se le prende una vez.
-            visibles = Set(g.visibles).union(g.version == nil ? [.viento] : [])
+            v = VistaMapa(rawValue: g.vista) ?? .planificar
+            for (k, c) in g.porVista { if let k = VistaMapa(rawValue: k) { porVista[k] = Set(c) } }
             opacidad = Dictionary(uniqueKeysWithValues: g.opacidad.compactMap { k, v in Capa(rawValue: k).map { ($0, v) } })
             fondo = FondoMapa(rawValue: g.fondo) ?? .oscuro
         } else {
-            visibles = Self.deEntrada
             opacidad = [:]
             fondo = .oscuro
         }
         #if DEBUG
-        // Para las capturas: VECTOR_MAPA_CAPAS="vfr,nubes" suma capas.
+        // Para las capturas: VECTOR_MAPA_VISTA=carta, VECTOR_MAPA_CAPAS="vfr,nubes" suma capas.
+        if let x = Config.desarrollo("VECTOR_MAPA_VISTA").flatMap(VistaMapa.init) { v = x; porVista = [:] }
+        #endif
+        vista = v
+        visibles = porVista[v] ?? v.deEntrada
+        #if DEBUG
         if let c = Config.desarrollo("VECTOR_MAPA_CAPAS") { visibles.formUnion(c.split { $0 == "," || $0 == " " }.compactMap { Capa(rawValue: String($0)) }) }
         #endif
     }
 
     private func guardar() {
-        let g = Guardado(visibles: Array(visibles), opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue, version: 2)
+        let g = Guardado(porVista: Dictionary(uniqueKeysWithValues: porVista.map { ($0.rawValue, Array($1)) }), vista: vista.rawValue,
+                         opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue)
         if let d = try? JSONEncoder().encode(g) { UserDefaults.standard.set(d, forKey: Self.clave) }
     }
+
+    func elegir(_ v: VistaMapa) {
+        guard v != vista else { return }
+        vista = v
+        visibles = porVista[v] ?? v.deEntrada
+    }
+
+    /// Está como viene de fábrica.
+    var sinCambios: Bool { visibles == vista.deEntrada }
+    func volverAEntrada() { visibles = vista.deEntrada }
 
     /// Un grupo a medias se completa; entero, se apaga.
     func alternar(_ g: [Capa]) {
         let base = g.filter { $0 != .firs }
         if base.allSatisfy(visibles.contains) { visibles.subtract(g) } else { visibles.formUnion(base) }
     }
-    func alternar(_ c: Capa) { if visibles.contains(c) { visibles.remove(c) } else { visibles.insert(c) } }
-    func opacidadDe(_ c: Capa) -> Double { opacidad[c] ?? (c == .nubes ? 0.6 : c == .terreno ? 0.55 : 0.9) }
+    func alternar(_ c: Capa) {
+        if visibles.contains(c) { visibles.remove(c); return }
+        // Una carta encima de nuestros espacios y carteles dice todo dos veces: se pasa a la vista Carta con ésa.
+        if Capa.cartas.contains(c), vista != .carta {
+            let otras = porVista[.carta] ?? VistaMapa.carta.deEntrada
+            vista = .carta
+            visibles = otras.subtracting(Capa.cartas).union([c])
+        } else { visibles.insert(c) }
+    }
+    func opacidadDe(_ c: Capa) -> Double { opacidad[c] ?? (c == .nubes ? 0.6 : c == .terreno ? 0.55 : 1) }
     var opacidades: [Capa: Double] { Dictionary(uniqueKeysWithValues: Capa.allCases.filter(\.esImagen).map { ($0, opacidadDe($0)) }) }
     func ligadura(_ c: Capa) -> Binding<Double> {
         Binding(get: { self.opacidadDe(c) }, set: { self.opacidad[c] = $0 })
@@ -120,6 +164,8 @@ final class CapasMapa: ObservableObject {
 /// superpone. Un toque prende o apaga; lo prendido lleva el fondo cian.
 struct MenuDeCapas: View {
     let altoMaximo: CGFloat
+    /// En vuelo las vistas van acá adentro: arriba no sobra lugar.
+    var volando = false
     @ObservedObject private var capas = CapasMapa.shared
     @ObservedObject private var tiempo = TiempoEnElMapa.shared
     @ObservedObject private var datos = DatosParaVolar.shared
@@ -128,6 +174,7 @@ struct MenuDeCapas: View {
     var body: some View {
         AltoJusto(maximo: altoMaximo) {
             VStack(spacing: 0) {
+            if volando { TirasDeVista().overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 0.5) } }
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     titulo("Mapa")
@@ -146,6 +193,12 @@ struct MenuDeCapas: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
+                if !capas.sinCambios {
+                    Button { withAnimation(.snappy) { capas.volverAEntrada() } } label: {
+                        Label("Dejar «\(capas.vista.nombre)» como venía", systemImage: "arrow.counterclockwise").font(.subheadline.weight(.semibold)).foregroundStyle(Tema.cian).frame(minHeight: 40).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
                 if capas.visibles.contains(.metar) { leyenda }
                 if capas.visibles.contains(.terreno) {
                     Text("Terreno: en rojo, a tu altitud o hasta 100 ft por debajo; en amarillo, hasta 1.000 ft. A rayas, sin dato. En tierra usa la altitud de la ruta. Orientativo y sin obstáculos.")
@@ -222,6 +275,27 @@ struct MenuDeCapas: View {
                     .padding(.leading, 40).padding(.trailing, 14).frame(height: 40)
             }
         }
+    }
+}
+
+/// Planificar, Volar o Carta: subrayadas, como las pestañas de la app.
+struct TirasDeVista: View {
+    @ObservedObject private var capas = CapasMapa.shared
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(VistaMapa.allCases) { v in
+                Button { capas.elegir(v) } label: {
+                    Text(v.nombre).font(Tema.mono(13, .semibold)).foregroundStyle(v == capas.vista ? .white : .secondary)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .overlay(alignment: .bottom) { Rectangle().fill(v == capas.vista ? Tema.cian : .clear).frame(height: 2) }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(v == capas.vista ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

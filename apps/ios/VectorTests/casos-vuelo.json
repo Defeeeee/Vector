@@ -1923,6 +1923,1155 @@
    ]
   }
  ],
+ "cambios": [
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "BENAVIDEZ",
+     "lat": -34.4092,
+     "lon": -58.6847
+    },
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SAAG",
+     "lat": -33.0056,
+     "lon": -58.6128
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 4.908967337307646,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 6.879183184264017,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 9.837821410715229,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 20.19305520329447,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 94.01489695355632,
+     "tipo": "torre",
+     "distintivo": "Gualeguaychú Torre",
+     "mhz": [
+      "118.4",
+      "119.3"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "BENAVIDEZ",
+     "lat": -34.4092,
+     "lon": -58.6847
+    },
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SAAG",
+     "lat": -33.0056,
+     "lon": -58.6128
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 4.908967337307646,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 6.879183184264017,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 9.837821410715229,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 20.19305520329447,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 94.01489695355632,
+     "tipo": "torre",
+     "distintivo": "Gualeguaychú Torre",
+     "mhz": [
+      "118.4",
+      "119.3"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "BENAVIDEZ",
+     "lat": -34.4092,
+     "lon": -58.6847
+    },
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SAAG",
+     "lat": -33.0056,
+     "lon": -58.6128
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 0.4908967337307646,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 20.19305520329447,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 33.54034384260794,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 104.01069085619241,
+     "tipo": "torre",
+     "distintivo": "Gualeguaychú Torre",
+     "mhz": [
+      "118.4",
+      "119.3"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "BENAVIDEZ",
+     "lat": -34.4092,
+     "lon": -58.6847
+    },
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SAAG",
+     "lat": -33.0056,
+     "lon": -58.6128
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 20.19305520329447,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 33.54034384260794,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 104.01069085619241,
+     "tipo": "torre",
+     "distintivo": "Gualeguaychú Torre",
+     "mhz": [
+      "118.4",
+      "119.3"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 5.362829556884754,
+     "tipo": "torre",
+     "distintivo": "EL PALOMAR TORRE",
+     "mhz": [
+      "120.30",
+      "118.90"
+     ]
+    },
+    {
+     "desdeNm": 11.213189073486303,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 5.362829556884754,
+     "tipo": "torre",
+     "distintivo": "EL PALOMAR TORRE",
+     "mhz": [
+      "120.30",
+      "118.90"
+     ]
+    },
+    {
+     "desdeNm": 11.213189073486303,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    },
+    {
+     "desdeNm": 0.48752995971679575,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 11.213189073486303,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 13.650838872070281,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    },
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 11.213189073486303,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 13.650838872070281,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    },
+    {
+     "codigo": "SAZM",
+     "lat": -37.9342,
+     "lon": -57.5733
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    },
+    {
+     "desdeNm": 1.4987430286435335,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 29.974860572870664,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 192.3386886759201,
+     "tipo": "torre",
+     "distintivo": "Mar del Plata Torre",
+     "mhz": [
+      "118.75",
+      "118.20"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    },
+    {
+     "codigo": "SAZM",
+     "lat": -37.9342,
+     "lon": -57.5733
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    },
+    {
+     "desdeNm": 1.4987430286435335,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 29.974860572870664,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 192.3386886759201,
+     "tipo": "torre",
+     "distintivo": "Mar del Plata Torre",
+     "mhz": [
+      "118.75",
+      "118.20"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    },
+    {
+     "codigo": "SAZM",
+     "lat": -37.9342,
+     "lon": -57.5733
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Morón Torre",
+     "mhz": [
+      "118.50",
+      "120.75"
+     ]
+    },
+    {
+     "desdeNm": 0.49958100954784446,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 29.974860572870664,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 64.94553124121978,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 147.37639781661412,
+     "tipo": "tma",
+     "distintivo": "MAR DEL PLATA TORRE",
+     "mhz": [
+      "118.75",
+      "118.20"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SADM",
+     "lat": -34.6763,
+     "lon": -58.6428
+    },
+    {
+     "codigo": "SAZM",
+     "lat": -37.9342,
+     "lon": -57.5733
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Ezeiza Aproximación",
+     "mhz": [
+      "119.90",
+      "120.45"
+     ]
+    },
+    {
+     "desdeNm": 29.974860572870664,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 64.94553124121978,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 147.37639781661412,
+     "tipo": "tma",
+     "distintivo": "MAR DEL PLATA TORRE",
+     "mhz": [
+      "118.75",
+      "118.20"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SACO",
+     "lat": -31.3123,
+     "lon": -64.2083
+    },
+    {
+     "codigo": "SAOC",
+     "lat": -33.0851,
+     "lon": -64.2613
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 12.996799240634957,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 14.496429922246682,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 20.494952648693584,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 106.47377839443253,
+     "tipo": "torre",
+     "distintivo": "RÍO CUARTO TORRE",
+     "mhz": [
+      "118.75",
+      "119.55"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SACO",
+     "lat": -31.3123,
+     "lon": -64.2083
+    },
+    {
+     "codigo": "SAOC",
+     "lat": -33.0851,
+     "lon": -64.2613
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 12.996799240634957,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 14.496429922246682,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 20.494952648693584,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 106.47377839443253,
+     "tipo": "torre",
+     "distintivo": "RÍO CUARTO TORRE",
+     "mhz": [
+      "118.75",
+      "119.55"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SACO",
+     "lat": -31.3123,
+     "lon": -64.2083
+    },
+    {
+     "codigo": "SAOC",
+     "lat": -33.0851,
+     "lon": -64.2613
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 12.996799240634957,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 14.496429922246682,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 20.494952648693584,
+     "tipo": "tma",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ]
+    },
+    {
+     "desdeNm": 44.4890435544812,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 76.98104165606858,
+     "tipo": "tma",
+     "distintivo": "RÍO CUARTO TORRE",
+     "mhz": [
+      "118.75",
+      "119.55"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SACO",
+     "lat": -31.3123,
+     "lon": -64.2083
+    },
+    {
+     "codigo": "SAOC",
+     "lat": -33.0851,
+     "lon": -64.2613
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 12.996799240634957,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 14.496429922246682,
+     "tipo": "torre",
+     "distintivo": "Córdoba Torre",
+     "mhz": [
+      "118.30",
+      "118.55",
+      "119.45"
+     ]
+    },
+    {
+     "desdeNm": 20.494952648693584,
+     "tipo": "tma",
+     "distintivo": "CÓRDOBA CONTROL",
+     "mhz": [
+      "119.10",
+      "120.65"
+     ]
+    },
+    {
+     "desdeNm": 44.4890435544812,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 76.98104165606858,
+     "tipo": "tma",
+     "distintivo": "RÍO CUARTO TORRE",
+     "mhz": [
+      "118.75",
+      "119.55"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "aerodromo",
+     "distintivo": "Canal de llamada",
+     "mhz": [
+      "122.50"
+     ]
+    },
+    {
+     "desdeNm": 0.49024250734179825,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 9.804850146835966,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 18.629215278988333,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    }
+   ],
+   "altitudFt": 1500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "claseG",
+     "distintivo": "Sin control (clase G)",
+     "mhz": []
+    },
+    {
+     "desdeNm": 9.804850146835966,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 18.629215278988333,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": false,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "aerodromo",
+     "distintivo": "Canal de llamada",
+     "mhz": [
+      "122.50"
+     ]
+    },
+    {
+     "desdeNm": 0.49024250734179825,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 9.804850146835966,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 23.531640352406317,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    }
+   ]
+  },
+  {
+   "puntos": [
+    {
+     "codigo": "SAAK",
+     "lat": -34.1821,
+     "lon": -58.2469
+    },
+    {
+     "codigo": "SADF",
+     "lat": -34.4532,
+     "lon": -58.5896
+    }
+   ],
+   "altitudFt": 4500,
+   "desdeElAire": true,
+   "resultado": [
+    {
+     "desdeNm": 0,
+     "tipo": "tma",
+     "distintivo": "BAIRES CONTROL",
+     "mhz": [
+      "125.90 (norte)",
+      "133.95 (norte)",
+      "124.90 (sur)",
+      "125.30 (sur)"
+     ]
+    },
+    {
+     "desdeNm": 9.804850146835966,
+     "tipo": "torre",
+     "distintivo": "Aeroparque Aproximación",
+     "mhz": [
+      "120.60",
+      "119.50"
+     ]
+    },
+    {
+     "desdeNm": 23.531640352406317,
+     "tipo": "torre",
+     "distintivo": "Fernando Torre",
+     "mhz": [
+      "119.00",
+      "120.05"
+     ]
+    }
+   ]
+  }
+ ],
  "avisos": [
   {
    "lectura": {
