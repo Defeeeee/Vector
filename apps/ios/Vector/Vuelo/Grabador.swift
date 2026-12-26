@@ -70,6 +70,10 @@ final class Grabador: ObservableObject {
     @Published private(set) var dependencia: Dependencia?
     /// A quién llamás después y dónde, sobre lo que queda de ruta.
     @Published private(set) var siguienteDependencia: CambioDeDependencia?
+    /// Cuándo empezar a bajar para el destino (0.15), y dónde queda eso en la ruta.
+    @Published private(set) var descenso: Descenso.Guia?
+    @Published private(set) var puntoDeBajada: Punto?
+    private var bajadaDicha = false
     @Published private(set) var tramoDesde: Date?
     @Published private(set) var tanqueDesde: Date?
 
@@ -128,7 +132,7 @@ final class Grabador: ObservableObject {
             // por terminado y el GPS no se prende. Antes se retomaba solo cada vez que iOS abría la app
             // y las posiciones en tierra lo mantenían vivo para siempre.
             UserDefaults.standard.set(false, forKey: Self.claveGrabando)
-            if track != nil, track?.terminado == nil { track?.terminado = track?.puntos.last?.t ?? Self.ahoraMs; guardar() }
+            if track != nil, track?.terminado == nil { track?.terminado = track?.puntos.last?.t ?? Self.ahoraMs; guardar(); VuelosGrabados.guardar(track!) }
             let a = actividad
             Task { await a?.end(nil, dismissalPolicy: .immediate) }
             actividad = nil
@@ -149,6 +153,8 @@ final class Grabador: ObservableObject {
             Task {
                 let r = await RutaEscrita.resolver(ruta, datos: DatosParaVolar.shared.datos)
                 self.fijarRuta(r.puntos, proximo: 0, variacionW: r.variacionW, sinUbicar: r.sinUbicar)
+                self.track?.avionId = "a1"
+                self.track?.plan = PlanVolado(puntos: r.puntos, minutos: zip(r.puntos, r.puntos.dropFirst()).map { Nav.distanciaNm($0.punto, $1.punto) / 95 * 60 }, altitudFt: 3000, vientos: r.puntos.dropFirst().map { _ in Viento(direccion: 180, velocidad: 15) })
             }
         }
         #endif
@@ -159,7 +165,7 @@ final class Grabador: ObservableObject {
     var movimientos: Track.Movimientos { Track.movimientos(track?.puntos ?? []) }
 
     /// Empieza un vuelo, o sigue el anterior si terminó hace menos de 30 min y es la misma ruta.
-    func empezar(ruta: String, avionId: String?, compartir: Compartido? = nil, resuelta: RutaEscrita.Resultado? = nil) {
+    func empezar(ruta: String, avionId: String?, compartir: Compartido? = nil, resuelta: RutaEscrita.Resultado? = nil, plan: PlanVolado? = nil) {
         let ahora = Self.ahoraMs
         let ruta = ruta.uppercased()
         if let resuelta {
@@ -173,7 +179,7 @@ final class Grabador: ObservableObject {
         if let t = track, Track.sigue(t, ahora: ahora), t.ruta == ruta {
             track?.terminado = nil
         } else {
-            track = TrackVuelo(inicio: ahora, puntos: [], ruta: ruta, terminado: nil, avionId: avionId)
+            track = TrackVuelo(inicio: ahora, puntos: [], ruta: ruta, terminado: nil, avionId: avionId, plan: plan)
         }
         if let compartir { fijarCompartido(compartir) }
         guardar()
@@ -209,7 +215,9 @@ final class Grabador: ObservableObject {
         UserDefaults.standard.set(false, forKey: Self.claveGrabando)
         if track != nil, track?.terminado == nil { track?.terminado = Self.ahoraMs }
         guardar()
+        if let track { VuelosGrabados.guardar(track) }
         estado = .quieto
+        descenso = nil; puntoDeBajada = nil
         if let c = compartido, let sesion {
             // "Terminó el vuelo" para quien mira: lo manda `/terminar` (como la web).
             Task { await sesion.terminarSeguimiento(c.id) }
@@ -226,6 +234,7 @@ final class Grabador: ObservableObject {
         fijarRuta([], proximo: 0, variacionW: nil, sinUbicar: [])
         siguienteDependencia = nil; dependenciaDicha = nil; dependenciaPorDecir = nil
         tramoDesde = nil; tanqueDesde = nil; guardarCronometros()
+        if let track { VuelosGrabados.borrar(track) }
         track = nil
         ultima = nil
         try? FileManager.default.removeItem(at: Self.archivo)
@@ -293,7 +302,7 @@ final class Grabador: ObservableObject {
     }
 
     private func recibir(_ loc: CLLocation) {
-        let lectura = Lectura(
+        var lectura = Lectura(
             lat: loc.coordinate.latitude,
             lon: loc.coordinate.longitude,
             altitudFt: loc.verticalAccuracy >= 0 ? loc.altitude * 3.28084 : nil,
@@ -301,6 +310,10 @@ final class Grabador: ObservableObject {
             precisionM: loc.horizontalAccuracy >= 0 ? loc.horizontalAccuracy : .infinity,
             rumbo: loc.course >= 0 ? loc.course : rumboDesde(anterior, loc)
         )
+        #if DEBUG
+        // `simctl location` no da altura.
+        if let a = Config.desarrollo("VECTOR_ALTURA").flatMap(Double.init) { lectura.altitudFt = a }
+        #endif
         if anterior == nil || loc.distance(from: anterior!) > 30 { anterior = loc }
         ultima = lectura
         ultimaEn = loc.timestamp
@@ -404,6 +417,7 @@ final class Grabador: ObservableObject {
         self.proximo = proximo
         self.variacionW = variacionW
         self.sinUbicar = sinUbicar
+        bajadaDicha = false; descenso = nil; puntoDeBajada = nil
         guardarRuta()
     }
 
@@ -434,6 +448,7 @@ final class Grabador: ObservableObject {
         // Cada 2 s alcanza: el horizonte del aviso es de 3 min.
         if let en = navegadoEn, Date.now.timeIntervalSince(en) < 2 { return }
         navegadoEn = .now
+        verLaBajada(l, p)
         let lv = LecturaVuelo(lat: l.lat, lon: l.lon, altitudFt: l.altitudFt, gsKt: l.gsKt, trackT: l.rumbo)
         let antes = aviso?.aviso.espacioId
         aviso = Aviso.sostener(aviso, Aviso.calcular(lv, datos), lv, .now, datos)
@@ -452,6 +467,27 @@ final class Grabador: ObservableObject {
             siguienteEn = .now
             siguienteDependencia = ruta.isEmpty ? nil : Frecuencias.siguiente(p, l.altitudFt, resto: Array(ruta[min(proximo, ruta.count - 1)...]), datos)
         }
+    }
+
+    /// Sólo si el destino es un aeródromo con elevación: sin ella no se sabe hasta dónde bajar.
+    private func verLaBajada(_ l: Lectura, _ p: Punto) {
+        let ayudas = AyudasDeVuelo.shared, puntos = ruta.map(\.punto)
+        let g = ruta.count > 1 ? ruta.last.flatMap { DatosParaVolar.shared.aerodromo($0.codigo) }.flatMap { a in
+            Descenso.calcular(altitudFt: l.altitudFt, objetivoFt: ayudas.altitudDeCircuito(a), alDestinoNm: Ruta.alDestino(p, puntos, proximo), gsKt: l.gsKt, fpm: ayudas.fpm)
+        } : nil
+        descenso = g
+        puntoDeBajada = g.flatMap { Ruta.punto(a: $0.faltaNm, desde: p, puntos, proximo) }
+        // Si ya viene bajando, no hace falta decirlo.
+        guard let g, g.faltaMin <= 1, !bajadaDicha else { return }
+        bajadaDicha = true
+        if (Navegar.vario(track?.puntos ?? [], .now) ?? 0) > -200 { Voz.shared.decir(Frases.bajar(g, en: ruta[ruta.count - 1])) }
+    }
+
+    /// El viento del plan en el tramo más cercano; de un plan de hace horas, no.
+    var vientoDelPlan: Viento? {
+        guard let t = track, let v = t.plan?.vientos, let l = ultima, Self.ahoraMs - t.inicio < 4 * 3_600_000,
+              let (i, _) = RutaEditable.tramoCercano(t.plan!.puntos.map(\.punto), Punto(lat: l.lat, lon: l.lon)), v.indices.contains(i) else { return nil }
+        return v[i]
     }
 
     /// Rodando o parado no se habla.
@@ -561,8 +597,7 @@ final class Grabador: ObservableObject {
     }
 
     /// El GPX en un archivo temporal, para la hoja de compartir.
-    func archivoGpx() -> URL? {
-        guard let track else { return nil }
+    static func archivoGpx(_ track: TrackVuelo) -> URL? {
         let url = URL.temporaryDirectory.appending(path: Track.nombreDelGpx(track))
         do {
             try Track.gpx(track).write(to: url, atomically: true, encoding: .utf8)
@@ -574,8 +609,7 @@ final class Grabador: ObservableObject {
 
     /// Lo que el formulario nativo precarga (0.7): la ruta, la fecha, el avión y los aterrizajes del
     /// GPS, **sin horarios** (el libro va con los del tacómetro), como `urlRegistrar` del Mapa de la web.
-    func prellenado() -> PrellenadoVuelo? {
-        guard let track else { return nil }
+    static func prellenado(_ track: TrackVuelo) -> PrellenadoVuelo {
         let extremos = Track.extremos(track.ruta)
         let aterrizajes = Track.movimientos(track.puntos).aterrizajes.count
         return PrellenadoVuelo(fecha: Track.fechaArgentina(track.inicio), origen: extremos.first, destino: extremos.last,

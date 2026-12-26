@@ -40,6 +40,13 @@ struct MapaVector: UIViewRepresentable {
     var altitudFt: Double? = nil
     /// Para el tiempo de la regla.
     var velocidadKt: Double? = nil
+    /// Las ayudas de la 0.15 (`DibujoDeAyudas`).
+    var circuito: [Circuito.Pierna] = []
+    var planeo: Planeo.Alcance? = nil
+    var bajar: Punto? = nil
+    /// Cambiar `n` lleva el mapa ahí, de cerca.
+    struct Acercar: Equatable { var punto: Punto; var n: Int }
+    var acercar: Acercar? = nil
     var alTocar: ([Lugar], Punto, Bool) -> Void = { _, _, _ in }
     var alMover: (Arrastre, PuntoRuta) -> Void = { _, _ in }
 
@@ -83,6 +90,7 @@ struct MapaVector: UIViewRepresentable {
         c.ponerLugares(m)
         c.ponerMetar(m)
         c.ponerRuta(m)
+        c.ponerAyudasDeVuelo(m)
         c.ponerEstela(m, estela)
         c.ponerTrafico(m, trafico)
         c.ponerAvion(m, avion)
@@ -93,6 +101,14 @@ struct MapaVector: UIViewRepresentable {
     final class Coordinador: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var padre: MapaVector
         private var encuadreVisto = 0
+        private let ayudas = DibujoDeAyudas()
+        private var acercado: Acercar?
+
+        func ponerAyudasDeVuelo(_ m: MKMapView) {
+            ayudas.poner(m, piernas: padre.circuito, alcance: padre.planeo, bajar: padre.bajar) { t, p in
+                Planilla.rumbo(padre.catalogo.variacionW(cerca: p).map { Nav.aMagnetico(t, $0) } ?? t)
+            }
+        }
         /// La última `distancia` atendida y la última que anotamos nosotros (del encuadre o de los dedos).
         private var distanciaPedida: Double?
         private var distanciaPropia: Double = 0
@@ -623,6 +639,16 @@ struct MapaVector: UIViewRepresentable {
                 encuadrar(m, padre.ruta)
                 return
             }
+            if let a = padre.acercar, a != acercado, m.bounds.width > 0 {
+                acercado = a
+                DispatchQueue.main.async { self.padre.seguir = false }
+                // 2,6 NM alrededor, en lo que dejan libre las bandas y la ficha. El zoom lo anota `regionDidChange`,
+                // como en `encuadrar`: pedirlo acá hacía que la actualización siguiente volviera al de antes.
+                let lado = 4_800 * MKMapPointsPerMeterAtLatitude(a.punto.lat), q = MKMapPoint(.init(latitude: a.punto.lat, longitude: a.punto.lon)), t = padre.tapado
+                m.setVisibleMapRect(MKMapRect(x: q.x - lado / 2, y: q.y - lado / 2, width: lado, height: lado),
+                                    edgePadding: UIEdgeInsets(top: t.top + 10, left: t.left + 10, bottom: max(t.bottom, padre.hojaAbajo) + 10, right: t.right + 10), animated: true)
+                return
+            }
             guard arrastre == nil, !porGesto else { return }
             if padre.seguir, let a = padre.avion {
                 if let c = centradoEn, c.0 == a, c.1 == padre.distancia, c.2 == padre.derrotaArriba, c.3 == padre.tapado { return }
@@ -689,6 +715,7 @@ struct MapaVector: UIViewRepresentable {
             ponerLugares(m)
             ponerNombres(m)
             ponerTramos(m)
+            ponerAyudasDeVuelo(m)
             let giro = m.camera.heading
             for a in m.annotations {
                 if let av = a as? AvionAnotado { (m.view(for: a) as? VistaAvion)?.actualizar(av, giro: giro) }
@@ -901,6 +928,7 @@ struct MapaVector: UIViewRepresentable {
             }
             if let p = overlay as? MKPolygon {
                 let r = MKPolygonRenderer(polygon: p)
+                if DibujoDeAyudas.pintar(p, r) { return r }
                 switch p.title {
                 case "velo":
                     r.fillColor = UIColor(Tema.noche).withAlphaComponent(0.55)
@@ -928,6 +956,7 @@ struct MapaVector: UIViewRepresentable {
                 let r = MKPolylineRenderer(polyline: l)
                 r.lineCap = .round
                 r.lineJoin = .round
+                if DibujoDeAyudas.pintar(l, r) { return r }
                 switch l.title {
                 case "borde": r.strokeColor = UIColor.black.withAlphaComponent(0.55); r.lineWidth = 8
                 case "ruta": r.strokeColor = padre.proximo == nil ? Dibujos.magenta : Dibujos.siguiente; r.lineWidth = 4.5
@@ -992,10 +1021,10 @@ struct MapaVector: UIViewRepresentable {
                 return v
             case let n as NombreAnotado:
                 let v = vista("nombre", VistaRotulada.self)
-                v.poner(imagen: nil, texto: n.conNombre || n.limites == nil ? n.texto : nil, color: Coordinador.claro(n.color), tam: 11, fondo: sobreClaro && n.anchoMaximo.isFinite, limites: n.limites)
+                v.poner(imagen: nil, texto: n.conNombre || n.limites == nil ? n.texto : nil, color: Coordinador.claro(n.color), tam: 11, fondo: n.firme || (sobreClaro && n.anchoMaximo.isFinite), limites: n.limites)
                 // Adentro del espacio, no partido por su borde.
                 if n.limites != nil, n.anchoMaximo > 90_000 { v.centerOffset = CGPoint(x: 0, y: v.bounds.height / 2 + 4) }
-                v.displayPriority = .init(300)
+                v.displayPriority = n.firme ? .required : .init(300)
                 return v
             case is ElegidoAnotado:
                 let v = vista("elegido", VistaRotulada.self)
@@ -1036,6 +1065,8 @@ final class NombreAnotado: MKPointAnnotation {
     /// El techo arriba y el piso abajo, como en una carta.
     var limites: (techo: String, piso: String)?
     var conNombre = false
+    /// Con fondo y sin esconderse: el circuito, dónde bajar.
+    var firme = false
 
     /// "FL 55 / GND" → ("FL55", "GND"). El Palomar los publica al revés ("GND/2.500 ft").
     static func fraccion(_ l: String) -> (techo: String, piso: String) {

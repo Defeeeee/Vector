@@ -13,6 +13,7 @@ struct VistaQueHay: View {
     let volando: Bool
     let lectura: Lectura?
     let abrirFicha: (String) -> Void
+    var verCircuito: (Punto) -> Void = { _ in }
     let cerrar: () -> Void
     @ObservedObject private var activa = RutaActiva.shared
     @ObservedObject private var datos = DatosParaVolar.shared
@@ -64,6 +65,7 @@ struct VistaQueHay: View {
                 if l.clase == .aerodromo {
                     metar(l)
                     pistas(l)
+                    if let a = datos.aerodromo(l.codigo) { CircuitoDelAerodromo(aerodromo: a) { verCircuito(l.punto) } }
                 }
                 espacios
             }

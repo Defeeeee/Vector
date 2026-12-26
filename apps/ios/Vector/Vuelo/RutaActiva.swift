@@ -120,21 +120,8 @@ struct TramoRuta: Identifiable {
     var viento: Viento?
 }
 
-struct Viento: Codable, Equatable {
-    /// De dónde viene, verdadero.
-    var direccion: Double
-    var velocidad: Double
-}
-
 enum Planilla {
-    /// GS con viento (`windTriangle` de `lib/aviation.ts`). nil si el viento no deja seguir la derrota.
-    static func gs(tas: Double, derrotaT: Double, viento: Viento) -> Double? {
-        let a = (viento.direccion - derrotaT) * .pi / 180
-        let s = viento.velocidad * sin(a) / tas
-        guard abs(s) <= 1 else { return nil }
-        let g = tas * cos(asin(s)) - viento.velocidad * cos(a)
-        return g > 0 ? g : nil
-    }
+    static func gs(tas: Double, derrotaT: Double, viento: Viento) -> Double? { viento.gs(tas: tas, derrotaT: derrotaT) }
 
     static func tramos(_ puntos: [PuntoRuta], avion: Avion?, vientos: [Viento?]?, catalogo: Catalogo) -> [TramoRuta] {
         guard puntos.count > 1 else { return [] }

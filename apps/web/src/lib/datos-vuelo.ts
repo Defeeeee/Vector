@@ -7,6 +7,7 @@ import { getAirport, leerFichasMadhel, PISTA_CERRADA } from "./airports";
 import { pistasDesdeMadhel } from "./briefing";
 import { allAerovias } from "./aerovias";
 import { allFixes } from "./fixes";
+import { circuitoDe } from "./circuito";
 import { frecuencia } from "./puntos";
 import { VISUALES, type DatosAerodromoVisual } from "./procedimientos-visuales";
 
@@ -25,6 +26,15 @@ export const ESQUEMA_DATOS_VUELO = 1;
 
 type Mapa = ReturnType<typeof armarMapa>;
 
+export interface CircuitoVuelo {
+  /** Por cabecera: "I", "D" o null si publica algo que no se entendió. */
+  lados: Record<string, "I" | "D" | null>;
+  alturaFt: number | null;
+  alturaMaxFt: number | null;
+  texto: string;
+  fuente: string;
+}
+
 export interface DatosVuelo {
   esquema: number;
   version: string;
@@ -32,8 +42,11 @@ export interface DatosVuelo {
    * [icao, local, nombre, lat, lon, controlado, canal de llamada, torre, variación oeste (MADHEL), tamaño,
    * pistas]. Cada pista: ["05/23", rumbo **verdadero** de la primera cabecera, largo en pies o null]. Las de
    * MADHEL salen del número de la pista (aproximado a 10°): sirven para dibujarla, no para medir.
+   * Desde la 0.15: la elevación en pies y **el circuito publicado** (`lib/circuito.ts`), sólo si publica algo:
+   * sin nada, la app usa la regla general (`circuitoGeneral`).
    */
-  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null, number | null, string, [string, number, number | null][]][];
+  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null, number | null, string, [string, number, number | null][],
+    number | null, CircuitoVuelo | null][];
   espacios: {
     id: string;
     tipo: "ATZ" | "CTR" | "TMA";
@@ -83,6 +96,8 @@ export interface DatosVuelo {
   /** Los procedimientos visuales de Morón (indicativos: vale la carta). */
   visuales: Pick<DatosAerodromoVisual, "fuente" | "precision" | "procedimientos" | "referencias" | "vias" | "fuenteVias">;
   sectores: { nombre: string; poligono: [number, number][]; techoFt: number; informacion: string | null }[];
+  /** De qué lado va el circuito donde nadie publica otra cosa, y de dónde sale (invariante 6). */
+  circuitoGeneral: { lado: "I" | "D"; fuente: string };
   /** Las cartas del AIP que se ven en el Mapa (`lib/cartas-aip.ts`): el ciclo va en la URL de cada tesela. */
   cartas: { airac: string; capas: CapaCarta[] };
   /**
@@ -117,8 +132,12 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
         { distintivo: string; sectores: { nombre: string | null; mhz: string[] }[] } | null,
       ];
       const canales = canal?.mhz ?? [];
+      const pistas = pistasDe(icao || local, fichas);
+      const c = circuitoDe(icao, local, pistas);
       return [icao, local, nombre, lat, lon, controlado, canales, torre ? { distintivo: torre.distintivo, mhz: mhzDe(torre) } : null,
-        getAirport(icao || local)?.variacionW ?? null, String(tamano ?? "S"), pistasDe(icao || local, fichas)];
+        getAirport(icao || local)?.variacionW ?? null, String(tamano ?? "S"), pistas,
+        getAirport(icao || local)?.elevation ?? null,
+        c?.textos.length ? { lados: c.lados, alturaFt: c.alturaFt, alturaMaxFt: c.alturaMaxFt, texto: c.textos.join(". "), fuente: c.fuente } : null];
     }),
     espacios: mapa.espacios.map((e) => {
       const r = rangoEnPies(e.limites);
@@ -167,6 +186,7 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
       referencias: VISUALES.referencias, vias: VISUALES.vias, fuenteVias: VISUALES.fuenteVias,
     },
     sectores: mapa.vfr.sectores.map((s) => ({ nombre: s.nombre, poligono: s.poligono as [number, number][], techoFt: s.techoFt, informacion: s.informacion })),
+    circuitoGeneral: { lado: "I", fuente: "RAAC 91.128(a)(3)" },
     cartas: { airac: AIRAC_CARTAS, capas: CAPAS_CARTAS },
     reservaVfr: { diurnoMin: RESERVA_VFR_DIURNO_MIN, nocturnoMin: RESERVA_VFR_NOCTURNO_MIN, fuente: "RAAC 91.151(a)" },
   };

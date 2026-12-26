@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Los datos que el piloto puede poner en cada casillero. Tocar uno lo cambia.
 enum Instrumento: String, CaseIterable, Identifiable {
-    case gs, alt, trk, vs, dtk, xtk, dist, ete, eta, distFin, eteFin, etaFin, tiempo, tramo, tanque, utc, precision
+    case gs, alt, trk, vs, dtk, xtk, dist, ete, eta, distFin, eteFin, etaFin, bajar, tiempo, tramo, tanque, utc, precision
     var id: String { rawValue }
 
     static let deEntrada: [Instrumento] = [.gs, .alt, .trk, .vs, .xtk, .distFin, .eteFin, .etaFin]
@@ -21,6 +21,7 @@ enum Instrumento: String, CaseIterable, Identifiable {
         case .distFin: "AL DESTINO"
         case .eteFin: "ETE DEST."
         case .etaFin: "ETA DEST."
+        case .bajar: "BAJAR EN"
         case .tiempo: "VUELO"
         case .tramo: "TRAMO"
         case .tanque: "TANQUE"
@@ -43,6 +44,7 @@ enum Instrumento: String, CaseIterable, Identifiable {
         case .distFin: "Distancia al destino"
         case .eteFin: "Tiempo al destino"
         case .etaFin: "Hora de llegada al destino"
+        case .bajar: "Cuándo empezar a bajar"
         case .tiempo: "Tiempo grabando"
         case .tramo: "Cronómetro del tramo"
         case .tanque: "Cronómetro del tanque"
@@ -89,6 +91,7 @@ enum Instrumento: String, CaseIterable, Identifiable {
         case .distFin: return fin.map { nm($0.nm) } ?? nada
         case .eteFin: return reloj(fin?.min)
         case .etaFin: return hora(fin?.min)
+        case .bajar: return g.descenso.map { $0.faltaMin < 0.5 ? ("Ya", "\(EnVuelo.miles(($0.fpmNecesario / 50).rounded(.up) * 50)) fpm") : (ResumenDeRuta.reloj($0.faltaMin), nil) } ?? nada
         case .tiempo: return g.track.map { (Reloj.texto(ahora.timeIntervalSince1970 - $0.inicio / 1000), nil) } ?? nada
         case .tramo: return g.tramoDesde.map { (Reloj.texto(ahora.timeIntervalSince($0)), nil) } ?? nada
         case .tanque: return g.tanqueDesde.map { (Reloj.texto(ahora.timeIntervalSince($0)), nil) } ?? nada

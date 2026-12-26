@@ -13,6 +13,8 @@ struct BarraDelMapa: View {
     var volando = false
     let buscar: () -> Void
     let cercanos: () -> Void
+    var vuelos: () -> Void = {}
+    var ajustes: () -> Void = {}
     @EnvironmentObject var navegacion: Navegacion
 
     var body: some View {
@@ -23,8 +25,11 @@ struct BarraDelMapa: View {
                 Button("Bitácora", systemImage: "book.closed") { navegacion.pestana = 1 }
                 Button("Planes", systemImage: "doc.text") { navegacion.pestana = 2 }
                 Button("Aeródromos", systemImage: "airplane.departure") { navegacion.pestana = 5 }
+                Divider()
+                Button("Vuelos grabados", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath", action: vuelos)
+                Button("Planeo, bajada y circuito", systemImage: "slider.horizontal.3", action: ajustes)
             } label: { cara("Menú", "line.3.horizontal", activo: false) }
-            .accessibilityHint("Inicio, Bitácora, Planes y Aeródromos")
+            .accessibilityHint("Las otras secciones, los vuelos grabados y los ajustes")
             boton("Capas", "square.3.layers.3d", activo: ventana == .capas) { abrir(.capas) }
             boton("Ruta", "point.topleft.down.to.point.bottomright.curvepath", activo: ventana == .ruta) { abrir(.ruta) }
             if volando {
@@ -177,6 +182,10 @@ struct AvisosDeVuelo: View {
                 }
                 if let a = grabador.aviso?.aviso {
                     BandaDeVuelo(icono: "exclamationmark.triangle.fill", texto: Aviso.texto(a), color: Tema.aviso)
+                }
+                if let g = grabador.descenso, let d = grabador.ruta.last, (grabador.ultima?.gsKt ?? 0) > 40,
+                   let t = Descenso.texto(g, en: Planilla.nombreCorto(d), vario: Navegar.vario(grabador.track?.puntos ?? [], .now)) {
+                    BandaDeVuelo(icono: "arrow.down.right", texto: t, color: g.fpmNecesario > 1000 ? Tema.aviso : Tema.cian)
                 }
                 TimelineView(.periodic(from: .now, by: 5)) { ctx in
                     if aterrizo(ctx.date) && !avisoCerrado {

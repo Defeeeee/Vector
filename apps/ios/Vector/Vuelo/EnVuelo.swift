@@ -42,6 +42,18 @@ struct DatosVuelo: Codable {
         var tamano: String = "S"
         /// Desde la 0.12, para dibujarlas.
         var pistas: [Pista] = []
+        /// Desde la 0.15: la elevación, y el circuito sólo si el AIP o MADHEL publican algo (`Vuelo/Circuito.swift`).
+        var elevacionFt: Double?
+        var circuito: CircuitoPublicado?
+
+        struct CircuitoPublicado: Codable, Equatable {
+            /// "I", "D" o nil si publica algo que no se pudo leer.
+            var lados: [String: String?]
+            var alturaFt: Double?
+            var alturaMaxFt: Double?
+            var texto: String
+            var fuente: String
+        }
 
         /// `["05/23", rumbo verdadero de la primera cabecera, largo en pies]`. En las de MADHEL el rumbo sale
         /// del número: alcanza para el símbolo y para el viento a ojo.
@@ -80,6 +92,8 @@ struct DatosVuelo: Codable {
             if !c.isAtEnd { variacionW = try c.decodeIfPresent(Double.self) }
             if !c.isAtEnd { tamano = try c.decode(String.self) }
             if !c.isAtEnd { pistas = try c.decode([Pista].self) }
+            if !c.isAtEnd { elevacionFt = try c.decodeIfPresent(Double.self) }
+            if !c.isAtEnd { circuito = try c.decodeIfPresent(CircuitoPublicado.self) }
         }
 
         func encode(to encoder: Encoder) throws {
@@ -87,6 +101,7 @@ struct DatosVuelo: Codable {
             try c.encode(icao); try c.encode(local); try c.encode(nombre); try c.encode(lat); try c.encode(lon)
             try c.encode(controlado); try c.encode(canal); try c.encode(torre)
             try c.encode(variacionW); try c.encode(tamano); try c.encode(pistas)
+            try c.encode(elevacionFt); try c.encode(circuito)
         }
 
         /// Lo que se escribe en la ruta: el OACI y, si no tiene, el designador local.
@@ -171,6 +186,9 @@ struct DatosVuelo: Codable {
     var puntosVfr: [PuntoVfr]?
     var aerovias: [Aerovia]?
     var visuales: Visuales?
+    /// De qué lado va el circuito donde nadie publica otra cosa (RAAC 91.128), desde la 0.15.
+    struct CircuitoGeneral: Codable { var lado: String; var fuente: String }
+    var circuitoGeneral: CircuitoGeneral?
 
     /// Sube sólo si cambia la forma (`ESQUEMA_DATOS_VUELO` de la web).
     static let esquemaConocido = 1
@@ -540,6 +558,24 @@ enum Ruta {
     static func hacia(_ posicion: Punto, _ punto: Punto, _ gsKt: Double?) -> Hacia {
         let d = Nav.distanciaNm(posicion, punto)
         return Hacia(distanciaNm: d, rumboT: Nav.rumboVerdadero(posicion, punto), eteMin: (gsKt ?? 0) > 20 ? d / gsKt! * 60 : nil)
+    }
+
+    /// Lo que falta hasta el final, por la ruta.
+    static func alDestino(_ p: Punto, _ puntos: [Punto], _ proximo: Int) -> Double? {
+        guard puntos.indices.contains(proximo) else { return nil }
+        return zip(puntos[proximo...], puntos[proximo...].dropFirst()).reduce(Nav.distanciaNm(p, puntos[proximo])) { $0 + Nav.distanciaNm($1.0, $1.1) }
+    }
+
+    /// El punto de la ruta a `nm` de acá.
+    static func punto(a nm: Double, desde p: Punto, _ puntos: [Punto], _ proximo: Int) -> Punto? {
+        guard nm >= 0, puntos.indices.contains(proximo) else { return nil }
+        var a = p, falta = nm
+        for b in puntos[proximo...] {
+            let d = Nav.distanciaNm(a, b)
+            if falta <= d { return Nav.puntoDesde(a, Nav.rumboVerdadero(a, b), falta) }
+            falta -= d; a = b
+        }
+        return nil
     }
 
     struct Cercano: Identifiable { var aerodromo: DatosVuelo.Aerodromo; var distanciaNm: Double; var rumboT: Double; var id: String { aerodromo.codigo } }

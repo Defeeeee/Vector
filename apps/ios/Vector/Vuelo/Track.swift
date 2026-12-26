@@ -63,6 +63,8 @@ struct TrackVuelo: Codable, Equatable {
     var terminado: Double?
     /// El avión del Hangar elegido al empezar (sólo en la app; la web lo toma del Mapa).
     var avionId: String? = nil
+    /// Lo que se había planificado al empezar, para el repaso (sólo en la app, 0.15).
+    var plan: PlanVolado? = nil
 }
 
 enum Track {

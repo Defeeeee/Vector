@@ -100,7 +100,14 @@ struct EmpezarVuelo: View {
         UserDefaults.standard.set(avion?.registration, forKey: "vector.matriculaVolando")
         activa.grabador = grabador
         cerrar()
-        grabador.empezar(ruta: ruta, avionId: activa.avionId, compartir: link, resuelta: activa.ruta.vacia ? nil : activa.resuelta)
+        grabador.empezar(ruta: ruta, avionId: activa.avionId, compartir: link, resuelta: activa.ruta.vacia ? nil : activa.resuelta, plan: plan(avion))
+    }
+
+    /// Lo que se va a comparar al final: los mismos tiempos del NavLog.
+    private func plan(_ avion: Avion?) -> PlanVolado? {
+        guard activa.puntos.count > 1 else { return nil }
+        let t = Planilla.tramos(activa.puntos, avion: avion, vientos: activa.vientos, catalogo: DatosParaVolar.shared.catalogo)
+        return PlanVolado(puntos: activa.puntos, minutos: t.map(\.minutos), altitudFt: activa.altitudFt, litros: Planilla.totales(t).litros, vientos: activa.vientos)
     }
 }
 
@@ -127,6 +134,7 @@ struct MasEnVuelo: View {
                     NavigationLink { ChecklistsView().navigationTitle("Checklists") } label: { Label("Checklists", systemImage: "checklist") }
                     NavigationLink { AerodromosView() } label: { Label("Aeródromos", systemImage: "airplane.departure") }
                     NavigationLink { PlanesView() } label: { Label("Planes de vuelo", systemImage: "doc.text") }
+                    NavigationLink { AjustesDeNavegacion(avionId: avion?.id, nombre: avion?.registration) } label: { Label("Planeo, bajada y circuito", systemImage: "slider.horizontal.3") }
                     Toggle(isOn: $modoNoche) { Label("Modo noche", systemImage: "moon.fill") }.tint(Tema.cian)
                 }
                 .listRowBackground(Color.clear)
@@ -151,80 +159,6 @@ struct MasEnVuelo: View {
             .navigationTitle("En vuelo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } } }
-        }
-    }
-}
-
-/// El vuelo que quedó grabado: cuánto fue, registrarlo, bajarlo o seguir.
-struct VueloGrabadoView: View {
-    @EnvironmentObject var grabador: Grabador
-    @Environment(\.dismiss) private var cerrar
-    @State private var confirmarBorrar = false
-    @State private var registrar = false
-
-    var body: some View {
-        if let track = grabador.track { contenido(track) } else { Color.clear.onAppear { cerrar() } }
-    }
-
-    private func contenido(_ track: TrackVuelo) -> some View {
-        let r = Track.resumen(track.puntos)
-        let m = Track.movimientos(track.puntos)
-        return List {
-            Section {
-                Map(initialPosition: .automatic, interactionModes: []) {
-                    MapPolyline(coordinates: track.puntos.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
-                        .stroke(Tema.cian, lineWidth: 4)
-                }
-                .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
-                .frame(height: 220)
-                .listRowInsets(EdgeInsets())
-            }
-
-            Section {
-                LabeledContent("Ruta", value: track.ruta.isEmpty ? "—" : track.ruta)
-                LabeledContent("Fecha", value: Track.fechaArgentina(track.inicio))
-                LabeledContent("Tiempo grabado", value: "\(Int(r.minutos.rounded())) min")
-                LabeledContent("Distancia", value: "\(Formato.horas(r.distanciaNm)) NM")
-                if let a = r.altitudMaxFt { LabeledContent("Altitud máxima (GPS)", value: "\(Formato.entero(Int(a.rounded()))) ft") }
-                LabeledContent("Despegues", value: "\(m.despegues.count)")
-                LabeledContent("Aterrizajes", value: "\(m.aterrizajes.count)")
-            } header: {
-                Text("Lo que grabó el GPS")
-            } footer: {
-                Text("Los horarios del libro van con los del avión, no con estos.")
-            }
-            .listRowBackground(Color.clear)
-
-            Section {
-                Button { registrar = true } label: { Label("Registrar el vuelo", systemImage: "square.and.pencil") }
-                if let gpx = grabador.archivoGpx() {
-                    ShareLink(item: gpx) { Label("Compartir el GPX", systemImage: "square.and.arrow.up") }
-                }
-                Button { grabador.empezar(ruta: track.ruta, avionId: track.avionId, resuelta: RutaActiva.shared.ruta.vacia ? nil : RutaActiva.shared.resuelta) } label: {
-                    Label("Seguir grabando", systemImage: "record.circle")
-                }
-                .disabled(!Track.sigue(track, ahora: Grabador.ahoraMs))
-            }
-            .listRowBackground(Color.clear)
-
-            Section {
-                Button("Borrar el vuelo grabado", role: .destructive) { confirmarBorrar = true }
-            }
-            .listRowBackground(Color.clear)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Tema.noche)
-        .navigationTitle("Vuelo grabado")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } } }
-        .sheet(isPresented: $registrar) {
-            NavigationStack { RegistrarVueloView(modo: .nuevo(grabador.prellenado())) }
-        }
-        .confirmationDialog("¿Borrar el vuelo grabado?", isPresented: $confirmarBorrar, titleVisibility: .visible) {
-            Button("Borrar", role: .destructive) { grabador.descartar() }
-        } message: {
-            Text("Se borra del teléfono. Si no lo bajaste ni lo registraste, se pierde.")
         }
     }
 }

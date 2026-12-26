@@ -25,7 +25,7 @@ struct MapaView: View {
     enum Ventana { case capas, ruta }
 
     enum Hoja: Identifiable {
-        case buscar, volar, enVuelo, grabado, cercanos
+        case buscar, volar, enVuelo, grabado, cercanos, vuelos, ajustes
         case lugar(QueHay)
         case ficha(String)
         /// El peso y balanceo del avión con lo que quema la ruta, y el plan de EANA armado desde ella.
@@ -39,6 +39,8 @@ struct MapaView: View {
             case .enVuelo: "enVuelo"
             case .grabado: "grabado"
             case .cercanos: "cercanos"
+            case .vuelos: "vuelos"
+            case .ajustes: "ajustes"
             // Tocar otro punto cambia lo de adentro de la hoja: no la cierra y la abre de nuevo.
             case .lugar: "lugar"
             case .ficha(let c): "ficha-\(c)"
@@ -50,6 +52,8 @@ struct MapaView: View {
     }
 
     @State private var hoja: Hoja?
+    @ObservedObject private var ayudas = AyudasDeVuelo.shared
+    @State private var acercar: MapaVector.Acercar?
     /// El ancho de ahora, para lo que corre después de dibujar (el cierre de una hoja).
     @State private var esAncha = false
     @State private var ventana: Ventana?
@@ -95,7 +99,8 @@ struct MapaView: View {
                     VStack(spacing: 0) {
                         if !(volando && cabina) {
                             BarraDelMapa(ventana: $ventana, seguir: $seguir, derrotaArriba: $derrotaArriba, hayPosicion: lectura != nil, ancha: ancha && !costado, volando: volando,
-                                         buscar: { hoja = .buscar }, cercanos: { hoja = .cercanos })
+                                         buscar: { hoja = .buscar }, cercanos: { hoja = .cercanos },
+                                         vuelos: { hoja = .vuelos }, ajustes: { hoja = .ajustes })
                         }
                         if !volando { TirasDeVista().overlay(alignment: .top) { linea } }
                         if volando, !costado {
@@ -117,7 +122,7 @@ struct MapaView: View {
                         }
                         Spacer(minLength: 0)
                         if ancha, let e = elegido {
-                            VistaQueHay(que: e, volando: volando, lectura: lectura, abrirFicha: { hoja = .ficha($0) }, cerrar: { elegido = nil })
+                            VistaQueHay(que: e, volando: volando, lectura: lectura, abrirFicha: { hoja = .ficha($0) }, verCircuito: verCircuito, cerrar: { elegido = nil })
                                 .frame(width: Self.anchoFicha)
                                 .background(Tema.noche.opacity(0.96))
                                 .overlay(alignment: .leading) { Rectangle().fill(Color.white.opacity(0.12)).frame(width: 0.5) }
@@ -169,6 +174,13 @@ struct MapaView: View {
         .task { await alAbrir() }
         .task { while !Task.isCancelled { await tiempo.actualizar(); try? await Task.sleep(for: .seconds(120)) } }
         .task { await seguirTrafico() }
+        .task(id: volando) {
+            while volando, !Task.isCancelled {
+                if capas.visibles.contains(.planeo) { await ayudas.calcularPlaneo(grabador.ultima, avionId: activa.avionId, viento: grabador.vientoDelPlan) }
+                try? await Task.sleep(for: .seconds(5))
+            }
+            ayudas.olvidarPlaneo()
+        }
         .task(id: ParaElPlan(entrada: prep.entrada(activa), aviones: aviones.count, volando: volando)) { await calcularPlan() }
         .onChange(of: navegacion.rutaParaMapa) { Task { await abrirPendiente() } }
         .onChange(of: navegacion.pedirVolar) { atenderVolar() }
@@ -177,6 +189,8 @@ struct MapaView: View {
     /// En cabina, negro entero: con sol, el gris translúcido se lava.
     private var fondoDeBanda: Color { volando && cabina ? .black : Tema.noche.opacity(0.94) }
 
+    private static let fichaBaja = PresentationDetent.height(330)
+    @State private var alturaDeFicha = MapaView.fichaBaja
     private static let anchoVentana: CGFloat = 440
     private static let anchoFicha: CGFloat = 350
     private var linea: some View { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 0.5) }
@@ -186,7 +200,7 @@ struct MapaView: View {
         // En el teléfono deja ver el mapa abajo; en la ancha, hasta la banda de abajo.
         let maximo = ancha ? max(200, alto - altoArriba) : max(200, solapa == .plan && v == .ruta ? alto - altoArriba - altoAbajo : (alto - altoAbajo) * 0.62)
         switch v {
-        case .capas: MenuDeCapas(altoMaximo: maximo, volando: volando).background(Tema.noche.opacity(0.96))
+        case .capas: MenuDeCapas(altoMaximo: maximo, volando: volando, abrirAjustes: { hoja = .ajustes }).background(Tema.noche.opacity(0.96))
         case .ruta:
             VentanaDeRuta(solapa: $solapa, aviones: aviones, volando: volando, lectura: lectura, altoMaximo: maximo, tocar: elegir) {
                 withAnimation(.snappy(duration: 0.22)) { ventana = nil }
@@ -208,6 +222,7 @@ struct MapaView: View {
             hojaAbajo: ancha ? 0 : 340,
             altitudFt: volando ? lectura?.altitudFt : activa.altitudFt,
             velocidadKt: volando ? lectura?.gsKt : avion?.cruise_tas_kt,
+            circuito: piernas, planeo: volando && capas.visibles.contains(.planeo) ? ayudas.alcance : nil, bajar: volando ? grabador.puntoDeBajada : nil, acercar: acercar,
             alTocar: { lugares, punto, apretado in
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 // Un toque en el vacío cierra lo abierto; mantener apretado siempre muestra qué hay.
@@ -219,6 +234,20 @@ struct MapaView: View {
                 }
             }
         )
+    }
+
+    /// El circuito del aeródromo elegido o, llegando, el del destino.
+    private var piernas: [Circuito.Pierna] {
+        guard capas.visibles.contains(.circuito) else { return [] }
+        var a = elegido?.lugares.first.flatMap { $0.clase == .aerodromo ? datos.aerodromo($0.codigo) : nil }
+        if a == nil, volando, let l = lectura, let d = activa.puntos.last, Nav.distanciaNm(Punto(lat: l.lat, lon: l.lon), d.punto) < 12 { a = datos.aerodromo(d.codigo) }
+        return a.flatMap { x in ayudas.circuito(x)?.piernas(x) } ?? []
+    }
+
+    private func verCircuito(_ p: Punto) {
+        if !capas.visibles.contains(.circuito) { capas.visibles.insert(.circuito) }
+        seguiaAntes = seguir || seguiaAntes
+        acercar = .init(punto: p, n: (acercar?.n ?? 0) + 1)
     }
 
     private func elegir(_ p: PuntoRuta) {
@@ -239,11 +268,13 @@ struct MapaView: View {
                 MasCercano(lectura: lectura, volando: volando, ver: { l in elegido = QueHay(lugares: [l], punto: l.punto) })
                     .presentationDetents([.medium, .large])
             case .volar: EmpezarVuelo(aviones: aviones)
+            case .vuelos: NavigationStack { VuelosGrabadosView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { hoja = nil } } } }.presentationSizing(.page)
+            case .ajustes: NavigationStack { AjustesDeNavegacion(avionId: activa.avionId, nombre: avion?.registration).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { hoja = nil } } } }
             case .enVuelo: MasEnVuelo(avion: avion).presentationDetents([.medium, .large])
-            case .grabado: NavigationStack { VueloGrabadoView() }
+            case .grabado: NavigationStack { VueloGrabadoView() }.presentationSizing(.page)
             case .lugar(let q):
-                VistaQueHay(que: q, volando: volando, lectura: lectura, abrirFicha: { hoja = .ficha($0) }, cerrar: { elegido = nil })
-                    .presentationDetents([.height(330), .large]).presentationBackgroundInteraction(.enabled(upThrough: .height(330)))
+                VistaQueHay(que: q, volando: volando, lectura: lectura, abrirFicha: { hoja = .ficha($0) }, verCircuito: { verCircuito($0); alturaDeFicha = Self.fichaBaja }, cerrar: { elegido = nil })
+                    .presentationDetents([Self.fichaBaja, .large], selection: $alturaDeFicha).presentationBackgroundInteraction(.enabled(upThrough: .height(330)))
             case .peso(let id, let quemado):
                 NavigationStack {
                     PesoBalanceoView(avion: id, quemado: quemado).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Listo") { hoja = nil } } }
@@ -286,6 +317,11 @@ struct MapaView: View {
         case "volar": hoja = .volar
         case "enVuelo": hoja = .enVuelo
         case "cercanos": hoja = .cercanos
+        case "vuelos": hoja = .vuelos
+        case "ajustes": hoja = .ajustes
+        case "grabado": hoja = .grabado
+        case let t? where t.hasPrefix("circuito:"):
+            if let l = datos.catalogo.buscar(String(t.dropFirst(9))).first { elegido = QueHay(lugares: [l], punto: l.punto); if esAncha { ventana = nil }; try? await Task.sleep(for: .seconds(2)); verCircuito(l.punto) }
         case "nada": break
         case let t?: if let l = datos.catalogo.buscar(t).first { elegido = QueHay(lugares: [l], punto: l.punto) }
         default: break

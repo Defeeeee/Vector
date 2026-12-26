@@ -53,6 +53,11 @@ enum Frases {
         return "Próximo punto, \(lugar(p)). \(millas(nm).prefix(1).uppercased() + millas(nm).dropFirst()), rumbo \(deletreado(String(format: "%03d", r)))."
     }
 
+    /// Un minuto antes de empezar a bajar.
+    static func bajar(_ g: Descenso.Guia, en p: PuntoRuta) -> String {
+        (g.faltaMin < 0.4 ? "Empezá a bajar" : "En un minuto empezá a bajar") + " a \(EnVuelo.miles(g.objetivoFt)) pies, para \(lugar(p))."
+    }
+
     static func lugar(_ p: PuntoRuta) -> String {
         if !p.nombre.isEmpty, !["Posición", "Punto significativo"].contains(p.nombre) { return nombre(p.nombre.count > 3 ? p.nombre : p.codigo) }
         return p.codigo.contains("/") || p.codigo.isEmpty ? "el punto marcado" : p.codigo.capitalized

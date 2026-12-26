@@ -79,6 +79,14 @@ actor Relieve {
     }
 }
 
+extension Relieve {
+    func alturas(_ p: [Punto]) async -> [Double?] {
+        var out: [Double?] = []
+        for x in p { out.append(await alturaFt(x)) }
+        return out
+    }
+}
+
 /// El corte de la ruta: terreno y espacios aéreos por distancia.
 struct CorteDeRuta {
     struct Muestra { var nm: Double; var terrenoFt: Double? }

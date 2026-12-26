@@ -19,6 +19,7 @@
  *
  * Columnas: designador ANAC, combustible, pistas (separadas por " | "), actualizada (de MADHEL) y,
  * desde la 3.1.2, el canal de llamada que publica un aeródromo no controlado (`madhel-llamada.mjs`).
+ * Al final, lo que publica sobre el circuito de tránsito (`madhel-circuito.mjs`), para la app de iOS.
  * Sólo aeródromos (no helipuertos) que MADHEL no da por cerrados.
  *
  * ## La ficha completa, aparte
@@ -33,6 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { canalDeLlamada } from "./madhel-llamada.mjs";
+import { textosDeCircuito } from "./madhel-circuito.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SALIDA = path.join(RAIZ, "src", "data", "madhel-fichas.tsv");
@@ -83,7 +85,7 @@ for (const [i, designador] of designadores.entries()) {
     if (j?.data) {
       completas[designador] = j;
       const pistas = (Array.isArray(j.data.rwy) ? j.data.rwy : []).map(limpio).filter(Boolean);
-      filas.push([designador, limpio(j.data.fuel), pistas.join(" | "), limpio(j.updated_at).slice(0, 10), canalDeLlamada(j).join(",")]);
+      filas.push([designador, limpio(j.data.fuel), pistas.join(" | "), limpio(j.updated_at).slice(0, 10), canalDeLlamada(j).join(","), textosDeCircuito(j).map(limpio).join(" | ")]);
     }
   } catch (err) {
     fallasSeguidas++;
@@ -107,7 +109,7 @@ fs.writeFileSync(
   SALIDA,
   "# Las pistas y el combustible de cada aeródromo, de MADHEL (ANAC). Generado por\n" +
     "# scripts/build-madhel-fichas.mjs; NO EDITAR A MANO.\n" +
-    "# designador\tcombustible\tpistas\tactualizada\tcanal de llamada (MHz, si el AD no controlado lo publica)\n" +
+    "# designador\tcombustible\tpistas\tactualizada\tcanal de llamada (MHz, si el AD no controlado lo publica)\tcircuito de tránsito (lo que publica, tal cual)\n" +
     filas.map((f) => f.join("\t")).join("\n") +
     "\n",
 );

@@ -18,6 +18,12 @@ final class DatosParaVolar: ObservableObject {
 
     /// Los puntos por su código, para ubicar una ruta sin red.
     private(set) var catalogo = Catalogo(nil)
+    private var porCodigo: [String: DatosVuelo.Aerodromo] = [:]
+    func aerodromo(_ codigo: String) -> DatosVuelo.Aerodromo? { porCodigo[codigo] }
+    private func armar() {
+        catalogo = Catalogo(datos)
+        porCodigo = Dictionary((datos?.aerodromos ?? []).map { ($0.codigo, $0) }, uniquingKeysWith: { a, _ in a })
+    }
 
     private init() {
         // Lo guardado por una versión anterior de la app no trae los puntos de ruta o las pistas: ahí vale más
@@ -29,10 +35,10 @@ final class DatosParaVolar: ObservableObject {
                   let d = try? Data(contentsOf: url) {
             datos = Self.leer(d)
         }
-        catalogo = Catalogo(datos)
+        armar()
     }
 
-    private static func completa(_ v: DatosVuelo) -> Bool { v.fixes != nil && v.aerodromos.contains { !$0.pistas.isEmpty } }
+    private static func completa(_ v: DatosVuelo) -> Bool { v.fixes != nil && v.circuitoGeneral != nil && v.aerodromos.contains { !$0.pistas.isEmpty } }
 
     private static func leer(_ d: Data) -> DatosVuelo? {
         guard let v = try? JSONDecoder().decode(DatosVuelo.self, from: d), v.esquema == DatosVuelo.esquemaConocido else { return nil }
@@ -50,7 +56,7 @@ final class DatosParaVolar: ObservableObject {
         try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
         try? d.write(to: Self.archivo, options: .atomic)
         datos = v
-        catalogo = Catalogo(v)
+        armar()
         bajadoEn = .now
     }
 }

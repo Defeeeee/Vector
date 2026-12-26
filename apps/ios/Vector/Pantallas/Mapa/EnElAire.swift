@@ -250,12 +250,14 @@ struct MasCercano: View {
     @ObservedObject private var datos = DatosParaVolar.shared
     @ObservedObject private var tiempo = TiempoEnElMapa.shared
     @ObservedObject private var activa = RutaActiva.shared
+    @ObservedObject private var ayudas = AyudasDeVuelo.shared
+    @EnvironmentObject var grabador: Grabador
     @Environment(\.dismiss) private var cerrar
 
     var body: some View {
         NavigationStack {
             Group {
-                if let l = lectura { lista(l) } else {
+                if let l = grabador.ultima ?? lectura { lista(l) } else {
                     Text("Sin posición del GPS no se sabe qué tenés cerca.").foregroundStyle(.secondary).padding(20)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
@@ -264,6 +266,12 @@ struct MasCercano: View {
             .navigationTitle("Más cercano")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { cerrar() } } }
+        }
+        .task {
+            while volando, !Task.isCancelled {
+                await ayudas.calcularPlaneo(grabador.ultima, avionId: activa.avionId, viento: grabador.vientoDelPlan)
+                try? await Task.sleep(for: .seconds(5))
+            }
         }
     }
 
@@ -274,6 +282,9 @@ struct MasCercano: View {
             LazyVStack(spacing: 0) {
                 ForEach(Array(cerca.enumerated()), id: \.element.id) { i, c in
                     fila(c, l, v, primero: i == 0)
+                }
+                if volando, ayudas.planeo(activa.avionId) != nil {
+                    Text("El planeo es hasta la elevación del aeródromo, con la altura del GPS y \(ayudas.conViento == nil ? "sin viento" : "el viento del plan"). No cuenta el viraje ni el circuito.").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 18).padding(.top, 18)
                 }
                 Text("Por distancia, sin mirar si la pista alcanza ni si está abierta: elegís vos. Las pistas salen del AIP y de MADHEL; el viento, del METAR más cercano.")
                     .font(.caption).foregroundStyle(.secondary).padding(18)
@@ -295,6 +306,7 @@ struct MasCercano: View {
                     }
                     Text("\(Aviso.nmCorto(c.distanciaNm)) NM  \(Planilla.rumbo(v.map { Nav.aMagnetico(c.rumboT, $0) } ?? c.rumboT))" + (gs > 20 ? "  \(Ruta.duracionCorta(c.distanciaNm / gs * 60))" : ""))
                         .font(Tema.mono(15, .semibold)).foregroundStyle(.white)
+                    if volando { planeo(a.codigo) }
                     Text(pista(a, lugar)).font(.footnote).foregroundStyle(.secondary)
                     if let r = a.torre.map({ "\($0.distintivo) \($0.mhz.first ?? "")" }) ?? a.canal.first.map({ "Canal \($0)" }) {
                         Label(r, systemImage: "headphones").font(.footnote.weight(.semibold)).foregroundStyle(.white)
@@ -319,6 +331,17 @@ struct MasCercano: View {
         }
         .padding(.horizontal, 18).padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5) }
+    }
+
+    @ViewBuilder
+    private func planeo(_ codigo: String) -> some View {
+        switch ayudas.llegadas[codigo] {
+        case .con(let ft):
+            Text("Planeando llegás con \(Formato.entero(Int((ft / 50).rounded(.down)) * 50)) ft").font(.footnote.weight(.semibold)).foregroundStyle(ft >= 500 ? Tema.ok : Tema.aviso)
+        case .no: Text("Planeando no llegás").font(.footnote.weight(.semibold)).foregroundStyle(Tema.mal)
+        case .nose: Text("Planeando: falta el terreno del camino").font(.footnote).foregroundStyle(.secondary)
+        case nil: EmptyView()
+        }
     }
 
     /// "05/23 · 1.700 m · viento 12 kt de frente, 4 cruzado (23)".

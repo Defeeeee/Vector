@@ -9,6 +9,7 @@ enum Capa: String, CaseIterable, Codable, Identifiable {
     case corredores, sectores, visuales
     case aerodromos, chicos, radioayudas, puntosVfr, fixes
     case anillos, vector
+    case circuito, planeo
 
     var id: String { rawValue }
 
@@ -36,6 +37,8 @@ enum Capa: String, CaseIterable, Codable, Identifiable {
         case .fixes: "Fijos de aerovía"
         case .anillos: "Anillos de distancia"
         case .vector: "Vector de derrota"
+        case .circuito: "Circuito de tránsito"
+        case .planeo: "Alcance de planeo"
         }
     }
 
@@ -57,6 +60,8 @@ enum Capa: String, CaseIterable, Codable, Identifiable {
         .init(nombre: "Aeródromos", capas: [.aerodromos, .chicos]),
         .init(nombre: "Radioayudas", capas: [.radioayudas]),
         .init(nombre: "Fijos de aerovía", capas: [.fixes]),
+        .init(nombre: "Alcance de planeo", capas: [.planeo]),
+        .init(nombre: "Circuito de tránsito", capas: [.circuito]),
         .init(nombre: "Vector de derrota", capas: [.vector]),
         .init(nombre: "Anillos", capas: [.anillos]),
     ]
@@ -77,11 +82,11 @@ enum VistaMapa: String, CaseIterable, Codable, Identifiable {
 
     var deEntrada: Set<Capa> {
         switch self {
-        case .planificar: [.metar, .viento, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr]
-        case .volar: [.trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr, .vector]
+        case .planificar: [.metar, .viento, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr, .circuito]
+        case .volar: [.trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .puntosVfr, .vector, .circuito, .planeo]
         // La carta ya trae los espacios, los corredores y los nombres: de Vector, sólo lo que se mueve. Los
         // aeródromos quedan para poder tocarlos (el mapa no los dibuja donde la carta ya los tiene).
-        case .carta: [.cartaVfr, .cartaInf, .trafico, .vector, .aerodromos, .chicos, .puntosVfr]
+        case .carta: [.cartaVfr, .cartaInf, .trafico, .vector, .aerodromos, .chicos, .puntosVfr, .circuito, .planeo]
         }
     }
 }
@@ -97,7 +102,7 @@ final class CapasMapa: ObservableObject {
     @Published var fondo: FondoMapa { didSet { guardar() } }
     private var porVista: [VistaMapa: Set<Capa>] = [:]
 
-    private struct Guardado: Codable { var porVista: [String: [Capa]]; var vista: String; var opacidad: [String: Double]; var fondo: String }
+    private struct Guardado: Codable { var porVista: [String: [Capa]]; var vista: String; var opacidad: [String: Double]; var fondo: String; var tanda: Int? }
     /// La clave es nueva desde la 0.13: con lo guardado de antes el mapa seguía arrancando con trece capas prendidas.
     private static let clave = "vector.mapa.vistas"
 
@@ -106,6 +111,8 @@ final class CapasMapa: ObservableObject {
         if let d = UserDefaults.standard.data(forKey: Self.clave), let g = try? JSONDecoder().decode(Guardado.self, from: d) {
             v = VistaMapa(rawValue: g.vista) ?? .planificar
             for (k, c) in g.porVista { if let k = VistaMapa(rawValue: k) { porVista[k] = Set(c) } }
+            // Las capas de la 0.15 se prenden una vez también para quien ya tenía las suyas.
+            if (g.tanda ?? 0) < 15 { for k in porVista.keys { porVista[k]!.formUnion(k.deEntrada.intersection([.circuito, .planeo])) } }
             opacidad = Dictionary(uniqueKeysWithValues: g.opacidad.compactMap { k, v in Capa(rawValue: k).map { ($0, v) } })
             fondo = FondoMapa(rawValue: g.fondo) ?? .oscuro
         } else {
@@ -125,7 +132,7 @@ final class CapasMapa: ObservableObject {
 
     private func guardar() {
         let g = Guardado(porVista: Dictionary(uniqueKeysWithValues: porVista.map { ($0.rawValue, Array($1)) }), vista: vista.rawValue,
-                         opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue)
+                         opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue, tanda: 15)
         if let d = try? JSONEncoder().encode(g) { UserDefaults.standard.set(d, forKey: Self.clave) }
     }
 
@@ -166,6 +173,9 @@ struct MenuDeCapas: View {
     let altoMaximo: CGFloat
     /// En vuelo las vistas van acá adentro: arriba no sobra lugar.
     var volando = false
+    var abrirAjustes: () -> Void = {}
+    @ObservedObject private var ayudas = AyudasDeVuelo.shared
+    @ObservedObject private var activa = RutaActiva.shared
     @ObservedObject private var capas = CapasMapa.shared
     @ObservedObject private var tiempo = TiempoEnElMapa.shared
     @ObservedObject private var datos = DatosParaVolar.shared
@@ -200,6 +210,7 @@ struct MenuDeCapas: View {
                     .buttonStyle(.plain)
                 }
                 if capas.visibles.contains(.metar) { leyenda }
+                if capas.visibles.contains(.planeo) { planeo }
                 if capas.visibles.contains(.terreno) {
                     Text("Terreno: en rojo, a tu altitud o hasta 100 ft por debajo; en amarillo, hasta 1.000 ft. A rayas, sin dato. En tierra usa la altitud de la ruta. Orientativo y sin obstáculos.")
                 }
@@ -212,6 +223,15 @@ struct MenuDeCapas: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var planeo: some View {
+        if ayudas.planeo(activa.avionId) == nil {
+            Button(action: abrirAjustes) { Text("El planeo necesita dos números del manual de tu avión: cargarlos").font(.subheadline.weight(.semibold)).foregroundStyle(Tema.cian).frame(minHeight: 40).contentShape(Rectangle()) }.buttonStyle(.plain)
+        } else {
+            Text("Planeo: en verde, hasta dónde llegás sin motor con la altura del GPS, " + (volando && ayudas.alcance != nil && ayudas.conViento == nil ? "sin contar el viento" : "con el viento del plan si lo hay") + ". Se ve en vuelo. Gris a rayas: falta el terreno de una parte. No cuenta el viraje ni los obstáculos.")
         }
     }
 
