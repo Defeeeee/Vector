@@ -68,6 +68,9 @@ const ROUTES = [
   { path: "/correo/logo.png", expect: (s) => s === 200 },
   { path: "/mail/baja", expect: (s) => s === 200 },
   { path: "/api/mail/baja", expect: (s) => s === 405 },
+  // La navegación que revisa el instructor (migración 062): un token con buena forma que no existe pasa por el
+  // backend y tiene que ser un 404, no un error.
+  { path: `/revisar/${"0".repeat(43)}`, expect: (s) => s === 404 },
   { path: "/no-existe-esta-ruta", expect: (s) => s === 404 },
   /*
     La PWA. El manifest se genera desde `src/app/manifest.ts`, así que un campo mal

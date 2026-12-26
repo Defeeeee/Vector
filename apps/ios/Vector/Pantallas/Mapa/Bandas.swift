@@ -15,6 +15,8 @@ struct BarraDelMapa: View {
     let cercanos: () -> Void
     var vuelos: () -> Void = {}
     var ajustes: () -> Void = {}
+    var revisiones: () -> Void = {}
+    var examen: () -> Void = {}
     @EnvironmentObject var navegacion: Navegacion
 
     var body: some View {
@@ -28,6 +30,11 @@ struct BarraDelMapa: View {
                 Divider()
                 Button("Vuelos grabados", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath", action: vuelos)
                 Button("Planeo, bajada y circuito", systemImage: "slider.horizontal.3", action: ajustes)
+                if !volando {
+                    Divider()
+                    Button("Revisiones del instructor", systemImage: "text.bubble", action: revisiones)
+                    Button("Navegación de examen", systemImage: "pencil.and.ruler", action: examen)
+                }
             } label: { cara("Menú", "line.3.horizontal", activo: false) }
             .accessibilityHint("Las otras secciones, los vuelos grabados y los ajustes")
             boton("Capas", "square.3.layers.3d", activo: ventana == .capas) { abrir(.capas) }

@@ -3,7 +3,7 @@
 App nativa en SwiftUI para iPhone y iPad (iOS 18 o más), **en desarrollo**: se instala desde Xcode,
 no está en el App Store.
 
-## Qué hace hoy (0.15.0)
+## Qué hace hoy (0.16.0)
 
 - **Ingreso** con email y contraseña (`auth.vectoraero.ar/login`). Los tokens van al llavero y el
   access token se renueva solo con un 401 (`/refresh`; los refresh token son de un solo uso).
@@ -13,7 +13,7 @@ no está en el App Store.
   la app no repite en Swift las reglas de la RAAC (invariante 6).
 - **Bitácora**: el libro por mes, de a 50, con búsqueda y el detalle de cada vuelo
   (`api.vectoraero.ar/flights/history`). Las horas en UTC, como la web.
-- **Mapa** (0.15): una sola pantalla para preparar y volar, a pantalla completa y sin pestañas (se sale por Menú).
+- **Mapa** (0.16): una sola pantalla para preparar y volar, a pantalla completa y sin pestañas (se sale por Menú).
   Arriba, Menú · Capas · Ruta · Buscar. La ruta va en burbujas (se tocan o se arrastran) con su NavLog y su Perfil;
   también se arrastra la línea en el mapa, y en vuelo se cambia igual ("Directo", con "Deshacer"). Capas
   combinables (cartas del AIP, nubes y terreno, METAR y viento, tráfico, espacios, puntos) y 8 casilleros de
@@ -27,6 +27,10 @@ no está en el App Store.
   **Circuito de tránsito** de cada cabecera (de qué lado, rumbos, altitud y dibujado), **cuándo empezar a bajar**, **hasta
   dónde llegás planeando** (con los números de tu avión, que cargás vos) y el **repaso** de cada vuelo grabado contra lo
   planificado. Los ajustes, en Menú → Planeo, bajada y circuito.
+  **Para la escuela:** la **navegación de examen** (la calculás a mano, con tu ruta o una al azar, y te dice qué está mal
+  y de dónde puede venir) y **que la revise tu instructor**: un link sin cuenta (`/revisar/<token>`) donde comenta sobre
+  el mapa; lo que dijo aparece numerado en el tuyo, lo corregís y va otra versión al mismo link. Se entera al abrir la
+  app: sin push. En «Plan», abajo de todo, y en el Menú.
   Fuentes de afuera: aviationweather.gov, Open-Meteo (por la web), NASA GIBS y Terrain Tiles (AWS).
 - **Cuenta**: el perfil, links a lo que sigue en la web y cerrar sesión.
 

@@ -18,6 +18,7 @@ from src.controllers.checklists import ChecklistsController
 from src.controllers.importaciones_libro import ImportacionesInternasController, ImportacionesLibroController
 from src.controllers.seguidores import SeguidoresController, TrackerController, TrackerPublicoController
 from src.controllers.seguimientos import PushPublicoController, SeguimientosController, SeguimientosPublicosController
+from src.controllers.revisiones import RevisionesController, RevisionesPublicasController
 from src.controllers.logbooks import LogbooksController
 from src.controllers.dashboard import DashboardController
 from src.controllers.transactions import TransactionsController
@@ -138,6 +139,9 @@ api_router = Router(
         TrackerPublicoController,
         SeguimientosPublicosController,
         PushPublicoController,
+        # Que el instructor revise la navegación (migración 062): el alumno con sesión, y el link sin ella.
+        RevisionesController,
+        RevisionesPublicasController,
     ],
     dependencies={
         "supabase_client": Provide(AuthHandler.provide_supabase_client)

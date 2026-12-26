@@ -50,6 +50,7 @@ struct PlanDeLaRuta: View {
                 minimos
                 TodoGuardado(plan: vigente)
                 presentar(vigente)
+                EscuelaDelPlan(abrir: abrir)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

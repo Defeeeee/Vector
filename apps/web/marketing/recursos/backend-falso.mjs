@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 import * as falsoRed from "./falso-red.mjs";
 import * as falsoHerramientas from "./falso-herramientas.mjs";
 import * as falsoHangar from "./falso-hangar.mjs";
+import * as falsoRevisiones from "./falso-revisiones.mjs";
 const DIR = new URL(".", import.meta.url).pathname;
 const hoy = new Date("2026-10-06T12:00:00Z");
 const dia = (n) => new Date(hoy.getTime() - n * 86400000).toISOString().slice(0, 10);
@@ -794,7 +795,7 @@ if (process.argv[1]?.endsWith("backend-falso.mjs")) createServer(async (req, res
     return res.end(JSON.stringify(loginGoogleFalso(req)));
   }
   // Las de la app de iOS (Fase 5), en módulos aparte. `ctx` da los datos compartidos.
-  for (const m of [falsoRed, falsoHerramientas, falsoHangar]) {
+  for (const m of [falsoRed, falsoHerramientas, falsoHangar, falsoRevisiones]) {
     const r = await m.rutas(req, ruta, json, { perfil, aviones, vuelos, libros, checklistsFalsas, firmasCert, sellosFalsos, seguidoresFalsos, bruto, cabeceras: req.headers });
     if (r) {
       const binario = Buffer.isBuffer(r.cuerpo);

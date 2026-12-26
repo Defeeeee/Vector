@@ -44,6 +44,8 @@ struct MapaVector: UIViewRepresentable {
     var circuito: [Circuito.Pierna] = []
     var planeo: Planeo.Alcance? = nil
     var bajar: Punto? = nil
+    /// Lo que comentó el instructor (0.16).
+    var notas: [NotaEnElMapa] = []
     /// Cambiar `n` lleva el mapa ahí, de cerca.
     struct Acercar: Equatable { var punto: Punto; var n: Int }
     var acercar: Acercar? = nil
@@ -102,9 +104,15 @@ struct MapaVector: UIViewRepresentable {
         var padre: MapaVector
         private var encuadreVisto = 0
         private let ayudas = DibujoDeAyudas()
+        private var notas: [NotaAnotada] = []
         private var acercado: Acercar?
 
         func ponerAyudasDeVuelo(_ m: MKMapView) {
+            if padre.notas != notas.map(\.nota) {
+                m.removeAnnotations(notas)
+                notas = padre.notas.map(NotaAnotada.init)
+                m.addAnnotations(notas)
+            }
             ayudas.poner(m, piernas: padre.circuito, alcance: padre.planeo, bajar: padre.bajar) { t, p in
                 Planilla.rumbo(padre.catalogo.variacionW(cerca: p).map { Nav.aMagnetico(t, $0) } ?? t)
             }
@@ -1025,6 +1033,15 @@ struct MapaVector: UIViewRepresentable {
                 // Adentro del espacio, no partido por su borde.
                 if n.limites != nil, n.anchoMaximo > 90_000 { v.centerOffset = CGPoint(x: 0, y: v.bounds.height / 2 + 4) }
                 v.displayPriority = n.firme ? .required : .init(300)
+                return v
+            case let n as NotaAnotada:
+                let v = vista("nota", MKAnnotationView.self)
+                v.image = n.imagen
+                v.centerOffset = NotaAnotada.corrimiento
+                v.isUserInteractionEnabled = false
+                v.displayPriority = .required
+                v.collisionMode = .none
+                v.zPriority = .init(790)
                 return v
             case is ElegidoAnotado:
                 let v = vista("elegido", VistaRotulada.self)

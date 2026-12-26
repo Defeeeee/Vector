@@ -145,6 +145,10 @@ def main() -> None:
                     cliente.table("seguimientos_en_vivo").delete().lt("created_at", limite_seguimientos(datetime.now(timezone.utc))).execute()
                 except Exception as exc:  # noqa: BLE001 — la tabla puede no existir todavía; no frena el ADS-B
                     log.warning("no pude limpiar los seguimientos en vivo: %s", exc)
+                try:
+                    cliente.table("revisiones_navegacion").delete().lt("vence_at", datetime.now(timezone.utc).isoformat()).execute()
+                except Exception as exc:  # noqa: BLE001 — ídem (migración 062)
+                    log.warning("no pude limpiar las revisiones vencidas: %s", exc)
                 limpiado = inicio
 
             # Los avisos del vuelo compartido, en su hilo: mandar un push puede tardar y la

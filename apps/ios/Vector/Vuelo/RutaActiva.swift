@@ -86,6 +86,12 @@ final class RutaActiva: ObservableObject {
 
     func encuadrar() { encuadre += 1 }
 
+    /// Una ruta ya ubicada (la de una revisión): esos puntos, no los que hoy tengan ese código.
+    func poner(_ p: [PuntoRuta]) {
+        aplicar(RutaEditable(paradas: p.map { .init(token: $0.codigo, puntos: [$0]) }))
+        if !volando { encuadre += 1 }
+    }
+
     func directoA(_ p: PuntoRuta) {
         guard let g = grabador, let l = g.ultima else { return }
         var r = ruta

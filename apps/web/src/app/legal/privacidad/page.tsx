@@ -458,6 +458,36 @@ export default function PrivacidadPage() {
         </ul>
       </section>
 
+      <section id="revision">
+        <h2>Que tu instructor revise una navegación</h2>
+        <p>
+          Desde el Mapa de la app para iPhone y iPad podés mandar una navegación con un link para que
+          alguien la mire y te deje comentarios. Es algo que elegís cada vez.
+        </p>
+        <ul>
+          <li>
+            <strong>Qué se comparte:</strong> tu nombre de pila, la ruta con sus puntos, la altitud, la
+            hora de salida, el viento, los tiempos y el combustible calculados, la alternativa, el modelo
+            del avión con su velocidad y su consumo, y lo que escribas. <strong>Nunca</strong> la
+            matrícula, tu correo, tu apellido ni nada de tu bitácora.
+          </li>
+          <li>
+            <strong>Con quién:</strong> con cualquiera que tenga el link, sin cuenta ni contraseña. No se
+            puede adivinar, pero quien lo reciba puede reenviarlo, y todos los que lo abran ven los
+            comentarios.
+          </li>
+          <li>
+            <strong>De quien comenta</strong> guardamos el nombre que escribe, el comentario, el lugar del
+            mapa que eligió y la hora. No guardamos su dirección IP ni verificamos quién es: que figure
+            como &ldquo;vista&rdquo; no es una autorización.
+          </li>
+          <li>
+            <strong>Cuánto se guarda:</strong> hasta 30 días después de la última versión que mandaste.
+            Podés borrarla antes desde la app, y el link y los comentarios se borran en ese momento.
+          </li>
+        </ul>
+      </section>
+
       <section id="pegatinas">
         <h2>Pegatinas con QR</h2>
         <p>
