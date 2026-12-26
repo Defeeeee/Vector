@@ -114,6 +114,53 @@ struct RutaEditable: Codable, Equatable {
         self = RutaEditable(paradas: q.map(Self.parada)).sinRepetidosSeguidos()
     }
 
+    // MARK: por parada (las burbujas del editor: una aerovía es una sola)
+
+    /// El primer punto que aporta una parada, en los índices de `puntos`. nil si no aporta ninguno propio.
+    func punto(deParada k: Int) -> Int? { abiertos.firstIndex { $0.parada == k } }
+    /// De qué parada es un punto.
+    func parada(dePunto i: Int) -> Int? { paradaDe(i) }
+
+    mutating func quitarParada(_ k: Int) {
+        guard paradas.indices.contains(k) else { return }
+        var r = paradas[k].esVia ? self : abriendoVias(junto: k)
+        // Al abrir las aerovías de al lado, la parada se corre: se la busca por su punto.
+        let i = paradas[k].esVia ? k : (punto(deParada: k).flatMap { r.paradaDe($0) } ?? k)
+        guard r.paradas.indices.contains(i) else { return }
+        r.paradas.remove(at: i)
+        self = r.sinRepetidosSeguidos()
+    }
+
+    /// La corre `cuanto` lugares. Las aerovías pegadas se abren: sin su entrada ya no significan nada.
+    mutating func correrParada(_ k: Int, _ cuanto: Int) {
+        guard paradas.indices.contains(k), paradas.indices.contains(k + cuanto) else { return }
+        guard paradas.contains(where: \.esVia) else {
+            paradas.insert(paradas.remove(at: k), at: k + cuanto)
+            self = sinRepetidosSeguidos()
+            return
+        }
+        guard let i = punto(deParada: k) else { return }
+        let destino = i + cuanto
+        guard puntos.indices.contains(destino) else { return }
+        mover(de: IndexSet(integer: i), a: cuanto > 0 ? destino + 1 : destino)
+    }
+
+    /// Dónde va lo que se escribe en el editor.
+    enum Lugar: Equatable { case alFinal, antes(Int), despues(Int), enLugarDe(Int) }
+
+    /// La ruta escrita con lo nuevo puesto en su lugar.
+    func texto(con nuevos: [String], en donde: Lugar) -> String {
+        var t = paradas.map(\.token)
+        switch donde {
+        case .alFinal: t += nuevos
+        case .antes(let k): t.insert(contentsOf: nuevos, at: max(0, min(k, t.count)))
+        case .despues(let k): t.insert(contentsOf: nuevos, at: max(0, min(k + 1, t.count)))
+        case .enLugarDe(let k): if t.indices.contains(k) { t.replaceSubrange(k...k, with: nuevos) } else { t += nuevos }
+        }
+        // "SADF SADF" no es un tramo.
+        return t.reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }.joined(separator: " ")
+    }
+
     mutating func invertir() { paradas.reverse(); for i in paradas.indices where paradas[i].esVia { paradas[i].puntos.reverse() } }
 
     /// Quitar el punto del medio de "SADF SADM SADF" deja dos SADF seguidos: queda uno.

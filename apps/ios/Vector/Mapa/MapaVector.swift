@@ -10,6 +10,7 @@ import SwiftUI
 ///   cualquier lado también, con la coordenada.
 /// - **La ruta se arrastra**: apretando sobre la línea sale un punto nuevo y sobre un punto se mueve
 ///   ése; se engancha al aeródromo, radioayuda o punto más cercano y al soltar llama a `alMover`.
+/// - **La regla**: dos dedos apoyados miden la distancia, el rumbo y el tiempo entre ellos.
 /// - Con `seguir`, centra el avión; con `derrotaArriba`, gira y lo deja más abajo.
 struct MapaVector: UIViewRepresentable {
     struct Arrastre { var esPunto: Bool; var indice: Int }
@@ -35,6 +36,10 @@ struct MapaVector: UIViewRepresentable {
     var tapado = UIEdgeInsets.zero
     /// Lo que tapa la hoja de lo elegido (0 si va en el panel).
     var hojaAbajo: CGFloat = 0
+    /// Para pintar el terreno: tu altitud en vuelo, la de la ruta en tierra. nil = no se sabe.
+    var altitudFt: Double? = nil
+    /// Para el tiempo de la regla.
+    var velocidadKt: Double? = nil
     var alTocar: ([Lugar], Punto, Bool) -> Void = { _, _, _ in }
     var alMover: (Arrastre, PuntoRuta) -> Void = { _, _ in }
 
@@ -48,6 +53,9 @@ struct MapaVector: UIViewRepresentable {
         m.showsScale = false
         m.isRotateEnabled = false
         m.isPitchEnabled = false
+        // Lo tapado ya viene medido desde el borde: que MapKit no le sume otra vez el área segura.
+        m.insetsLayoutMarginsFromSafeArea = false
+        m.layoutMargins = .zero
         m.setRegion(MKCoordinateRegion(center: .init(latitude: -34.6, longitude: -58.6), latitudinalMeters: 120_000, longitudinalMeters: 120_000), animated: false)
         let toque = UITapGestureRecognizer(target: c, action: #selector(Coordinador.tocar(_:)))
         toque.delegate = c
@@ -57,6 +65,12 @@ struct MapaVector: UIViewRepresentable {
         apretar.allowableMovement = 12
         apretar.delegate = c
         m.addGestureRecognizer(apretar)
+        let regla = UILongPressGestureRecognizer(target: c, action: #selector(Coordinador.medir(_:)))
+        regla.numberOfTouchesRequired = 2
+        regla.minimumPressDuration = 0.5
+        regla.allowableMovement = 10
+        regla.delegate = c
+        m.addGestureRecognizer(regla)
         return m
     }
 
@@ -83,7 +97,7 @@ struct MapaVector: UIViewRepresentable {
         private var distanciaPedida: Double?
         private var distanciaPropia: Double = 0
         private var fondoVisto: FondoMapa?
-        private var imagenes: [Capa: MKTileOverlay] = [:]
+        private var imagenes: [Capa: CapaDeTeselas] = [:]
         private var espaciosVistos = ""
         private var dibujos: [MKOverlay] = []
         private var nombres: [NombreAnotado] = []
@@ -91,6 +105,8 @@ struct MapaVector: UIViewRepresentable {
         private var lugaresClave = ""
         private var metarVisto: [String: MetarAnotado] = [:]
         private var metarClave: [TiempoEnElMapa.Estacion] = []
+        private var metarConColor = false
+        private var metarConViento = false
         private var rutaVista: [PuntoRuta] = []
         private var proximoVisto: Int?
         private var lineas: [MKPolyline] = []
@@ -105,6 +121,9 @@ struct MapaVector: UIViewRepresentable {
         private var ayudasVistas: Set<Capa> = []
         private var marcaElegida: ElegidoAnotado?
         private var porGesto = false
+        private var resaltados: [MKPolygon] = []
+        private var tramos: [EtiquetaTramo] = []
+        private var tramosPuestos: Set<ObjectIdentifier> = []
         private var centradoEn: (Lectura, Double, Bool, UIEdgeInsets)?
 
         init(_ p: MapaVector) { padre = p }
@@ -130,7 +149,7 @@ struct MapaVector: UIViewRepresentable {
 
         /// De abajo hacia arriba: superior, inferior, VFR, nubes.
         func ponerImagenes(_ m: MKMapView) {
-            let orden: [Capa] = [.cartaSup, .cartaInf, .cartaVfr, .nubes]
+            let orden: [Capa] = [.cartaSup, .cartaInf, .cartaVfr, .terreno, .nubes]
             for c in orden {
                 let quiere = padre.capas.contains(c)
                 if let o = imagenes[c], !quiere || ((o as? CapaCarta).map { $0.airac != airac } ?? false) {
@@ -138,8 +157,8 @@ struct MapaVector: UIViewRepresentable {
                     imagenes[c] = nil
                 }
                 if quiere, imagenes[c] == nil {
-                    let o: MKTileOverlay
-                    if c == .nubes { o = CapaNubes() } else {
+                    let o: CapaDeTeselas
+                    if c == .nubes { o = CapaNubes() } else if c == .terreno { o = CapaTerreno(altitudFt: padre.altitudFt) } else {
                         guard let carta = padre.datos?.cartas?.capas.first(where: { $0.id == c.rawValue }) else { continue }
                         o = CapaCarta(carta, airac: airac)
                     }
@@ -147,6 +166,7 @@ struct MapaVector: UIViewRepresentable {
                     imagenes[c] = o
                     m.insertOverlay(o, at: debajo, level: .aboveRoads)
                 }
+                if let t = imagenes[c] as? CapaTerreno, t.poner(padre.altitudFt) { m.renderer(for: t)?.setNeedsDisplay() }
                 if let o = imagenes[c], let r = m.renderer(for: o) {
                     let a = padre.opacidad[c] ?? 0.9
                     if abs(r.alpha - a) > 0.001 { r.alpha = a; r.setNeedsDisplay() }
@@ -183,8 +203,9 @@ struct MapaVector: UIViewRepresentable {
                 o.title = t
                 dibujos.append(o)
             }
-            func nombre(_ texto: String, _ lat: Double, _ lon: Double, _ color: UIColor, desde ancho: Double) {
+            func nombre(_ texto: String, _ lat: Double, _ lon: Double, _ color: UIColor, desde ancho: Double, limites: String? = nil) {
                 let a = NombreAnotado()
+                a.limites = limites.map(NombreAnotado.fraccion)
                 a.coordinate = .init(latitude: lat, longitude: lon)
                 a.texto = texto; a.color = color; a.anchoMaximo = ancho
                 nombres.append(a)
@@ -193,21 +214,21 @@ struct MapaVector: UIViewRepresentable {
             if padre.capas.contains(.sectores) {
                 for s in d.sectores {
                     poligono(s.poligono, [], "sector")
-                    if let c = Self.centro(s.poligono) { nombre("\(s.nombre)\nhasta \(EnVuelo.miles(s.techoFt)) ft", c.0, c.1, .systemTeal, desde: 90_000) }
+                    if let c = Self.centro(s.poligono) { nombre(s.nombre, c.0, c.1, .systemTeal, desde: 90_000, limites: "\(EnVuelo.miles(s.techoFt)) ft / GND") }
                 }
             }
             if padre.capas.contains(.corredores) {
                 for c in d.corredores {
                     poligono(c.banda ?? [], [], "corredor")
                     let medio = c.eje[c.eje.count / 2], antes = c.eje[max(0, c.eje.count / 2 - 1)]
-                    nombre("\(c.nombre)\nhasta \(EnVuelo.miles(c.fuera.techoFt)) ft\(c.agl ? " AGL" : "")", (medio[0] + antes[0]) / 2, (medio[1] + antes[1]) / 2, .systemTeal, desde: 90_000)
+                    nombre(c.nombre, (medio[0] + antes[0]) / 2, (medio[1] + antes[1]) / 2, .systemTeal, desde: 90_000, limites: "\(EnVuelo.miles(c.fuera.techoFt)) ft\(c.agl ? " AGL" : "") / GND")
                 }
             }
             for (capa, tipo, ancho) in [(Capa.tma, "TMA", 900_000.0), (.ctr, "CTR", 260_000), (.atz, "ATZ", 110_000)] where padre.capas.contains(capa) {
                 for e in d.espacios where e.tipo == tipo {
                     poligono(e.poligono, e.huecos, tipo)
                     // Arriba, contra el borde: en el centro está el aeródromo con su código.
-                    if let n = e.poligono.max(by: { $0[0] < $1[0] }) { nombre("\(e.nombre)\n\(e.limites)", n[0], n[1], Self.color(tipo), desde: ancho) }
+                    if let n = e.poligono.max(by: { $0[0] < $1[0] }) { nombre(e.nombre, n[0], n[1], Self.color(tipo), desde: ancho, limites: e.limites) }
                 }
             }
             if padre.capas.contains(.visuales), let v = d.visuales {
@@ -222,7 +243,7 @@ struct MapaVector: UIViewRepresentable {
             }
             m.addOverlays(dibujos, level: .aboveRoads)
             // Las teselas van siempre abajo de los dibujos.
-            for c in [Capa.nubes, .cartaVfr, .cartaInf, .cartaSup] { if let o = imagenes[c] { m.removeOverlay(o); m.insertOverlay(o, at: 0, level: .aboveRoads) } }
+            for c in [Capa.nubes, .terreno, .cartaVfr, .cartaInf, .cartaSup] { if let o = imagenes[c] { m.removeOverlay(o); m.insertOverlay(o, at: 0, level: .aboveRoads) } }
             nombresPuestos = []
             ponerNombres(m)
         }
@@ -235,6 +256,12 @@ struct MapaVector: UIViewRepresentable {
             for n in nombres {
                 let va = ancho <= n.anchoMaximo
                 let id = ObjectIdentifier(n)
+                // De lejos, sólo los límites (como en una carta); de cerca, también el nombre.
+                let conNombre = n.limites == nil || ancho <= n.anchoMaximo * 0.4
+                if conNombre != n.conNombre {
+                    n.conNombre = conNombre
+                    if nombresPuestos.remove(id) != nil { m.removeAnnotation(n) }
+                }
                 if va, nombresPuestos.insert(id).inserted { m.addAnnotation(n) } else if !va, nombresPuestos.remove(id) != nil { m.removeAnnotation(n) }
             }
         }
@@ -309,9 +336,12 @@ struct MapaVector: UIViewRepresentable {
         }
 
         func ponerMetar(_ m: MKMapView) {
-            let lista = padre.capas.contains(.metar) ? padre.metar : []
-            guard lista != metarClave else { return }
+            let color = padre.capas.contains(.metar), viento = padre.capas.contains(.viento)
+            let lista = color || viento ? padre.metar : []
+            guard lista != metarClave || color != metarConColor || viento != metarConViento else { return }
             metarClave = lista
+            metarConColor = color
+            metarConViento = viento
             m.removeAnnotations(Array(metarVisto.values))
             // En el aeródromo del catálogo, si está: la estación viene con coordenadas de otra fuente y el aro queda corrido.
             metarVisto = Dictionary(lista.map { e in (e.icaoId, MetarAnotado(e, en: padre.catalogo.punto(e.icaoId)?.punto)) }, uniquingKeysWith: { a, _ in a })
@@ -326,10 +356,11 @@ struct MapaVector: UIViewRepresentable {
                 a.coordinate = .init(latitude: e.lat, longitude: e.lon)
                 marcaElegida = a
                 m.addAnnotation(a)
+                resaltar(m, e)
                 // Buscado o tocado en la ruta, puede estar afuera o abajo de la hoja: se lo trae a la vista.
                 let s = m.convert(a.coordinate, toPointTo: m)
                 let abajo = max(padre.tapado.bottom, padre.hojaAbajo)
-                let visto = m.bounds.inset(by: UIEdgeInsets(top: padre.tapado.top + 30, left: 24, bottom: abajo + 30, right: 64))
+                let visto = m.bounds.inset(by: UIEdgeInsets(top: padre.tapado.top + 30, left: padre.tapado.left + 24, bottom: abajo + 30, right: padre.tapado.right + 24))
                 if m.bounds.height > 0, visto.width > 0, visto.height > 0, !visto.contains(s) {
                     DispatchQueue.main.async { self.padre.seguir = false }
                     let medio = m.convert(CGPoint(x: m.bounds.midX - (visto.midX - s.x), y: m.bounds.midY - (visto.midY - s.y)), toCoordinateFrom: m)
@@ -338,7 +369,21 @@ struct MapaVector: UIViewRepresentable {
             } else if let a = marcaElegida {
                 m.removeAnnotation(a)
                 marcaElegida = nil
+                resaltar(m, nil)
             }
+        }
+
+        /// El borde de los espacios donde está lo elegido, para ver de cuál habla la ficha.
+        private func resaltar(_ m: MKMapView, _ p: Punto?) {
+            m.removeOverlays(resaltados)
+            resaltados = p.map { p in
+                (padre.datos?.espacios ?? []).filter { EnVuelo.dentro($0, p) }.map { e in
+                    let o = MKPolygon(coordinates: e.poligono.map { .init(latitude: $0[0], longitude: $0[1]) }, count: e.poligono.count)
+                    o.title = "resaltado"
+                    return o
+                }
+            } ?? []
+            m.addOverlays(resaltados, level: .aboveRoads)
         }
 
         // MARK: ruta
@@ -365,8 +410,8 @@ struct MapaVector: UIViewRepresentable {
                 a.volado = proximo.map { i < $0 } ?? false
                 return a
             }
-            // Lo volado apagado, el tramo de ahora en blanco y lo que falta en magenta, con un borde oscuro
-            // para que se lea sobre las cartas.
+            // Como en un GPS de panel: el tramo activo en magenta, lo que sigue más claro y lo volado apagado.
+            // En tierra va toda en magenta. El borde oscuro es para que se lea sobre las cartas.
             for i in 1..<max(1, ruta.count) {
                 let c = [ruta[i - 1], ruta[i]].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
                 for t in ["borde", proximo.map { i < $0 ? "volado" : i == $0 ? "actual" : "ruta" } ?? "ruta"] {
@@ -378,6 +423,30 @@ struct MapaVector: UIViewRepresentable {
             lineas.sort { ($0.title == "borde" ? 0 : 1) < ($1.title == "borde" ? 0 : 1) }
             m.addOverlays(lineas, level: .aboveLabels)
             m.addAnnotations(puntos)
+            m.removeAnnotations(tramos)
+            tramosPuestos = []
+            tramos = (1..<max(1, ruta.count)).compactMap { i in
+                guard i >= (proximo ?? 0) else { return nil }
+                let a = ruta[i - 1].punto, b = ruta[i].punto, nm = Nav.distanciaNm(a, b), t = Nav.rumboVerdadero(a, b)
+                let v = padre.catalogo.variacionW(cerca: a)
+                let e = EtiquetaTramo(a, b)
+                e.texto = "\(Planilla.rumbo(v.map { Nav.aMagnetico(t, $0) } ?? t))\(v == nil ? "V" : "")  \(Aviso.nmCorto(nm)) NM"
+                return e
+            }
+            ponerTramos(m)
+        }
+
+        /// El rumbo y la distancia de cada tramo, acostados sobre la línea, sólo donde entran.
+        private func ponerTramos(_ m: MKMapView) {
+            for e in tramos {
+                let a = m.convert(e.a, toPointTo: m), b = m.convert(e.b, toPointTo: m)
+                let va = arrastre == nil && hypot(b.x - a.x, b.y - a.y) > 170, id = ObjectIdentifier(e)
+                var giro = atan2(b.y - a.y, b.x - a.x)
+                if giro > .pi / 2 { giro -= .pi } else if giro < -.pi / 2 { giro += .pi }
+                e.giro = giro
+                if va, tramosPuestos.insert(id).inserted { m.addAnnotation(e) } else if !va, tramosPuestos.remove(id) != nil { m.removeAnnotation(e) }
+                (m.view(for: e) as? VistaTramo)?.girar(giro)
+            }
         }
 
         func ponerEstela(_ m: MKMapView, _ estela: [CLLocationCoordinate2D]) {
@@ -495,7 +564,7 @@ struct MapaVector: UIViewRepresentable {
                 encuadrar(m, padre.ruta)
                 return
             }
-            guard arrastre == nil else { return }
+            guard arrastre == nil, !porGesto else { return }
             if padre.seguir, let a = padre.avion {
                 if let c = centradoEn, c.0 == a, c.1 == padre.distancia, c.2 == padre.derrotaArriba, c.3 == padre.tapado { return }
                 distanciaPedida = padre.distancia
@@ -506,7 +575,10 @@ struct MapaVector: UIViewRepresentable {
                 let libre = alto - padre.tapado.top - padre.tapado.bottom
                 let y = padre.tapado.top + libre * (padre.derrotaArriba ? 0.74 : 0.5)
                 let metros = padre.distancia * 0.536 * (y - alto / 2) / alto
-                let centro = Nav.puntoDesde(Punto(lat: a.lat, lon: a.lon), giro, metros / 1852)
+                var centro = Nav.puntoDesde(Punto(lat: a.lat, lon: a.lon), giro, metros / 1852)
+                // Y en el medio de lo que dejan libre la ventana de la izquierda y la ficha de la derecha.
+                let costado = padre.distancia * 0.536 * (padre.tapado.right - padre.tapado.left) / 2 / alto
+                if costado != 0 { centro = Nav.puntoDesde(centro, giro + (costado > 0 ? 90 : 270), abs(costado) / 1852) }
                 camara(m, centro, padre.distancia, giro)
             } else if padre.distancia != distanciaPedida {
                 // Sólo si la pidió la pantalla (+ y −). Comparar contra el mapa volvía atrás un encuadre cuando
@@ -536,14 +608,15 @@ struct MapaVector: UIViewRepresentable {
             let minimo = 37_000 * MKMapPointsPerMeterAtLatitude(ruta[0].lat)
             if r.width < minimo && r.height < minimo { r = r.insetBy(dx: -minimo / 2, dy: -minimo / 2) }
             let t = padre.tapado
-            m.setVisibleMapRect(r, edgePadding: UIEdgeInsets(top: t.top + 44, left: 44, bottom: t.bottom + 44, right: 74), animated: true)
+            m.setVisibleMapRect(r, edgePadding: UIEdgeInsets(top: t.top + 44, left: t.left + 44, bottom: t.bottom + 44, right: t.right + 44), animated: true)
         }
 
         func mapView(_ m: MKMapView, regionWillChangeAnimated animated: Bool) {
             // Un gesto del piloto (no un `setCamera` nuestro) suelta el seguimiento.
-            let gesto = m.subviews.first?.gestureRecognizers?.contains { $0.state == .began || $0.state == .changed } ?? false
-            porGesto = gesto
-            if gesto && padre.seguir { DispatchQueue.main.async { self.padre.seguir = false } }
+            let activos = m.subviews.first?.gestureRecognizers?.filter { $0.state == .began || $0.state == .changed } ?? []
+            porGesto = !activos.isEmpty
+            // Pellizcar cambia el zoom sin dejar de seguir al avión; correr el mapa, no.
+            if porGesto && !activos.contains(where: { $0 is UIPinchGestureRecognizer || $0.numberOfTouches > 1 }) && padre.seguir { DispatchQueue.main.async { self.padre.seguir = false } }
         }
 
         func mapView(_ m: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -556,10 +629,21 @@ struct MapaVector: UIViewRepresentable {
             porGesto = false
             ponerLugares(m)
             ponerNombres(m)
-            for a in m.annotations { if let v = m.view(for: a) as? VistaAvion, let av = a as? AvionAnotado { v.actualizar(av, giro: m.camera.heading) } }
+            ponerTramos(m)
+            let giro = m.camera.heading
+            for a in m.annotations {
+                if let av = a as? AvionAnotado { (m.view(for: a) as? VistaAvion)?.actualizar(av, giro: giro) }
+                else if a is LugarAnotado || a is MetarAnotado { (m.view(for: a) as? VistaRotulada)?.girar(giro) }
+            }
         }
 
         // MARK: tocar
+
+        /// La regla es para dos dedos quietos: si el mapa ya se está moviendo con ellos, es un pellizco lento.
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let g = g as? UILongPressGestureRecognizer, g.numberOfTouchesRequired == 2 else { return true }
+            return !(g.view?.subviews.first?.gestureRecognizers ?? []).contains { $0.state == .began || $0.state == .changed }
+        }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool {
             // El doble toque del mapa (zoom) no abre nada; el resto convive.
@@ -591,6 +675,57 @@ struct MapaVector: UIViewRepresentable {
             let q = g.location(in: m)
             let c = m.convert(q, toCoordinateFrom: m)
             padre.alTocar(bajoElDedo(m, q, radio: 30), Punto(lat: c.latitude, lon: c.longitude), false)
+        }
+
+        // MARK: la regla
+
+        private var regla: (linea: CAShapeLayer, rotulo: UILabel)?
+
+        @objc func medir(_ g: UILongPressGestureRecognizer) {
+            guard let m = g.view as? MKMapView else { return }
+            switch g.state {
+            case .began, .changed:
+                guard g.numberOfTouches == 2 else { return }
+                if regla == nil {
+                    if arrastre != nil { return }
+                    m.isScrollEnabled = false; m.isZoomEnabled = false
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    let l = CAShapeLayer()
+                    l.strokeColor = UIColor.white.cgColor; l.lineWidth = 3; l.fillColor = nil; l.lineCap = .round
+                    l.shadowOpacity = 0.9; l.shadowRadius = 2; l.shadowOffset = .zero
+                    m.layer.addSublayer(l)
+                    let r = UILabel()
+                    r.numberOfLines = 2; r.textAlignment = .center
+                    r.font = UIFont(name: "IBMPlexMono-SemiBold", size: 15) ?? .monospacedSystemFont(ofSize: 15, weight: .semibold)
+                    r.textColor = .white; r.backgroundColor = UIColor(Tema.noche).withAlphaComponent(0.92)
+                    r.layer.cornerRadius = 6; r.clipsToBounds = true
+                    m.addSubview(r)
+                    regla = (l, r)
+                }
+                // De izquierda a derecha según se apoyaron: el rumbo va del primer dedo al segundo.
+                let a = g.location(ofTouch: 0, in: m), b = g.location(ofTouch: 1, in: m)
+                let ca = m.convert(a, toCoordinateFrom: m), cb = m.convert(b, toCoordinateFrom: m)
+                let pa = Punto(lat: ca.latitude, lon: ca.longitude), pb = Punto(lat: cb.latitude, lon: cb.longitude)
+                let nm = Nav.distanciaNm(pa, pb), t = Nav.rumboVerdadero(pa, pb)
+                let v = padre.catalogo.variacionW(cerca: pa), ida = v.map { Nav.aMagnetico(t, $0) } ?? t
+                let camino = UIBezierPath()
+                camino.move(to: a); camino.addLine(to: b)
+                CATransaction.begin(); CATransaction.setDisableActions(true)
+                regla?.linea.path = camino.cgPath
+                CATransaction.commit()
+                let tiempo = padre.velocidadKt.flatMap { $0 > 20 ? " · \(Ruta.duracionCorta(nm / $0 * 60))" : nil } ?? ""
+                regla?.rotulo.text = "\(Aviso.nmCorto(nm)) NM\(tiempo)\n\(Planilla.rumbo(ida)) / \(Planilla.rumbo((ida + 180).truncatingRemainder(dividingBy: 360)))\(v == nil ? " V" : "")"
+                if let r = regla?.rotulo {
+                    let s = r.sizeThatFits(CGSize(width: 300, height: 80))
+                    r.bounds = CGRect(x: 0, y: 0, width: s.width + 20, height: s.height + 12)
+                    r.center = CGPoint(x: min(max((a.x + b.x) / 2, r.bounds.width / 2 + 8), m.bounds.width - r.bounds.width / 2 - 8), y: max(padre.tapado.top + 34, min(a.y, b.y) - 60))
+                }
+            default:
+                guard let r = regla else { return }
+                r.linea.removeFromSuperlayer(); r.rotulo.removeFromSuperview()
+                regla = nil
+                m.isScrollEnabled = true; m.isZoomEnabled = true
+            }
         }
 
         // MARK: arrastrar la ruta
@@ -693,8 +828,8 @@ struct MapaVector: UIViewRepresentable {
         // MARK: dibujo
 
         func mapView(_ m: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let t = overlay as? MKTileOverlay {
-                let r = MKTileOverlayRenderer(tileOverlay: t)
+            if let t = overlay as? CapaDeTeselas {
+                let r = DibujoDeTeselas(t)
                 let capa = imagenes.first { $0.value === t }?.key
                 r.alpha = capa.flatMap { padre.opacidad[$0] } ?? 0.9
                 return r
@@ -712,6 +847,10 @@ struct MapaVector: UIViewRepresentable {
                     r.fillColor = UIColor.systemTeal.withAlphaComponent(0.20)
                     r.strokeColor = UIColor.systemTeal.withAlphaComponent(0.7)
                     r.lineWidth = 1
+                case "resaltado":
+                    r.fillColor = UIColor(Tema.cian).withAlphaComponent(0.12)
+                    r.strokeColor = UIColor(Tema.cian)
+                    r.lineWidth = 3
                 case "sector":
                     r.fillColor = UIColor.systemTeal.withAlphaComponent(0.08)
                     r.strokeColor = UIColor.systemTeal.withAlphaComponent(0.7)
@@ -732,8 +871,8 @@ struct MapaVector: UIViewRepresentable {
                 r.lineJoin = .round
                 switch l.title {
                 case "borde": r.strokeColor = UIColor.black.withAlphaComponent(0.55); r.lineWidth = 8
-                case "ruta": r.strokeColor = UIColor(red: 0.93, green: 0.35, blue: 0.96, alpha: 1); r.lineWidth = 4.5
-                case "actual": r.strokeColor = .white; r.lineWidth = 5
+                case "ruta": r.strokeColor = padre.proximo == nil ? Dibujos.magenta : Dibujos.siguiente; r.lineWidth = 4.5
+                case "actual": r.strokeColor = Dibujos.magenta; r.lineWidth = 6
                 case "volado": r.strokeColor = UIColor.systemGray; r.lineWidth = 3
                 case "vector": r.strokeColor = UIColor(Tema.cian); r.lineWidth = 2.5
                 case "fir": r.strokeColor = UIColor.systemGray; r.lineWidth = 1.2; r.lineDashPattern = [10, 6]
@@ -761,26 +900,34 @@ struct MapaVector: UIViewRepresentable {
                 return v
             case let p as PuntoAnotado:
                 let v = vista("punto", VistaRotulada.self)
-                v.poner(imagen: Dibujos.puntoDeRuta(p.esProximo, p.volado), texto: p.title, color: p.esProximo ? UIColor(Tema.cian) : .white, tam: 13, fondo: true)
+                v.poner(imagen: Dibujos.puntoDeRuta(p.esProximo, p.volado), texto: p.title, color: .white, tam: 13, fondo: true, colorFondo: p.esProximo ? Dibujos.magentaOscuro : nil)
                 v.displayPriority = .required
                 v.zPriority = .init(800) // abajo del avión
                 return v
             case let l as LugarAnotado:
                 let v = vista("lugar", VistaRotulada.self)
-                v.poner(imagen: Dibujos.lugar(l.lugar), texto: l.lugar.codigo, color: Dibujos.color(l.lugar), tam: l.lugar.clase == .fix ? 9 : 11)
+                v.poner(imagen: Dibujos.lugar(l.lugar), texto: l.lugar.codigo, color: Dibujos.color(l.lugar), tam: l.lugar.clase == .fix ? 9 : l.lugar.controlado == true ? 12 : 11)
+                v.girar(m.camera.heading)
                 v.displayPriority = l.lugar.controlado == true ? .defaultHigh : l.lugar.clase == .aerodromo ? .init(600) : .init(l.lugar.clase == .fix ? 200 : 400)
                 v.zPriority = .defaultUnselected
                 return v
             case let e as MetarAnotado:
                 let v = vista("metar", VistaRotulada.self)
-                v.poner(imagen: Dibujos.metar(TiempoEnElMapa.color(e.estacion)), texto: nil, color: .white, tam: 10)
+                v.poner(imagen: Dibujos.metar(metarConColor ? TiempoEnElMapa.color(e.estacion) : nil, viento: metarConViento && e.estacion.vigente ? e.estacion.viento : nil), texto: nil, color: .white, tam: 10)
+                v.girar(m.camera.heading)
                 v.displayPriority = .required
                 v.collisionMode = .none
-                v.zPriority = .min
+                // Arriba del aeródromo: el punto de color va en el medio de su símbolo.
+                v.zPriority = .init(600)
+                return v
+            case let t as EtiquetaTramo:
+                let v = vista("tramo", VistaTramo.self)
+                v.poner(t.texto)
+                v.girar(t.giro)
                 return v
             case let n as NombreAnotado:
                 let v = vista("nombre", VistaRotulada.self)
-                v.poner(imagen: nil, texto: n.texto, color: Coordinador.claro(n.color), tam: 11, fondo: sobreClaro && n.anchoMaximo.isFinite)
+                v.poner(imagen: nil, texto: n.conNombre || n.limites == nil ? n.texto : nil, color: Coordinador.claro(n.color), tam: 11, fondo: sobreClaro && n.anchoMaximo.isFinite, limites: n.limites)
                 v.displayPriority = .init(300)
                 return v
             case is ElegidoAnotado:
@@ -818,6 +965,65 @@ final class NombreAnotado: MKPointAnnotation {
     var texto = ""
     var color = UIColor.white
     var anchoMaximo = Double.infinity
+    /// El techo arriba y el piso abajo, como en una carta.
+    var limites: (techo: String, piso: String)?
+    var conNombre = false
+
+    /// "FL 55 / GND" → ("FL55", "GND"). El Palomar los publica al revés ("GND/2.500 ft").
+    static func fraccion(_ l: String) -> (techo: String, piso: String) {
+        // La barra de "AGL/AMSL" no separa nada.
+        let t = l.replacingOccurrences(of: #"AGL\s*/\s*AMSL"#, with: "AGL", options: .regularExpression)
+        var p = t.split(separator: "/", maxSplits: 1).map { corto(String($0)) }
+        guard p.count == 2 else { return (t, "") }
+        if p[0] == "GND" { p.swapAt(0, 1) }
+        return (p[0], p[1])
+    }
+
+    private static func corto(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespaces).uppercased()
+            .replacingOccurrences(of: #"FL\s*0*"#, with: "FL", options: .regularExpression)
+            .replacingOccurrences(of: #"(?<=\d)[.\s]*(?=\d{3}\b)|\s*AMSL|\s*FT\b"#, with: "", options: .regularExpression)
+    }
+}
+
+/// El rumbo y la distancia de un tramo, sobre la línea.
+final class EtiquetaTramo: NSObject, MKAnnotation {
+    let a: CLLocationCoordinate2D, b: CLLocationCoordinate2D, coordinate: CLLocationCoordinate2D
+    var texto = ""
+    var giro: CGFloat = 0
+    init(_ p: Punto, _ q: Punto) {
+        a = .init(latitude: p.lat, longitude: p.lon)
+        b = .init(latitude: q.lat, longitude: q.lon)
+        let x = MKMapPoint(a), y = MKMapPoint(b)
+        coordinate = MKMapPoint(x: (x.x + y.x) / 2, y: (x.y + y.y) / 2).coordinate
+    }
+}
+
+final class VistaTramo: MKAnnotationView {
+    private let rotulo = UILabel()
+    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        isUserInteractionEnabled = false
+        rotulo.font = UIFont(name: "IBMPlexMono-SemiBold", size: 12) ?? .monospacedSystemFont(ofSize: 12, weight: .semibold)
+        rotulo.textColor = .white
+        rotulo.textAlignment = .center
+        rotulo.backgroundColor = UIColor(Tema.noche).withAlphaComponent(0.85)
+        rotulo.layer.cornerRadius = 4
+        rotulo.clipsToBounds = true
+        addSubview(rotulo)
+        displayPriority = .init(900)
+        zPriority = .init(700)
+        collisionMode = .rectangle
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    func poner(_ t: String) {
+        rotulo.transform = .identity
+        rotulo.text = t
+        let s = rotulo.intrinsicContentSize
+        bounds = CGRect(x: 0, y: 0, width: s.width + 10, height: s.height + 4)
+        rotulo.frame = bounds
+    }
+    func girar(_ a: CGFloat) { rotulo.transform = CGAffineTransform(rotationAngle: a) }
 }
 
 final class ElegidoAnotado: MKPointAnnotation {}
@@ -838,7 +1044,7 @@ final class VistaRotulada: MKAnnotationView {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         isUserInteractionEnabled = false
         addSubview(dibujo)
-        rotulo.numberOfLines = 2
+        rotulo.numberOfLines = 4
         rotulo.textAlignment = .center
         addSubview(rotulo)
         collisionMode = .rectangle
@@ -846,17 +1052,29 @@ final class VistaRotulada: MKAnnotationView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func poner(imagen: UIImage?, texto: String?, color: UIColor, tam: CGFloat, fondo: Bool = false) {
+    func poner(imagen: UIImage?, texto: String?, color: UIColor, tam: CGFloat, fondo: Bool = false, colorFondo: UIColor? = nil,
+               limites: (techo: String, piso: String)? = nil) {
+        dibujo.transform = .identity
         dibujo.image = imagen
         let i = imagen?.size ?? .zero
         // El contorno oscuro: se lee sobre el fondo oscuro, el claro y las cartas.
-        rotulo.attributedText = texto.map {
-            NSAttributedString(string: $0, attributes: [
-                .font: UIFont(name: "IBMPlexMono-SemiBold", size: tam) ?? .monospacedSystemFont(ofSize: tam, weight: .semibold),
-                .foregroundColor: color, .strokeColor: UIColor.black.withAlphaComponent(0.85), .strokeWidth: fondo ? 0 : -3.5,
-            ])
+        let letra: [NSAttributedString.Key: Any] = [
+            .font: UIFont(name: "IBMPlexMono-SemiBold", size: tam) ?? .monospacedSystemFont(ofSize: tam, weight: .semibold),
+            .foregroundColor: color, .strokeColor: UIColor.black.withAlphaComponent(0.85), .strokeWidth: fondo ? 0 : -3.5,
+        ]
+        let t0 = texto.map { NSMutableAttributedString(string: $0, attributes: letra) }
+        if let l = limites, !l.piso.isEmpty {
+            // El techo subrayado sobre el piso: la fracción de las cartas.
+            let f = t0 ?? NSMutableAttributedString()
+            if t0 != nil { f.append(.init(string: "\n", attributes: letra)) }
+            f.append(.init(string: l.techo, attributes: letra.merging([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: color]) { $1 }))
+            f.append(.init(string: "\n" + l.piso, attributes: letra))
+            rotulo.attributedText = f
+        } else {
+            rotulo.attributedText = t0 ?? limites.map { NSAttributedString(string: $0.techo, attributes: letra) }
         }
-        rotulo.backgroundColor = fondo && texto != nil ? UIColor(Tema.noche).withAlphaComponent(0.82) : .clear
+        let texto = rotulo.attributedText
+        rotulo.backgroundColor = colorFondo ?? (fondo && texto != nil ? UIColor(Tema.noche).withAlphaComponent(0.82) : .clear)
         rotulo.layer.cornerRadius = fondo ? 4 : 0
         rotulo.clipsToBounds = fondo
         var t = texto == nil ? .zero : rotulo.sizeThatFits(CGSize(width: 220, height: 60))
@@ -868,6 +1086,9 @@ final class VistaRotulada: MKAnnotationView {
         rotulo.frame = CGRect(x: (ancho - t.width) / 2, y: i.height, width: t.width, height: t.height)
         centerOffset = CGPoint(x: 0, y: imagen == nil ? 0 : t.height / 2)
     }
+
+    /// Las pistas y el viento apuntan a donde son, también con la derrota arriba.
+    func girar(_ rumboDelMapa: Double) { dibujo.transform = CGAffineTransform(rotationAngle: -rumboDelMapa * .pi / 180) }
 }
 
 /// El avión propio (blanco, grande) o un tráfico (ámbar, chico, con matrícula y altura).
@@ -883,7 +1104,7 @@ final class VistaAvion: MKAnnotationView {
         imagen.contentMode = .center
         addSubview(imagen)
         rotulo.font = UIFont(name: "IBMPlexMono-SemiBold", size: 10) ?? .systemFont(ofSize: 10, weight: .semibold)
-        rotulo.textColor = UIColor(Tema.aviso)
+        rotulo.textColor = Dibujos.trafico
         rotulo.shadowColor = .black
         rotulo.shadowOffset = CGSize(width: 0, height: 1)
         addSubview(rotulo)
@@ -896,7 +1117,8 @@ final class VistaAvion: MKAnnotationView {
     /// `giro` es hacia dónde mira el mapa: con la derrota arriba, el avión apunta hacia arriba.
     func actualizar(_ a: AvionAnotado, giro: Double) {
         imagen.image = a.esPropio ? Dibujos.avionPropio : Dibujos.avionAjeno
-        imagen.transform = CGAffineTransform(rotationAngle: CGFloat(((a.rumbo ?? giro) - giro - 90) * .pi / 180))
+        // El avión del símbolo mira al este; la flecha del tráfico, al norte.
+        imagen.transform = CGAffineTransform(rotationAngle: CGFloat(((a.rumbo ?? giro) - giro - (a.esPropio ? 90 : 0)) * .pi / 180))
         zPriority = a.esPropio ? .max : .defaultSelected
         rotulo.text = a.esPropio ? nil : a.title
         rotulo.sizeToFit()
@@ -915,8 +1137,13 @@ enum Dibujos {
         return i
     }
 
-    private static func avion(_ tam: CGFloat, _ color: UIColor) -> UIImage {
-        let s = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: tam, weight: .bold))!
+    static let magenta = UIColor(red: 0.96, green: 0.27, blue: 0.93, alpha: 1)
+    static let magentaOscuro = UIColor(red: 0.62, green: 0.08, blue: 0.60, alpha: 1)
+    static let siguiente = UIColor(red: 0.62, green: 0.85, blue: 1, alpha: 1)
+    static let trafico = UIColor(red: 0.45, green: 0.95, blue: 1, alpha: 1)
+
+    private static func avion(_ tam: CGFloat, _ color: UIColor, _ simbolo: String = "airplane") -> UIImage {
+        let s = UIImage(systemName: simbolo, withConfiguration: UIImage.SymbolConfiguration(pointSize: tam, weight: .bold))!
         let borde: CGFloat = 2
         return UIGraphicsImageRenderer(size: CGSize(width: s.size.width + 2 * borde, height: s.size.height + 2 * borde)).image { _ in
             let negro = s.withTintColor(UIColor.black.withAlphaComponent(0.8), renderingMode: .alwaysOriginal)
@@ -929,19 +1156,21 @@ enum Dibujos {
     }
 
     static var avionPropio: UIImage { una("propio") { avion(30, .white) } }
-    static var avionAjeno: UIImage { una("ajeno") { avion(17, UIColor(Tema.aviso)) } }
+    static var avionAjeno: UIImage { una("ajeno") { avion(16, trafico, "location.north.fill") } }
 
     static func color(_ l: Lugar) -> UIColor {
         switch l.clase {
-        case .aerodromo: l.controlado == true ? UIColor(red: 0.55, green: 0.80, blue: 1, alpha: 1) : UIColor(white: 0.92, alpha: 1)
+        // Como en una carta visual: azul el controlado, magenta el que no.
+        case .aerodromo: l.controlado == true ? UIColor(red: 0.45, green: 0.72, blue: 1, alpha: 1) : UIColor(red: 0.90, green: 0.62, blue: 0.93, alpha: 1)
         case .radioayuda: .systemMint
         case .vfr: .systemOrange
         default: UIColor(white: 0.75, alpha: 1)
         }
     }
 
-    /// Aeródromo: círculo (lleno si es controlado); radioayuda: hexágono; punto VFR: rombo; fix: triángulo.
+    /// Aeródromo: círculo con sus pistas a rumbo, sobresaliendo; radioayuda: hexágono; punto VFR: rombo; fix: triángulo.
     static func lugar(_ l: Lugar) -> UIImage {
+        if l.clase == .aerodromo { return aerodromo(l) }
         let lleno = l.controlado == true
         return una("\(l.clase.rawValue)-\(lleno)") {
             let t: CGFloat = l.clase == .fix ? 8 : lleno ? 14 : 11
@@ -962,6 +1191,41 @@ enum Dibujos {
         }
     }
 
+    private static func aerodromo(_ l: Lugar) -> UIImage {
+        let grande = l.controlado == true || l.tamano != "S"
+        // Las paralelas se dibujan una vez; a 5° no se nota la diferencia.
+        let rumbos = Set(l.pistas.prefix(4).map { Int(($0.rumboT.truncatingRemainder(dividingBy: 180) / 5).rounded()) * 5 % 180 }).sorted()
+        return una("ad-\(l.controlado == true)-\(grande)-\(rumbos)") {
+            let t: CGFloat = grande ? 26 : 18, radio: CGFloat = grande ? 8 : 5.5, medio = t / 2
+            return UIGraphicsImageRenderer(size: CGSize(width: t, height: t)).image { _ in
+                let c = color(l)
+                let f = UIBezierPath(ovalIn: CGRect(x: medio - radio, y: medio - radio, width: 2 * radio, height: 2 * radio))
+                func pistas(_ ancho: CGFloat, _ que: UIColor, _ largo: CGFloat) {
+                    for r in rumbos {
+                        let a = CGFloat(r) * .pi / 180
+                        let p = UIBezierPath()
+                        p.move(to: CGPoint(x: medio - sin(a) * largo, y: medio + cos(a) * largo))
+                        p.addLine(to: CGPoint(x: medio + sin(a) * largo, y: medio - cos(a) * largo))
+                        p.lineWidth = ancho
+                        que.setStroke()
+                        p.stroke()
+                    }
+                }
+                let largo = medio - 1.5
+                pistas(grande ? 6 : 4.5, UIColor.black.withAlphaComponent(0.8), largo + 1)
+                UIColor.black.withAlphaComponent(0.8).setStroke()
+                f.lineWidth = 4.5
+                f.stroke()
+                UIColor.black.withAlphaComponent(0.6).setFill()
+                f.fill()
+                c.setStroke()
+                f.lineWidth = 2
+                f.stroke()
+                pistas(grande ? 3.2 : 2, c, largo)
+            }
+        }
+    }
+
     private static func poligono(_ n: Int, _ r: CGRect) -> UIBezierPath {
         let p = UIBezierPath()
         for k in 0..<n {
@@ -978,7 +1242,7 @@ enum Dibujos {
             let t: CGFloat = proximo ? 18 : 14
             return UIGraphicsImageRenderer(size: CGSize(width: t, height: t)).image { _ in
                 let f = UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: t - 4, height: t - 4))
-                (volado ? UIColor.systemGray : proximo ? UIColor(Tema.cian) : .white).setFill()
+                (volado ? UIColor.systemGray : proximo ? magenta : .white).setFill()
                 f.fill()
                 UIColor.black.setStroke()
                 f.lineWidth = 2
@@ -987,16 +1251,43 @@ enum Dibujos {
         }
     }
 
-    /// Un aro del color de la categoría, alrededor del aeródromo.
-    static func metar(_ c: UIColor) -> UIImage {
-        una("metar-\(c.description)") {
-            UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { _ in
-                let f = UIBezierPath(ovalIn: CGRect(x: 3, y: 3, width: 24, height: 24))
-                c.withAlphaComponent(0.25).setFill()
-                f.fill()
-                c.setStroke()
-                f.lineWidth = 3
-                f.stroke()
+    /// El METAR sobre el aeródromo: un punto del color de la categoría y la barba del viento. Un tilde
+    /// largo son 10 kt, uno corto 5 y un triángulo 50; el palo sale hacia donde viene el viento. En el
+    /// hemisferio sur los tildes van del otro lado que en los dibujos del norte.
+    static func metar(_ c: UIColor?, viento: TiempoEnElMapa.Estacion.Viento?) -> UIImage {
+        let kt = viento.map { Int(($0.kt / 5).rounded()) * 5 }, de = viento?.de.map { Int(($0 / 10).rounded()) * 10 }
+        return una("metar-\(c?.description ?? "")-\(kt ?? -1)-\(de ?? -1)") {
+            let t: CGFloat = 78, m = t / 2
+            return UIGraphicsImageRenderer(size: CGSize(width: t, height: t)).image { g in
+                if let kt, let de, kt >= 5 {
+                    g.cgContext.saveGState()
+                    g.cgContext.translateBy(x: m, y: m)
+                    g.cgContext.rotate(by: CGFloat(de) * .pi / 180)
+                    let p = UIBezierPath(), banderas = UIBezierPath()
+                    let punta: CGFloat = -36
+                    p.move(to: CGPoint(x: 0, y: -9)); p.addLine(to: CGPoint(x: 0, y: punta))
+                    var y = punta, resto = kt
+                    while resto >= 50 {
+                        banderas.move(to: CGPoint(x: 0, y: y)); banderas.addLine(to: CGPoint(x: -11, y: y + 1)); banderas.addLine(to: CGPoint(x: 0, y: y + 7)); banderas.close()
+                        y += 9; resto -= 50
+                    }
+                    // Un solo tilde de 5 va corrido de la punta, para no leerlo como uno de 10.
+                    if kt == 5 { y += 5 }
+                    while resto >= 10 { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: -11, y: y - 4)); y += 5; resto -= 10 }
+                    if resto >= 5 { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: -6, y: y - 2)) }
+                    for (ancho, que) in [(CGFloat(5), UIColor.black.withAlphaComponent(0.75)), (2, .white)] {
+                        que.setStroke(); que.setFill()
+                        p.lineWidth = ancho; p.stroke()
+                        banderas.lineWidth = ancho - 1; banderas.stroke(); banderas.fill()
+                    }
+                    g.cgContext.restoreGState()
+                }
+                if let c {
+                    let f = UIBezierPath(ovalIn: CGRect(x: m - 6.5, y: m - 6.5, width: 13, height: 13))
+                    UIColor.black.withAlphaComponent(0.8).setStroke(); f.lineWidth = 4; f.stroke()
+                    c.setFill(); f.fill()
+                    UIColor.white.setStroke(); f.lineWidth = 1.6; f.stroke()
+                }
             }
         }
     }

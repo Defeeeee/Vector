@@ -5,7 +5,7 @@ enum Instrumento: String, CaseIterable, Identifiable {
     case gs, alt, trk, vs, dtk, xtk, dist, ete, eta, distFin, eteFin, etaFin, tiempo, tramo, tanque, utc, precision
     var id: String { rawValue }
 
-    static let deEntrada: [Instrumento] = [.gs, .alt, .trk, .vs, .distFin, .etaFin, .xtk, .tiempo]
+    static let deEntrada: [Instrumento] = [.gs, .alt, .trk, .vs, .xtk, .distFin, .eteFin, .etaFin]
 
     var rotulo: String {
         switch self {

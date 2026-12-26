@@ -1,11 +1,11 @@
 import Foundation
 import MapKit
 
-/// Una carta del AIP como capa del mapa (`MKTileOverlay`), contra `/api/cartas/<capa>/<z>/<x>/<y>`.
+/// Una carta del AIP como capa del mapa, contra `/api/cartas/<capa>/<z>/<x>/<y>`.
 ///
 /// Cada tesela que se mira o se baja queda en el teléfono (Caches/cartas/<airac>/…): sin señal se
 /// ve lo guardado. Un ciclo AIRAC nuevo cambia la carpeta, así que nunca se mezcla con el viejo.
-final class CapaCarta: MKTileOverlay {
+final class CapaCarta: CapaDeTeselas {
     let carta: DatosVuelo.Carta
     let airac: String
 
@@ -15,17 +15,10 @@ final class CapaCarta: MKTileOverlay {
         let l = carta.limites
         let a = MKMapPoint(CLLocationCoordinate2D(latitude: l[1][0], longitude: l[0][1]))
         let b = MKMapPoint(CLLocationCoordinate2D(latitude: l[0][0], longitude: l[1][1]))
-        limites = MKMapRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
-        super.init(urlTemplate: nil)
-        canReplaceMapContent = false
-        minimumZ = carta.zoomMinimo
-        // Más cerca, MapKit agranda las del último nivel.
-        maximumZ = carta.zoomNativo
-        tileSize = CGSize(width: 256, height: 256)
+        // Más cerca que el último nivel, se agranda.
+        super.init(id: "\(carta.id)-\(airac)", zoomMinimo: carta.zoomMinimo, zoomNativo: carta.zoomNativo, nitidez: 1,
+                   limites: MKMapRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y)))
     }
-
-    private let limites: MKMapRect
-    override var boundingMapRect: MKMapRect { limites }
 
     /// Con el backend falso no hay cartas: VECTOR_CARTAS_URL toma las publicadas.
     private static var origen: URL { Config.desarrollo("VECTOR_CARTAS_URL").flatMap(URL.init(string:)) ?? Config.web }
@@ -40,15 +33,19 @@ final class CapaCarta: MKTileOverlay {
         URL.cachesDirectory.appending(path: "cartas/\(airac)/\(carta)/\(z)/\(x)/\(y).webp")
     }
 
-    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        let archivo = Self.archivo(carta.id, airac: airac, z: path.z, x: path.x, y: path.y)
-        if let d = try? Data(contentsOf: archivo) { return result(d, nil) }
-        let url = Self.url(carta.id, airac: airac, z: path.z, x: path.x, y: path.y)
-        URLSession.shared.dataTask(with: url) { d, r, _ in
-            guard let d, (r as? HTTPURLResponse)?.statusCode == 200 else { return result(nil, nil) }
+    override func leer(_ z: Int, _ x: Int, _ y: Int, _ variante: String) async -> Leida {
+        let archivo = Self.archivo(carta.id, airac: airac, z: z, x: x, y: y)
+        if let d = try? Data(contentsOf: archivo), let i = Self.decodificar(d) { return .imagen(i) }
+        guard let (d, r) = try? await URLSession.shared.data(from: Self.url(carta.id, airac: airac, z: z, x: x, y: y)) else { return .fallo }
+        // 404 es "la carta no llega hasta ahí", no una falla.
+        switch (r as? HTTPURLResponse)?.statusCode {
+        case 404: return .noHay
+        case 200:
+            guard let i = Self.decodificar(d) else { return .fallo }
             Self.guardar(d, en: archivo)
-            result(d, nil)
-        }.resume()
+            return .imagen(i)
+        default: return .fallo
+        }
     }
 
     static func guardar(_ d: Data, en archivo: URL) {

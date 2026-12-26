@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import MapKit
 import UIKit
 
 /// La altura del terreno, de las teselas "terrarium" de los Terrain Tiles públicos de AWS (SRTM, GMTED y
@@ -112,4 +113,76 @@ struct CorteDeRuta {
         for (id, desde) in abiertos { if let e = todos.first(where: { $0.id == id }) { tramos.append(Tramo(id: "\(id)-\(desde)", espacio: e, desdeNm: desde, hastaNm: total)) } }
         return CorteDeRuta(totalNm: total, muestras: muestras, espacios: tramos.sorted { $0.desdeNm < $1.desdeNm }, puntos: puntos)
     }
+}
+
+/// El terreno según tu altitud: rojo si está a tu altura o hasta 100 ft abajo, amarillo hasta 1.000 ft, nada
+/// si está más abajo. Donde no se pudo leer la altura (o no se sabe la tuya) va **a rayas**: el mapa limpio
+/// tiene que querer decir "está más abajo", nunca "no sé" (invariante 2).
+final class CapaTerreno: CapaDeTeselas {
+    private let candado = NSLock()
+    private var altitud: Double?
+    private let leidas = NSCache<NSString, Alturas>()
+    private final class Alturas { let v: [Int16]; init(_ v: [Int16]) { self.v = v } }
+
+    init(altitudFt: Double?) {
+        altitud = altitudFt.map { ($0 / 200).rounded() * 200 }
+        super.init(id: "terreno", zoomMinimo: 4, zoomNativo: 11)
+        leidas.countLimit = 80
+    }
+
+    /// De a 200 ft, para no repintar con cada lectura. true si hay que repintar.
+    func poner(_ ft: Double?) -> Bool {
+        let nueva = ft.map { ($0 / 200).rounded() * 200 }
+        return candado.withLock {
+            // En el borde de dos escalones, el GPS lo haría parpadear.
+            if let ft, let a = altitud, abs(ft - a) < 150 { return false }
+            guard nueva != altitud else { return false }
+            altitud = nueva
+            return true
+        }
+    }
+
+    override var variante: String { candado.withLock { altitud.map { String(Int($0)) } ?? "sin" } }
+    override var vacio: CGImage? { Self.rayas }
+
+    override func leer(_ z: Int, _ x: Int, _ y: Int, _ variante: String) async -> Leida {
+        guard let ft = Double(variante) else { return Self.rayas.map { .imagen($0) } ?? .fallo }
+        if let t = await alturas(z, x, y) { return Self.pintar(t, x, y, 0, ft).map { .imagen($0) } ?? .fallo }
+        // Sin señal queda lo que se guardó con la ruta, que es de zoom 9.
+        if z > Relieve.zoom {
+            let s = z - Relieve.zoom
+            if let t = await alturas(Relieve.zoom, x >> s, y >> s) { return Self.pintar(t, x, y, s, ft).map { .imagen($0) } ?? .fallo }
+        }
+        return .fallo
+    }
+
+    private func alturas(_ z: Int, _ x: Int, _ y: Int) async -> [Int16]? {
+        let clave = "\(z)/\(x)-\(y)"
+        if let t = leidas.object(forKey: clave as NSString) { return t.v }
+        let archivo = URL.cachesDirectory.appending(path: "relieve/\(clave).png")
+        var datos = try? Data(contentsOf: archivo)
+        if datos == nil {
+            var q = URLRequest(url: URL(string: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/\(z)/\(x)/\(y).png")!)
+            q.timeoutInterval = 12
+            guard let (d, r) = try? await URLSession.shared.data(for: q), (r as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            datos = d
+            try? FileManager.default.createDirectory(at: archivo.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: archivo, options: .atomic)
+        }
+        guard let datos, let t = Relieve.leer(datos) else { return nil }
+        leidas.setObject(Alturas(t), forKey: clave as NSString)
+        return t
+    }
+
+    private static func pintar(_ t: [Int16], _ px: Int, _ py: Int, _ sube: Int, _ ft: Double) -> CGImage? {
+        let rojo = Int16(max(-500, min(9000, (ft - 100) / 3.28084))), amarillo = Int16(max(-500, min(9000, (ft - 1000) / 3.28084)))
+        let mascara = (1 << sube) - 1, x0 = ((px & mascara) * 256) >> sube, y0 = ((py & mascara) * 256) >> sube
+        return pintar { x, y in
+            // El mar viene con su profundidad: para volar es cero.
+            let h = max(0, t[(y0 + (y >> sube)) * 256 + x0 + (x >> sube)])
+            return h >= rojo ? (225, 30, 40, 255) : h >= amarillo ? (245, 200, 30, 255) : (0, 0, 0, 0)
+        }
+    }
+
+    private static let rayas = pintar { x, y in (x + y) % 24 < 3 ? (170, 170, 170, 255) : (0, 0, 0, 0) }
 }

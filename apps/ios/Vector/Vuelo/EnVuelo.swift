@@ -40,6 +40,31 @@ struct DatosVuelo: Codable {
         /// Desde la 0.11: la variación oeste (MADHEL) y el tamaño (L, M, S), para los rumbos y para dibujarlo.
         var variacionW: Double?
         var tamano: String = "S"
+        /// Desde la 0.12, para dibujarlas.
+        var pistas: [Pista] = []
+
+        /// `["05/23", rumbo verdadero de la primera cabecera, largo en pies]`. En las de MADHEL el rumbo sale
+        /// del número: alcanza para el símbolo y para el viento a ojo.
+        struct Pista: Codable, Equatable {
+            var nombre: String, rumboT: Double, largoFt: Double?
+            init(nombre: String, rumboT: Double, largoFt: Double?) { self.nombre = nombre; self.rumboT = rumboT; self.largoFt = largoFt }
+            init(from decoder: Decoder) throws {
+                var c = try decoder.unkeyedContainer()
+                nombre = try c.decode(String.self); rumboT = try c.decode(Double.self); largoFt = try c.decodeIfPresent(Double.self)
+            }
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.unkeyedContainer()
+                try c.encode(nombre); try c.encode(rumboT); try c.encode(largoFt)
+            }
+
+            /// La cabecera que queda de frente al viento, y cuánto da de frente y de costado.
+            func conViento(de: Double, kt: Double) -> (cabecera: String, frente: Double, cruzado: Double) {
+                let a = (de - rumboT) * .pi / 180, partes = nombre.split(separator: "/").map(String.init)
+                let primera = cos(a) >= 0
+                let n = partes.count == 2 ? partes[primera ? 0 : 1] : nombre
+                return (n.count == 1 ? "0" + n : n, abs(cos(a)) * kt, abs(sin(a)) * kt)
+            }
+        }
 
         init(from decoder: Decoder) throws {
             var c = try decoder.unkeyedContainer()
@@ -54,13 +79,14 @@ struct DatosVuelo: Codable {
             // Un paquete de antes de la 0.11 termina acá.
             if !c.isAtEnd { variacionW = try c.decodeIfPresent(Double.self) }
             if !c.isAtEnd { tamano = try c.decode(String.self) }
+            if !c.isAtEnd { pistas = try c.decode([Pista].self) }
         }
 
         func encode(to encoder: Encoder) throws {
             var c = encoder.unkeyedContainer()
             try c.encode(icao); try c.encode(local); try c.encode(nombre); try c.encode(lat); try c.encode(lon)
             try c.encode(controlado); try c.encode(canal); try c.encode(torre)
-            try c.encode(variacionW); try c.encode(tamano)
+            try c.encode(variacionW); try c.encode(tamano); try c.encode(pistas)
         }
 
         /// Lo que se escribe en la ruta: el OACI y, si no tiene, el designador local.

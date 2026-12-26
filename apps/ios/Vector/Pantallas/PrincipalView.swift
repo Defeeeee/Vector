@@ -14,24 +14,25 @@ struct PrincipalView: View {
     var body: some View {
         TabView(selection: $navegacion.pestana) {
             Tab("Inicio", systemImage: "house.fill", value: 0) {
-                NavigationStack { InicioView() }
+                NavigationStack { InicioView() }.toolbarVisibility(barra, for: .tabBar)
             }
             Tab("Bitácora", systemImage: "book.closed.fill", value: 1) {
-                NavigationStack { BitacoraView() }
+                NavigationStack { BitacoraView() }.toolbarVisibility(barra, for: .tabBar)
             }
             Tab("Mapa", systemImage: "map.fill", value: 4) {
-                NavigationStack { MapaView() }
+                NavigationStack { MapaView() }.toolbarVisibility(barra, for: .tabBar)
             }
             Tab("Planes", systemImage: "doc.text.fill", value: 2) {
-                NavigationStack { PlanesView() }
+                NavigationStack { PlanesView() }.toolbarVisibility(barra, for: .tabBar)
             }
             // La búsqueda de aeródromos es la pestaña de buscar de iOS, aparte de las secciones. La cuenta
             // se abre desde el inicio: con seis pestañas, iOS las metía en «More».
             Tab("Aeródromos", systemImage: "magnifyingglass", value: 5, role: .search) {
-                NavigationStack { AerodromosView() }
+                NavigationStack { AerodromosView() }.toolbarVisibility(barra, for: .tabBar)
             }
         }
-        .tabViewStyle(.sidebarAdaptable)
+        // Sin barra lateral: apaisado, el iPad la abría sola encima del Mapa, que no lleva pestañas.
+        .tabViewStyle(.tabBarOnly)
         .environmentObject(navegacion)
         // El vuelo se ve en el Mapa; las demás pestañas (la ficha de un aeródromo, el plan) quedan a mano.
         .onChange(of: grabador.estado) { if grabador.estado == .grabando { navegacion.pestana = 4 } }
@@ -62,6 +63,10 @@ struct PrincipalView: View {
         }
         .onChange(of: navegacion.pestana) { if deAviso != nil, navegacion.pestana == 4 { deAviso = nil } }
     }
+
+    /// El Mapa va sin pestañas (se sale por Menú). Depende de la sección y no de la pantalla: puesto sólo en
+    /// el Mapa, el iPad la dejaba a la vista cuando se llegaba desde otra sección.
+    private var barra: Visibility { navegacion.pestana == 4 ? .hidden : .visible }
 
     private func atender(_ p: Atajos.Pedido?) {
         guard let p else { return }

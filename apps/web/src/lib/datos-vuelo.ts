@@ -3,7 +3,8 @@ import { rangoEnPies } from "./firs";
 import { AIRAC_CARTAS, CAPAS_CARTAS, type CapaCarta } from "./cartas-aip";
 import { RESERVA_VFR_DIURNO_MIN, RESERVA_VFR_NOCTURNO_MIN } from "./combustible";
 import { etiquetaCorredor, informacionCorredor, puntosVfr, reglas, SUR_DEL_2, type CorredorVfr } from "./corredores-vfr";
-import { getAirport } from "./airports";
+import { getAirport, leerFichasMadhel, PISTA_CERRADA } from "./airports";
+import { pistasDesdeMadhel } from "./briefing";
 import { allAerovias } from "./aerovias";
 import { allFixes } from "./fixes";
 import { frecuencia } from "./puntos";
@@ -27,8 +28,12 @@ type Mapa = ReturnType<typeof armarMapa>;
 export interface DatosVuelo {
   esquema: number;
   version: string;
-  /** [icao, local, nombre, lat, lon, controlado, canal de llamada, torre, variación oeste (MADHEL), tamaño] */
-  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null, number | null, string][];
+  /**
+   * [icao, local, nombre, lat, lon, controlado, canal de llamada, torre, variación oeste (MADHEL), tamaño,
+   * pistas]. Cada pista: ["05/23", rumbo **verdadero** de la primera cabecera, largo en pies o null]. Las de
+   * MADHEL salen del número de la pista (aproximado a 10°): sirven para dibujarla, no para medir.
+   */
+  aerodromos: [string, string, string, number, number, boolean | null, string[], { distintivo: string; mhz: string[] } | null, number | null, string, [string, number, number | null][]][];
   espacios: {
     id: string;
     tipo: "ATZ" | "CTR" | "TMA";
@@ -91,7 +96,18 @@ function mhzDe(d: { sectores: { nombre: string | null; mhz: string[] }[] }): str
   return d.sectores.flatMap((s) => (s.nombre ? s.mhz.map((m) => `${m} (${s.nombre!.toLowerCase()})`) : s.mhz));
 }
 
+/** Las pistas para dibujarlas: las de `runways.tsv` (con el AIP) y, si no hay, las abiertas de MADHEL. */
+function pistasDe(codigo: string, fichas: ReturnType<typeof leerFichasMadhel>): [string, number, number | null][] {
+  const a = getAirport(codigo);
+  if (!a) return [];
+  const pistas = a.pistas?.length
+    ? a.pistas
+    : pistasDesdeMadhel((a.local ? (fichas.get(a.local)?.pistas ?? []) : []).filter((t) => !PISTA_CERRADA.test(t)), a.variacionW);
+  return pistas.map((p) => [`${p.le}/${p.he}`, Math.round(p.rumboT * 10) / 10, p.largoFt ?? null]);
+}
+
 export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
+  const fichas = leerFichasMadhel();
   return {
     esquema: ESQUEMA_DATOS_VUELO,
     version,
@@ -102,7 +118,7 @@ export function armarDatosVuelo(mapa: Mapa, version: string): DatosVuelo {
       ];
       const canales = canal?.mhz ?? [];
       return [icao, local, nombre, lat, lon, controlado, canales, torre ? { distintivo: torre.distintivo, mhz: mhzDe(torre) } : null,
-        getAirport(icao || local)?.variacionW ?? null, String(tamano ?? "S")];
+        getAirport(icao || local)?.variacionW ?? null, String(tamano ?? "S"), pistasDe(icao || local, fichas)];
     }),
     espacios: mapa.espacios.map((e) => {
       const r = rangoEnPies(e.limites);

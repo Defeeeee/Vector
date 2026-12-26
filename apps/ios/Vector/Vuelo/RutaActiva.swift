@@ -68,9 +68,14 @@ final class RutaActiva: ObservableObject {
     func escribir(_ texto: String) async {
         ubicando = true
         defer { ubicando = false }
-        let paradas = await RutaEscrita.paradas(texto, catalogo: DatosParaVolar.shared.catalogo)
+        var paradas = await RutaEscrita.paradas(texto, catalogo: DatosParaVolar.shared.catalogo)
+        // Lo que ya estaba queda como estaba: un punto que se había ubicado con red, o la "Posición".
+        for i in paradas.indices where !paradas[i].esVia {
+            if let ya = ruta.paradas.first(where: { $0.token == paradas[i].token && !$0.esVia && !$0.sinUbicar }) { paradas[i] = ya }
+        }
         aplicar(RutaEditable(paradas: paradas))
-        encuadre += 1
+        // En el aire el mapa sigue al avión: no se le corre por editar.
+        if !volando { encuadre += 1 }
     }
 
     func encuadrar() { encuadre += 1 }

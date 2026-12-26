@@ -2,84 +2,73 @@ import SwiftUI
 
 // Las bandas de borde a borde del Mapa: la ruta arriba y lo de ahora abajo.
 
-/// Arriba: la ruta en puntos que se tocan. En vuelo, primero hacia dónde vas.
-struct BandaDeArriba: View {
-    let volando: Bool
-    let lectura: Lectura?
-    let avion: Avion?
-    let abrir: (MapaView.Hoja) -> Void
-    let tocar: (PuntoRuta) -> Void
-    @ObservedObject private var activa = RutaActiva.shared
+/// La barra del Mapa: siempre la misma, en tierra y en vuelo, en el teléfono y en el iPad. Cada botón con su
+/// nombre; el que está prendido, en cian.
+struct BarraDelMapa: View {
+    @Binding var ventana: MapaView.Ventana?
+    @Binding var seguir: Bool
+    @Binding var derrotaArriba: Bool
+    let hayPosicion: Bool
+    let ancha: Bool
+    let buscar: () -> Void
+    @EnvironmentObject var navegacion: Navegacion
 
     var body: some View {
-        VStack(spacing: 0) {
-            if volando { ProximoPunto(abrir: { abrir(.ruta) }) }
-            HStack(spacing: 0) {
-                if activa.ruta.vacia {
-                    Button { abrir(.buscar) } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "magnifyingglass").foregroundStyle(Tema.cian)
-                            Text(volando ? "¿A dónde vas?" : "Buscá un punto o escribí la ruta").foregroundStyle(.secondary)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 18)
-                        .frame(height: 52)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    CintaDeRuta(volando: volando, tocar: tocar)
-                    if !activa.historia.isEmpty {
-                        icono("arrow.uturn.backward", "Deshacer") { activa.deshacer() }
-                    }
-                    icono("plus", "Sumar un punto") { abrir(.buscar) }
+        HStack(spacing: 0) {
+            // El Mapa no lleva las pestañas de abajo: por acá se sale a las otras secciones.
+            Menu {
+                Button("Inicio", systemImage: "house") { navegacion.pestana = 0 }
+                Button("Bitácora", systemImage: "book.closed") { navegacion.pestana = 1 }
+                Button("Planes", systemImage: "doc.text") { navegacion.pestana = 2 }
+                Button("Aeródromos", systemImage: "airplane.departure") { navegacion.pestana = 5 }
+            } label: { cara("Menú", "line.3.horizontal", activo: false) }
+            .accessibilityHint("Inicio, Bitácora, Planes y Aeródromos")
+            boton("Capas", "square.3.layers.3d", activo: ventana == .capas) { abrir(.capas) }
+            boton("Ruta", "point.topleft.down.to.point.bottomright.curvepath", activo: ventana == .ruta) { abrir(.ruta) }
+            Button(action: buscar) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold))
+                    Text(ancha ? "Buscar un aeródromo, un punto o una ruta" : "Buscar").font(.subheadline).lineLimit(1)
+                    Spacer(minLength: 0)
                 }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: ancha ? 380 : .infinity, minHeight: 38)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .contentShape(Rectangle())
             }
-            if !activa.ruta.sinUbicar.isEmpty {
-                BandaDeVuelo(icono: "mappin.slash", texto: "No ubiqué \(activa.ruta.sinUbicar.joined(separator: ", ")).", color: Tema.aviso)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 6)
+            if ancha { Spacer(minLength: 0) }
+            boton(derrotaArriba ? "Derrota" : "Norte", derrotaArriba ? "location.north.line.fill" : "arrow.up.circle", activo: derrotaArriba) {
+                derrotaArriba.toggle()
+                if hayPosicion { seguir = true }
             }
+            .accessibilityHint("Cambia qué va arriba en el mapa")
+            boton("Seguir", seguir ? "location.fill" : "location", activo: seguir) { seguir.toggle() }
+                .disabled(!hayPosicion)
+                .opacity(hayPosicion ? 1 : 0.35)
         }
+        .padding(.horizontal, 6)
+        .frame(height: 54)
     }
 
-    private func icono(_ i: String, _ nombre: String, _ hacer: @escaping () -> Void) -> some View {
-        Button(action: hacer) {
-            Image(systemName: i).font(.system(size: 17, weight: .semibold)).foregroundStyle(Tema.cian).frame(width: 46, height: volando ? 44 : 52).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(nombre)
+    private func abrir(_ v: MapaView.Ventana) { withAnimation(.snappy(duration: 0.22)) { ventana = ventana == v ? nil : v } }
+
+    private func boton(_ t: String, _ i: String, activo: Bool, _ hacer: @escaping () -> Void) -> some View {
+        Button(action: hacer) { cara(t, i, activo: activo) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(activo ? .isSelected : [])
     }
-}
 
-/// La ruta en una línea, con el punto al que vas en cian. Tocar uno muestra qué hay ahí.
-struct CintaDeRuta: View {
-    let volando: Bool
-    let tocar: (PuntoRuta) -> Void
-    @ObservedObject private var activa = RutaActiva.shared
-    @EnvironmentObject var grabador: Grabador
-
-    var body: some View {
-        let puntos = activa.puntos
-        ScrollViewReader { lector in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(Array(puntos.enumerated()), id: \.offset) { i, p in
-                        if i > 0 { Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.tertiary) }
-                        Button { tocar(p) } label: {
-                            Text(Planilla.nombreCorto(p))
-                                .font(Tema.mono(16, .semibold))
-                                .foregroundStyle(volando && i == grabador.proximo ? Tema.cian : volando && i < grabador.proximo ? .secondary : .primary)
-                                .padding(.horizontal, 8)
-                                .frame(height: volando ? 44 : 52)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .id(i)
-                    }
-                }
-                .padding(.horizontal, 10)
-            }
-            .onChange(of: grabador.proximo) { withAnimation { lector.scrollTo(grabador.proximo, anchor: .center) } }
+    private func cara(_ t: String, _ i: String, activo: Bool) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: i).font(.system(size: 18, weight: .semibold)).frame(height: 21)
+            Text(t).font(.system(size: 11, weight: .semibold)).lineLimit(1)
         }
+        .foregroundStyle(activo ? Tema.cian : .white)
+        .frame(width: ancha ? 60 : 52, height: 54)
+        .contentShape(Rectangle())
     }
 }
 
@@ -116,7 +105,7 @@ struct ProximoPunto: View {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 22, weight: .bold))
                         .rotationEffect(.degrees(h.rumboT - (l.rumbo ?? h.rumboT)))
-                        .foregroundStyle(Tema.cian)
+                        .foregroundStyle(Tema.magenta)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Planilla.nombreCorto(p)).font(Tema.display(22)).lineLimit(1).minimumScaleFactor(0.6)
@@ -194,34 +183,35 @@ struct AvisosDeVuelo: View {
 /// Abajo: en tierra, los totales de la ruta y Volar; en vuelo, los instrumentos, la frecuencia y los controles.
 struct BandaDeAbajo: View {
     let volando: Bool
-    let lectura: Lectura?
+    let ancha: Bool
+    let avion: Avion?
     let abrir: (MapaView.Hoja) -> Void
-    @EnvironmentObject var grabador: Grabador
+    let verRuta: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             if volando {
                 ConQuienHablas()
-                Instrumentos(cuantos: 8, columnas: 4)
+                Instrumentos(cuantos: 8, columnas: ancha ? 8 : 4)
                 ControlesDeVuelo(abrir: abrir)
             } else {
-                ResumenDeRuta(abrir: abrir)
+                ResumenDeRuta(avion: avion, abrir: abrir, verRuta: verRuta)
             }
         }
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 0.5) }
     }
 }
 
-/// La distancia, el tiempo y los litros, y Volar.
+/// Los totales de la ruta, siempre en el mismo lugar, y Volar.
 struct ResumenDeRuta: View {
+    let avion: Avion?
     let abrir: (MapaView.Hoja) -> Void
+    let verRuta: () -> Void
     @ObservedObject private var activa = RutaActiva.shared
     @EnvironmentObject var grabador: Grabador
-    @EnvironmentObject var sesion: Sesion
-    @State private var aviones: [Avion] = []
 
     var body: some View {
-        let t = Planilla.totales(Planilla.tramos(activa.puntos, avion: aviones.first { $0.id == activa.avionId }, vientos: activa.vientos, catalogo: DatosParaVolar.shared.catalogo))
+        let t = Planilla.totales(Planilla.tramos(activa.puntos, avion: avion, vientos: activa.vientos, catalogo: DatosParaVolar.shared.catalogo))
         VStack(spacing: 0) {
             if grabador.track?.terminado != nil {
                 Button { abrir(.grabado) } label: {
@@ -238,46 +228,60 @@ struct ResumenDeRuta: View {
                 .buttonStyle(.plain)
                 .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5) }
             }
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 if activa.puntos.count > 1 {
-                    Button { abrir(.ruta) } label: {
-                        HStack(spacing: 18) {
-                            dato(Aviso.nmCorto(t.nm), "NM")
-                            if let m = t.minutos { dato(Self.reloj(m), "h") }
-                            if let l = t.litros { dato("\(Int(l.rounded(.up)))", "L") }
-                            Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+                    Button(action: verRuta) {
+                        HStack(spacing: 0) {
+                            dato("DIST", t.nm < 100 ? Aviso.nmCorto(t.nm) : "\(Int(t.nm.rounded()))", "NM")
+                            dato("ETE", t.minutos.map(Self.reloj) ?? "—", nil)
+                            dato("COMB", t.litros.map { "\(Int($0.rounded(.up)))" } ?? "—", t.litros == nil ? nil : "L")
+                            dato("VIENTO", viento(t), activa.vientos == nil ? nil : "kt")
                         }
-                        .frame(height: 60)
+                        .frame(maxWidth: 460)
+                        .frame(height: 58)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Abre los tramos, el perfil y el combustible")
+                    .accessibilityHint("Abre la ruta")
                 } else {
-                    Text("Tocá un aeródromo, o mantené apretado cualquier punto del mapa.")
-                        .font(.footnote).foregroundStyle(.secondary).frame(height: 60)
+                    Text(activa.puntos.isEmpty ? "Tocá un aeródromo para empezar la ruta, o mantené apretado cualquier punto del mapa." : "Sumá otro punto para ver la distancia y el tiempo.")
+                        .font(.footnote).foregroundStyle(.secondary).frame(minHeight: 58)
                 }
                 Spacer(minLength: 0)
                 Button { abrir(.volar) } label: {
                     Label("Volar", systemImage: "location.north.fill").font(.headline).foregroundStyle(Tema.noche)
-                        .padding(.horizontal, 20).frame(height: 46).background(Tema.cian, in: Capsule())
+                        .padding(.horizontal, 16).frame(height: 44).background(Tema.cian, in: Capsule())
+                        .fixedSize()
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
         }
-        .task { aviones = (try? await sesion.aviones()) ?? [] }
+    }
+
+    /// Lo que empuja o frena en promedio: "+8", "−12".
+    private func viento(_ t: Planilla.Totales) -> String {
+        guard activa.vientos != nil, let m = t.minutos, let tas = avion?.cruise_tas_kt, let c = NavLog.componente(nm: t.nm, minutos: m, tasKt: tas) else { return "—" }
+        let k = Int(c.rounded())
+        return k == 0 ? "0" : "\(k > 0 ? "+" : "−")\(abs(k))"
     }
 
     static func reloj(_ min: Double) -> String { let m = Int(min.rounded()); return String(format: "%d:%02d", m / 60, m % 60) }
 
-    private func dato(_ v: String, _ u: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(v).font(Tema.numero(22))
-            Text(u).font(.caption).foregroundStyle(.secondary)
+    private func dato(_ r: String, _ v: String, _ u: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(r).font(Tema.mono(10, .semibold)).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(v).font(Tema.numero(19))
+                if let u { Text(u).font(.caption2).foregroundStyle(.secondary) }
+            }
         }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+/// Grabando desde cuándo, el link, más y terminar.
 struct ControlesDeVuelo: View {
     let abrir: (MapaView.Hoja) -> Void
     @EnvironmentObject var grabador: Grabador
@@ -285,15 +289,23 @@ struct ControlesDeVuelo: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            boton("Ruta", "point.topleft.down.to.point.bottomright.curvepath") { abrir(.ruta) }
-            boton("Buscar", "magnifyingglass") { abrir(.buscar) }
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                HStack(spacing: 8) {
+                    Circle().fill(Tema.mal).frame(width: 9, height: 9)
+                    Text(Reloj.texto(ctx.date.timeIntervalSince1970 - (grabador.track?.inicio ?? ctx.date.timeIntervalSince1970 * 1000) / 1000)).font(Tema.numero(17))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 18)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Grabando el vuelo")
+            }
             if let c = grabador.compartido {
                 ShareLink(item: c.url) { etiqueta(grabador.mirando > 0 ? "\(grabador.mirando) mirando" : "Link", "dot.radiowaves.left.and.right", Tema.cian) }.buttonStyle(.plain)
             }
-            boton("Más", "ellipsis") { abrir(.enVuelo) }
-            boton("Terminar", "stop.fill", Tema.mal) { confirmar = true }
+            Button { abrir(.enVuelo) } label: { etiqueta("Más", "ellipsis", .white) }.buttonStyle(.plain)
+            Button { confirmar = true } label: { etiqueta("Terminar", "stop.fill", Tema.mal) }.buttonStyle(.plain)
         }
-        .frame(height: 56)
+        .frame(height: 50)
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5) }
         .confirmationDialog("¿Terminar el vuelo?", isPresented: $confirmar, titleVisibility: .visible) {
             Button("Terminar", role: .destructive) { grabador.terminar() }
@@ -304,17 +316,14 @@ struct ControlesDeVuelo: View {
         }
     }
 
-    private func boton(_ t: String, _ i: String, _ color: Color = .white, _ hacer: @escaping () -> Void) -> some View {
-        Button(action: hacer) { etiqueta(t, i, color) }.buttonStyle(.plain)
-    }
-
     private func etiqueta(_ t: String, _ i: String, _ color: Color) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: i).font(.system(size: 18, weight: .semibold)).frame(height: 20)
-            Text(t).font(.caption2.weight(.semibold))
+        HStack(spacing: 7) {
+            Image(systemName: i).font(.system(size: 16, weight: .semibold))
+            Text(t).font(.subheadline.weight(.semibold)).lineLimit(1)
         }
         .foregroundStyle(color)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 14)
+        .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
     }
 }

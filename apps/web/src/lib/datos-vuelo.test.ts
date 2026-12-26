@@ -44,6 +44,17 @@ describe("datos para volar en la app de iOS", () => {
     expect(datos.aerovias.flatMap(([, puntos]) => puntos).filter((p) => !conocidos.has(p) && !resolverPunto(p, {}, catalogoServidor).punto)).toEqual([]);
   });
 
+  it("las pistas van con su rumbo verdadero, y no se inventan", () => {
+    const de = (icao: string) => datos.aerodromos.find((a) => a[0] === icao)![10];
+    expect(de("SAAN")).toEqual([["13/31", 133.3, 2854], ["4/22", 44, 3937]]);
+    expect(datos.aerodromos.filter((a) => a[10].length).length).toBeGreaterThan(400);
+    for (const [nombre, rumbo] of datos.aerodromos.flatMap((a) => a[10])) {
+      expect(nombre).toMatch(/^\d{1,2}[LRC]?\/\d{1,2}[LRC]?$/);
+      expect(rumbo).toBeGreaterThanOrEqual(0);
+      expect(rumbo).toBeLessThan(360);
+    }
+  });
+
   it("nunca lleva teléfonos ni nada del piloto", () => {
     expect(JSON.stringify(datos)).not.toMatch(/\+54|tel[eé]fono|user_id/i);
   });

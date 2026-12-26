@@ -61,7 +61,10 @@ struct VistaQueHay: View {
                         .font(Tema.mono(14))
                 }
                 if let f = l.frecuencia { Label(f, systemImage: "headphones").font(.subheadline.weight(.semibold)) }
-                if l.clase == .aerodromo { metar(l) }
+                if l.clase == .aerodromo {
+                    metar(l)
+                    pistas(l)
+                }
                 espacios
             }
             .padding(20)
@@ -126,9 +129,42 @@ struct VistaQueHay: View {
                     Spacer()
                     if e.vigente, let c = e.fltCat { CategoriaPildora(categoria: c) }
                 }
-                Text(e.rawOb).font(Tema.mono(13)).textSelection(.enabled)
+                let datos = [("VIENTO", e.vientoTexto), ("VISIB.", e.visibilidadTexto), ("TECHO", e.techoTexto),
+                             ("TEMP. / ROCÍO", e.temp.map { t in "\(Int(t.rounded()))°" + (e.dewp.map { " / \(Int($0.rounded()))°" } ?? "") }), ("QNH", e.altim.map { "\(Int($0.rounded())) hPa" })]
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: 3), alignment: .leading, spacing: 12) {
+                    ForEach(datos, id: \.0) { r, v in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(r).font(Tema.mono(10, .semibold)).foregroundStyle(.secondary)
+                            Text(v ?? "—").font(Tema.numero(17, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    }
+                }
+                .padding(.vertical, 6)
+                Text(e.rawOb).font(Tema.mono(12)).foregroundStyle(.secondary).textSelection(.enabled)
                 Text(e.vigente ? "De \(Formato.hace(e.hora))." : "Es de \(Formato.hace(e.hora)): puede haber cambiado.")
                     .font(.caption).foregroundStyle(e.vigente ? Color.secondary : Tema.aviso)
+            }
+        }
+    }
+
+    /// Cada pista con la cabecera que queda de frente al viento del METAR (los dos, verdaderos).
+    @ViewBuilder
+    private func pistas(_ l: Lugar) -> some View {
+        if !l.pistas.isEmpty {
+            let viento = tiempo.cerca(l.punto, nm: 10).flatMap { $0.0.vigente ? $0.0.viento : nil }
+            VStack(alignment: .leading, spacing: 10) {
+                Rotulo("Pistas")
+                ForEach(l.pistas, id: \.nombre) { p in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(p.nombre.split(separator: "/").map { $0.first!.isNumber && $0.prefix(2).allSatisfy(\.isNumber) && $0.count > 1 ? String($0) : "0\($0)" }.joined(separator: "/")).font(Tema.mono(16, .semibold))
+                        if let m = p.largoFt { Text("\(Formato.entero(Int((m / 3.28084 / 10).rounded()) * 10)) m").font(Tema.mono(13)).foregroundStyle(.secondary) }
+                        Spacer(minLength: 4)
+                        if let v = viento, let de = v.de, v.kt >= 1 {
+                            let c = p.conViento(de: de, kt: v.kt)
+                            Text("Por la \(c.cabecera): \(Int(c.frente.rounded())) kt de frente, \(Int(c.cruzado.rounded())) cruzado").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        }
+                    }
+                }
             }
         }
     }

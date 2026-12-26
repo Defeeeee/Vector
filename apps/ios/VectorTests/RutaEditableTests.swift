@@ -106,4 +106,94 @@ final class RutaEditableTests: XCTestCase {
         r.agregarDondeConviene(cat.punto("SADM")!, desde: 1)
         XCTAssertNotEqual(r.paradas[1].token, "SADM")
     }
+
+    // MARK: el editor de burbujas (0.12)
+
+    func testParadasYPuntos() {
+        let r = conVia
+        XCTAssertEqual(r.punto(deParada: 0), 0)
+        XCTAssertEqual(r.punto(deParada: 2), r.puntos.count - 1)
+        XCTAssertEqual(r.parada(dePunto: 1), 1)
+        XCTAssertNil(r.punto(deParada: 9))
+    }
+
+    func testQuitarParada() {
+        var r = conVia
+        r.quitarParada(1)
+        XCTAssertEqual(r.texto, "UGIMI EZE")
+        // Sin su salida, la aerovía queda en puntos sueltos.
+        var s = conVia
+        let medios = s.paradas[1].puntos.map(\.codigo)
+        s.quitarParada(2)
+        XCTAssertEqual(s.paradas.map(\.token), ["UGIMI"] + medios)
+        XCTAssertFalse(s.paradas.contains(where: \.esVia))
+        var t = conVia
+        t.quitarParada(0)
+        XCTAssertEqual(t.paradas.map(\.token), medios + ["EZE"])
+        var u = ruta("SADF", "SADM", "SADF")
+        u.quitarParada(1)
+        XCTAssertEqual(u.texto, "SADF")
+    }
+
+    func testCorrerParada() {
+        var r = ruta("SADF", "SAAK", "SAAG")
+        r.correrParada(0, 1)
+        XCTAssertEqual(r.texto, "SAAK SADF SAAG")
+        r.correrParada(2, 1)
+        XCTAssertEqual(r.texto, "SAAK SADF SAAG")
+        r.correrParada(2, -1)
+        XCTAssertEqual(r.texto, "SAAK SAAG SADF")
+        r.correrParada(2, -2)
+        XCTAssertEqual(r.texto, "SADF SAAK SAAG")
+    }
+
+    func testEscribirEnSuLugar() {
+        let r = ruta("SADF", "SAAG")
+        XCTAssertEqual(r.texto(con: ["SAAK"], en: .alFinal), "SADF SAAG SAAK")
+        XCTAssertEqual(r.texto(con: ["SAAK"], en: .antes(1)), "SADF SAAK SAAG")
+        XCTAssertEqual(r.texto(con: ["UGIMI", "A306"], en: .despues(0)), "SADF UGIMI A306 SAAG")
+        XCTAssertEqual(r.texto(con: ["SAAK"], en: .enLugarDe(1)), "SADF SAAK")
+        XCTAssertEqual(r.texto(con: ["SAAG"], en: .alFinal), "SADF SAAG")
+    }
+
+    func testNavLogEnTierra() {
+        let f = NavLog.filas([(nm: 10, minutos: 6), (nm: 20, minutos: 12)])
+        XCTAssertEqual(f.map(\.acumuladoMin), [nil, 6, 18])
+        XCTAssertEqual(NavLog.total(f).minutos, 18)
+        // Un tramo sin tiempo: de ahí en más no se sabe, y el total tampoco.
+        let g = NavLog.filas([(nm: 10, minutos: nil), (nm: 20, minutos: 12)])
+        XCTAssertEqual(g.map(\.acumuladoMin), [nil, nil, nil])
+        XCTAssertNil(NavLog.total(g).minutos)
+        XCTAssertEqual(NavLog.total(g).nm, 30)
+    }
+
+    func testNavLogEnVuelo() {
+        let t: [(nm: Double, minutos: Double?)] = [(10, 6), (20, 12), (30, nil)]
+        let f = NavLog.filas(t, vuelo: .init(proximo: 2, alProximoNm: 5, gsKt: 60))
+        XCTAssertEqual(f.map(\.estado), [.volado, .volado, .activo, .falta])
+        XCTAssertEqual(f.map(\.acumuladoMin), [nil, nil, 5, 35])
+        XCTAssertEqual(NavLog.total(f).nm, 35)
+        // Yendo todavía al primer punto, y casi parado: distancia sí, tiempo no.
+        let g = NavLog.filas(t, vuelo: .init(proximo: 0, alProximoNm: 7, gsKt: 5))
+        XCTAssertEqual(g[0].estado, .activo)
+        XCTAssertEqual(NavLog.total(g).nm, 67)
+        XCTAssertNil(NavLog.total(g).minutos)
+    }
+
+    func testComponenteDeViento() {
+        XCTAssertEqual(NavLog.componente(nm: 110, minutos: 60, tasKt: 100)!, 10, accuracy: 0.01)
+        XCTAssertNil(NavLog.componente(nm: 0, minutos: 0, tasKt: 100))
+    }
+
+    func testPistasYSuViento() {
+        let sadf = cat.lugares.first { $0.codigo == "SADF" }!
+        XCTAssertEqual(sadf.pistas.map(\.nombre), ["5/23"])
+        let v = sadf.pistas[0].conViento(de: 224, kt: 10)
+        XCTAssertEqual(v.cabecera, "23")
+        XCTAssertEqual(v.frente, 10, accuracy: 0.01)
+        XCTAssertEqual(v.cruzado, 0, accuracy: 0.01)
+        XCTAssertEqual(sadf.pistas[0].conViento(de: 44, kt: 10).cabecera, "05")
+        XCTAssertEqual(cat.lugar(de: cat.punto("SADF")!)?.clase, .aerodromo)
+        XCTAssertEqual(cat.lugar(de: cat.punto("FDO")!)?.codigo, "SADF")
+    }
 }

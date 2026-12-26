@@ -4,7 +4,7 @@ import SwiftUI
 /// Qué se ve en el mapa (0.11). Se combinan todas: cada carta y las nubes tienen su opacidad.
 enum Capa: String, CaseIterable, Codable, Identifiable {
     case cartaInf = "inf", cartaSup = "sup", cartaVfr = "vfr"
-    case nubes, metar, trafico
+    case nubes, metar, viento, terreno, trafico
     case tma, ctr, atz, firs
     case corredores, sectores, visuales
     case aerodromos, chicos, radioayudas, puntosVfr, fixes
@@ -18,7 +18,9 @@ enum Capa: String, CaseIterable, Codable, Identifiable {
         case .cartaSup: "En ruta superior"
         case .cartaVfr: "VFR Baires y Córdoba"
         case .nubes: "Nubes (satélite)"
-        case .metar: "METAR"
+        case .metar: "Categoría de vuelo"
+        case .viento: "Viento"
+        case .terreno: "Terreno"
         case .trafico: "Tráfico"
         case .tma: "TMA"
         case .ctr: "CTR"
@@ -31,67 +33,32 @@ enum Capa: String, CaseIterable, Codable, Identifiable {
         case .chicos: "Pistas chicas"
         case .radioayudas: "Radioayudas"
         case .puntosVfr: "Puntos VFR"
-        case .fixes: "Puntos de aerovía"
+        case .fixes: "Fijos de aerovía"
         case .anillos: "Anillos de distancia"
-        case .vector: "Dónde vas a estar"
-        }
-    }
-
-    var detalle: String {
-        switch self {
-        case .cartaInf: "ENR 6 · INF 1, 2 y 3"
-        case .cartaSup: "ENR 6 · SUP 1, 2 y 3"
-        case .cartaVfr: "ENR 6.10 y 6.9"
-        case .nubes: "GOES infrarrojo, cada 10 min"
-        case .metar: "Categoría de cada estación"
-        case .trafico: "ADS-B a 20 NM"
-        case .tma: "Áreas de control terminal"
-        case .ctr: "Zonas de control"
-        case .atz: "Tránsito de aeródromo"
-        case .firs: "Límites de cada centro"
-        case .corredores: "Con su ancho (ENR 3.3)"
-        case .sectores: "Clase G, con su techo"
-        case .visuales: "Llegadas y salidas, indicativo"
-        case .aerodromos: "Controlados y principales"
-        case .chicos: "Todas las demás"
-        case .radioayudas: "VOR, NDB y DME"
-        case .puntosVfr: "Los de los corredores"
-        case .fixes: "De cinco letras"
-        case .anillos: "5, 10 y 20 NM"
-        case .vector: "En 2, 5 y 10 minutos"
-        }
-    }
-
-    var icono: String {
-        switch self {
-        case .cartaInf, .cartaSup, .cartaVfr: "map"
-        case .nubes: "cloud"
-        case .metar: "wind"
-        case .trafico: "airplane"
-        case .tma, .ctr, .atz: "square.dashed"
-        case .firs: "rectangle.split.2x1"
-        case .corredores: "road.lanes"
-        case .sectores: "hexagon"
-        case .visuales: "arrow.turn.up.right"
-        case .aerodromos: "circle.circle"
-        case .chicos: "circle"
-        case .radioayudas: "dot.radiowaves.left.and.right"
-        case .puntosVfr: "mappin"
-        case .fixes: "triangle"
-        case .anillos: "target"
-        case .vector: "arrow.up"
+        case .vector: "Vector de derrota"
         }
     }
 
     /// Una imagen entera: lleva opacidad.
-    var esImagen: Bool { [.cartaInf, .cartaSup, .cartaVfr, .nubes].contains(self) }
+    var esImagen: Bool { [.cartaInf, .cartaSup, .cartaVfr, .nubes, .terreno].contains(self) }
 
-    static let grupos: [(titulo: String, capas: [Capa])] = [
-        ("Cartas del AIP", [.cartaVfr, .cartaInf, .cartaSup]),
-        ("Tiempo y tráfico", [.metar, .nubes, .trafico]),
-        ("Espacios aéreos", [.tma, .ctr, .atz, .firs, .corredores, .sectores]),
-        ("Puntos", [.aerodromos, .chicos, .radioayudas, .puntosVfr, .fixes, .visuales]),
-        ("Tu avión", [.vector, .anillos]),
+    static let cartas: [Capa] = [.cartaVfr, .cartaInf, .cartaSup]
+
+    /// Lo que se prende junto con un solo toque; el detalle se abre con la flecha.
+    struct Grupo: Identifiable { var nombre: String; var capas: [Capa]; var id: String { nombre } }
+    static let superpuestas: [Grupo] = [
+        .init(nombre: "Categoría de vuelo", capas: [.metar]),
+        .init(nombre: "Viento", capas: [.viento]),
+        .init(nombre: "Nubes", capas: [.nubes]),
+        .init(nombre: "Tráfico", capas: [.trafico]),
+        .init(nombre: "Terreno", capas: [.terreno]),
+        .init(nombre: "Espacios aéreos", capas: [.tma, .ctr, .atz, .firs]),
+        .init(nombre: "VFR", capas: [.corredores, .sectores, .puntosVfr, .visuales]),
+        .init(nombre: "Aeródromos", capas: [.aerodromos, .chicos]),
+        .init(nombre: "Radioayudas", capas: [.radioayudas]),
+        .init(nombre: "Fijos de aerovía", capas: [.fixes]),
+        .init(nombre: "Vector de derrota", capas: [.vector]),
+        .init(nombre: "Anillos", capas: [.anillos]),
     ]
 }
 
@@ -110,13 +77,14 @@ final class CapasMapa: ObservableObject {
     @Published var opacidad: [Capa: Double] { didSet { guardar() } }
     @Published var fondo: FondoMapa { didSet { guardar() } }
 
-    private struct Guardado: Codable { var visibles: [Capa]; var opacidad: [String: Double]; var fondo: String }
+    private struct Guardado: Codable { var visibles: [Capa]; var opacidad: [String: Double]; var fondo: String; var version: Int? }
     private static let clave = "vector.mapa.capas"
-    static let deEntrada: Set<Capa> = [.metar, .trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .radioayudas, .puntosVfr, .visuales, .vector]
+    static let deEntrada: Set<Capa> = [.metar, .viento, .trafico, .tma, .ctr, .atz, .corredores, .aerodromos, .chicos, .radioayudas, .puntosVfr, .visuales, .vector]
 
     private init() {
         if let d = UserDefaults.standard.data(forKey: Self.clave), let g = try? JSONDecoder().decode(Guardado.self, from: d) {
-            visibles = Set(g.visibles)
+            // El viento es de la 0.12: a quien ya tenía capas guardadas se le prende una vez.
+            visibles = Set(g.visibles).union(g.version == nil ? [.viento] : [])
             opacidad = Dictionary(uniqueKeysWithValues: g.opacidad.compactMap { k, v in Capa(rawValue: k).map { ($0, v) } })
             fondo = FondoMapa(rawValue: g.fondo) ?? .oscuro
         } else {
@@ -131,90 +99,128 @@ final class CapasMapa: ObservableObject {
     }
 
     private func guardar() {
-        let g = Guardado(visibles: Array(visibles), opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue)
+        let g = Guardado(visibles: Array(visibles), opacidad: Dictionary(uniqueKeysWithValues: opacidad.map { ($0.rawValue, $1) }), fondo: fondo.rawValue, version: 2)
         if let d = try? JSONEncoder().encode(g) { UserDefaults.standard.set(d, forKey: Self.clave) }
     }
 
+    /// Un grupo a medias se completa; entero, se apaga.
+    func alternar(_ g: [Capa]) {
+        let base = g.filter { $0 != .firs }
+        if base.allSatisfy(visibles.contains) { visibles.subtract(g) } else { visibles.formUnion(base) }
+    }
     func alternar(_ c: Capa) { if visibles.contains(c) { visibles.remove(c) } else { visibles.insert(c) } }
-    func opacidadDe(_ c: Capa) -> Double { opacidad[c] ?? (c == .nubes ? 0.6 : 0.9) }
+    func opacidadDe(_ c: Capa) -> Double { opacidad[c] ?? (c == .nubes ? 0.6 : c == .terreno ? 0.55 : 0.9) }
     var opacidades: [Capa: Double] { Dictionary(uniqueKeysWithValues: Capa.allCases.filter(\.esImagen).map { ($0, opacidadDe($0)) }) }
     func ligadura(_ c: Capa) -> Binding<Double> {
         Binding(get: { self.opacidadDe(c) }, set: { self.opacidad[c] = $0 })
     }
 }
 
-/// El menú de capas: el fondo y las capas por grupo, con la opacidad de cada imagen prendida.
+/// El menú de capas: a la izquierda, sobre qué se vuela (el fondo y las cartas); a la derecha, lo que se
+/// superpone. Un toque prende o apaga; lo prendido lleva el fondo cian.
 struct MenuDeCapas: View {
+    let altoMaximo: CGFloat
     @ObservedObject private var capas = CapasMapa.shared
     @ObservedObject private var tiempo = TiempoEnElMapa.shared
     @ObservedObject private var datos = DatosParaVolar.shared
-    @Environment(\.dismiss) private var cerrar
+    @State private var abierto: String?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    Picker("Fondo", selection: $capas.fondo) {
-                        ForEach(FondoMapa.allCases) { Text($0.nombre).tag($0) }
+        AltoJusto(maximo: altoMaximo) {
+            VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    titulo("Mapa")
+                    ForEach(FondoMapa.allCases) { f in
+                        fila(f.nombre, prendida: capas.fondo == f, marca: capas.fondo == f ? "largecircle.fill.circle" : "circle") { capas.fondo = f }
                     }
-                    .pickerStyle(.segmented)
-
-                    ForEach(Capa.grupos, id: \.titulo) { g in
-                        VStack(alignment: .leading, spacing: 12) {
-                            Rotulo(g.titulo)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 152), spacing: 10)], alignment: .leading, spacing: 10) {
-                                ForEach(g.capas) { boton($0) }
-                            }
-                            ForEach(g.capas.filter { $0.esImagen && capas.visibles.contains($0) }) { c in
-                                HStack(spacing: 12) {
-                                    Text(c.nombre).font(.footnote).foregroundStyle(.secondary).frame(width: 130, alignment: .leading)
-                                    Slider(value: capas.ligadura(c), in: 0.15...1).tint(Tema.cian)
-                                        .accessibilityLabel("Opacidad de \(c.nombre)")
-                                }
-                            }
-                            if let n = nota(g.titulo) {
-                                Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
+                    titulo("Cartas del AIP").padding(.top, 14)
+                    ForEach(Capa.cartas) { c in capa(c) }
+                }
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 0.5)
+                VStack(alignment: .leading, spacing: 0) {
+                    titulo("Superponer")
+                    ForEach(Capa.superpuestas) { g in
+                        if g.capas.count == 1 { capa(g.capas[0]) } else { grupo(g) }
                     }
                 }
-                .padding(20)
             }
-            .background(Tema.noche)
-            .navigationTitle("Capas")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } } }
+            VStack(alignment: .leading, spacing: 8) {
+                if capas.visibles.contains(.metar) { leyenda }
+                if capas.visibles.contains(.terreno) {
+                    Text("Terreno: en rojo, a tu altitud o hasta 100 ft por debajo; en amarillo, hasta 1.000 ft. A rayas, sin dato. En tierra usa la altitud de la ruta. Orientativo y sin obstáculos.")
+                }
+                Text("Cartas: AIRAC \(datos.datos?.cartas?.airac ?? "—"). METAR de aviationweather.gov\(tiempo.leidoEn.map { ", \(Formato.hace($0))" } ?? ""): su categoría no son los mínimos de la RAAC 91. Nubes: NASA GIBS. El tráfico es ayuda, no anticolisión.")
+                if capas.visibles.contains(.visuales) { Text("Visuales de Morón: indicativo, vale la carta. Vías: © colaboradores de OpenStreetMap.") }
+                Text("Para medir, dejá dos dedos apoyados en el mapa.")
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.top, 8)
         }
     }
 
-    private func boton(_ c: Capa) -> some View {
-        let prendida = capas.visibles.contains(c)
-        return Button { capas.alternar(c) } label: {
+    private var leyenda: some View {
+        HStack(spacing: 14) {
+            ForEach([("VFR", UIColor.systemGreen), ("MVFR", .systemBlue), ("IFR", .systemRed), ("LIFR", .systemPurple)], id: \.0) { t, c in
+                HStack(spacing: 5) { Circle().fill(Color(c)).frame(width: 9, height: 9); Text(t).font(Tema.mono(11, .semibold)).foregroundStyle(.white) }
+            }
+        }
+    }
+
+    private func titulo(_ t: String) -> some View {
+        Rotulo(t).padding(.horizontal, 14).frame(height: 30)
+    }
+
+    private func fila(_ t: String, prendida: Bool, marca: String? = nil, _ hacer: @escaping () -> Void) -> some View {
+        Button(action: hacer) {
             HStack(spacing: 10) {
-                Image(systemName: c.icono).font(.system(size: 15, weight: .semibold)).frame(width: 22)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(c.nombre).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(c.detalle).font(.caption2).foregroundStyle(prendida ? Tema.noche.opacity(0.7) : .secondary).lineLimit(1).minimumScaleFactor(0.8)
-                }
+                Image(systemName: marca ?? (prendida ? "checkmark" : "circle")).font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(prendida ? Tema.cian : .clear.opacity(0)).frame(width: 16)
+                Text(t).font(.subheadline.weight(prendida ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(prendida ? .white : Color.white.opacity(0.75))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(prendida ? Tema.noche : .primary)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-            .background(prendida ? Tema.cian : Tema.tarjetaAlta, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.leading, 14).padding(.trailing, 6)
+            .frame(height: 44)
+            .background(prendida ? Tema.cian.opacity(0.20) : .clear)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(prendida ? .isSelected : [])
     }
 
-    private func nota(_ grupo: String) -> String? {
-        switch grupo {
-        case "Cartas del AIP": return "La carta tal cual, ciclo AIRAC \(datos.datos?.cartas?.airac ?? "—"). Se ven sin señal las que guardaste."
-        case "Tiempo y tráfico":
-            let de = tiempo.leidoEn.map { " Leído \(Formato.hace($0))." } ?? ""
-            return "La categoría del METAR es la de aviationweather.gov, no los mínimos de la RAAC 91.\(de) Nubes: NASA GIBS. El tráfico es ayuda, no anticolisión."
-        case "Puntos": return capas.visibles.contains(.visuales) ? "Los visuales de Morón salen de la carta del AIP: indicativo, vale la carta. Vías: © colaboradores de OpenStreetMap." : nil
-        default: return nil
+    @ViewBuilder
+    private func capa(_ c: Capa) -> some View {
+        let si = capas.visibles.contains(c)
+        fila(c.nombre, prendida: si) { capas.alternar(c) }
+        if si, c.esImagen {
+            Slider(value: capas.ligadura(c), in: 0.15...1).tint(Tema.cian).controlSize(.mini)
+                .padding(.horizontal, 14).frame(height: 34).background(Tema.cian.opacity(0.08))
+                .accessibilityLabel("Opacidad de \(c.nombre)")
+        }
+    }
+
+    @ViewBuilder
+    private func grupo(_ g: Capa.Grupo) -> some View {
+        let n = g.capas.filter(capas.visibles.contains).count
+        fila(g.nombre, prendida: n > 0) { capas.alternar(g.capas) }
+            .overlay(alignment: .trailing) {
+                Button { withAnimation(.snappy) { abierto = abierto == g.id ? nil : g.id } } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(abierto == g.id ? 180 : 0)).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Elegir dentro de \(g.nombre)")
+            }
+        if abierto == g.id {
+            ForEach(g.capas) { c in
+                Toggle(c.nombre, isOn: Binding(get: { capas.visibles.contains(c) }, set: { _ in capas.alternar(c) }))
+                    .font(.footnote).tint(Tema.cian).controlSize(.mini).lineLimit(1)
+                    .padding(.leading, 40).padding(.trailing, 14).frame(height: 40)
+            }
         }
     }
 }
@@ -236,10 +242,52 @@ final class TiempoEnElMapa: ObservableObject {
         var obsTime: Double
         var rawOb: String
         var fltCat: String?
+        var wdir: TextoONumero?
+        var wspd: TextoONumero?
+        var wgst: TextoONumero?
+        var visib: TextoONumero?
+        var temp: Double?
+        var dewp: Double?
+        var altim: Double?
+        var cover: String?
+        var clouds: [Nube]?
+        struct Nube: Codable, Equatable { var cover: String?; var base: Double? }
+        struct Viento: Equatable { var de: Double?; var kt: Double; var rafaga: Double? }
+
+        /// `de` es nil si es variable.
+        var viento: Viento? { wspd?.numero.map { Viento(de: wdir?.numero, kt: $0, rafaga: wgst?.numero) } }
+        /// "240° 6 kt", "Variable 3 kt", "Calma".
+        var vientoTexto: String? {
+            viento.map { v in v.kt < 1 ? "Calma" : (v.de.map { String(format: "%03d° ", Int($0)) } ?? "Var. ") + "\(Int(v.kt))" + (v.rafaga.map { "–\(Int($0))" } ?? "") + " kt" }
+        }
+        /// Viene en millas terrestres; "6+" es más de seis.
+        var visibilidadTexto: String? {
+            guard let v = visib else { return nil }
+            if v.texto.hasSuffix("+") { return "+10 km" }
+            return v.numero.map { m in let km = m * 1.609; return km >= 9.6 ? "+10 km" : km >= 5 ? "\(Int(km.rounded())) km" : "\(Formato.entero(Int((km * 10).rounded()) * 100)) m" }
+        }
+        /// La capa BKN u OVC más baja. Sin capas informadas, no se dice que no hay.
+        var techoTexto: String? {
+            if cover == "CAVOK" { return "CAVOK" }
+            let t = (clouds ?? []).filter { ["BKN", "OVC", "OVX"].contains($0.cover ?? "") }
+            if !t.isEmpty { return t.compactMap(\.base).min().map { "\(Formato.entero(Int($0))) ft" } }
+            return (clouds ?? []).isEmpty && !["CLR", "SKC", "NSC"].contains(cover ?? "") ? nil : "Sin techo"
+        }
         var id: String { icaoId }
         var hora: Date { Date(timeIntervalSince1970: obsTime) }
         /// Pasada una hora y media ya no se pinta con su color: no se sabe cómo está ahora.
         var vigente: Bool { Date.now.timeIntervalSince(hora) < 90 * 60 }
+    }
+
+    /// aviationweather.gov manda 240 o "VRB", 6 o "6+".
+    struct TextoONumero: Codable, Equatable {
+        var texto: String
+        var numero: Double? { Double(texto) }
+        init(from d: Decoder) throws {
+            let c = try d.singleValueContainer()
+            if let n = try? c.decode(Double.self) { texto = String(n) } else { texto = try c.decode(String.self) }
+        }
+        func encode(to e: Encoder) throws { var c = e.singleValueContainer(); try c.encode(texto) }
     }
 
     /// Un registro ilegible no se lleva a los demás.
@@ -294,53 +342,23 @@ final class TiempoEnElMapa: ObservableObject {
 
 /// Las nubes del GOES Este en infrarrojo (NASA GIBS, dominio público). `default` es la última imagen.
 ///
-/// La imagen llega hasta el zoom 6 (unos 2 km por píxel) y MapKit no la estira: de ahí en más se recorta la
-/// tesela de arriba. Y el gris de la tierra sin nubes se vuelve transparente: queda sólo la nube.
-final class CapaNubes: MKTileOverlay {
+/// La imagen llega hasta el zoom 6 (unos 2 km por píxel); de ahí en más se estira. El gris de la tierra sin nubes se vuelve transparente: queda sólo la nube.
+final class CapaNubes: CapaDeTeselas {
     /// La imagen cambia cada 10 minutos; esto evita que quede la primera del día.
     private let tanda = Int(Date.now.timeIntervalSince1970 / 600)
-    private static let ultimo = 6
-    private let listas = NSCache<NSString, UIImage>()
 
-    init() {
-        super.init(urlTemplate: nil)
-        canReplaceMapContent = false
-        minimumZ = 2
-        maximumZ = 13
-        tileSize = CGSize(width: 256, height: 256)
-    }
+    init() { super.init(id: "nubes-\(tanda)", zoomMinimo: 2, zoomNativo: 6) }
 
-    override func loadTile(at p: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        let sube = max(0, p.z - Self.ultimo), z = p.z - sube, x = p.x >> sube, y = p.y >> sube
-        let clave = "\(z)/\(y)/\(x)" as NSString
-        let listo = { (i: UIImage) in
-            guard sube > 0 else { return result(i.pngData(), nil) }
-            // Sólo los píxeles de esta parte, con dos de margen para que empalme con la de al lado.
-            let mascara = (1 << sube) - 1, px = 256 / CGFloat(1 << sube), escala = CGFloat(1 << sube)
-            let x0 = CGFloat(p.x & mascara) * px, y0 = CGFloat(p.y & mascara) * px
-            let corte = CGRect(x: x0 - 2, y: y0 - 2, width: px + 4, height: px + 4).integral.intersection(CGRect(x: 0, y: 0, width: 256, height: 256))
-            guard let c = i.cgImage?.cropping(to: corte) else { return result(nil, URLError(.cannotDecodeContentData)) }
-            let formato = UIGraphicsImageRendererFormat()
-            formato.scale = 1
-            let d = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: formato).pngData { g in
-                g.cgContext.interpolationQuality = .medium
-                UIImage(cgImage: c).draw(in: CGRect(x: (corte.minX - x0) * escala, y: (corte.minY - y0) * escala, width: corte.width * escala, height: corte.height * escala))
-            }
-            result(d, nil)
-        }
-        if let i = listas.object(forKey: clave) { return listo(i) }
-        let url = URL(string: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/\(clave).png?t=\(tanda)")!
-        URLSession.shared.dataTask(with: url) { [listas] d, r, e in
-            guard (r as? HTTPURLResponse)?.statusCode == 200, let d, let i = Self.soloNubes(d) else { return result(nil, e ?? URLError(.badServerResponse)) }
-            listas.setObject(i, forKey: clave)
-            listo(i)
-        }.resume()
+    override func leer(_ z: Int, _ x: Int, _ y: Int, _ variante: String) async -> Leida {
+        let url = URL(string: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/\(z)/\(y)/\(x).png?t=\(tanda)")!
+        guard let (d, r) = try? await URLSession.shared.data(from: url), (r as? HTTPURLResponse)?.statusCode == 200, let i = Self.soloNubes(d) else { return .fallo }
+        return .imagen(i)
     }
 
     /// Gris oscuro (tierra y mar calientes) → transparente; gris claro → blanco; los colores de los topes
     /// muy fríos (tormenta) quedan.
-    private static func soloNubes(_ d: Data) -> UIImage? {
-        guard let i = UIImage(data: d)?.cgImage else { return nil }
+    private static func soloNubes(_ d: Data) -> CGImage? {
+        guard let i = decodificar(d) else { return nil }
         let w = i.width, h = i.height
         // La memoria es del contexto: con un arreglo propio, la imagen quedaba apuntando a memoria ya liberada.
         guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
@@ -354,6 +372,6 @@ final class CapaNubes: MKTileOverlay {
             for j in 0..<3 { m[k + j] = UInt8((color ? Double(m[k + j]) : 255) * alfa) }
             m[k + 3] = UInt8(255 * alfa)
         }
-        return c.makeImage().map { UIImage(cgImage: $0) }
+        return c.makeImage()
     }
 }

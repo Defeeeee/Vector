@@ -90,6 +90,7 @@ struct Lugar: Equatable, Identifiable {
     var frecuencia: String?
     var controlado: Bool?
     var tamano: String = "S"
+    var pistas: [DatosVuelo.Aerodromo.Pista] = []
     var id: String { "\(clase.rawValue)-\(codigo)-\(lat)-\(lon)" }
     var punto: Punto { Punto(lat: lat, lon: lon) }
 }
@@ -117,7 +118,7 @@ final class Catalogo {
             if let v = a.variacionW { variaciones.append((Punto(lat: a.lat, lon: a.lon), v)) }
             let radio = a.torre.map { "\($0.distintivo) \($0.mhz.joined(separator: " · "))" } ?? (a.canal.isEmpty ? nil : "Canal \(a.canal.joined(separator: " · "))")
             out.append(Lugar(clase: .aerodromo, codigo: a.codigo, nombre: a.nombre, lat: a.lat, lon: a.lon,
-                             frecuencia: radio, controlado: a.controlado, tamano: a.tamano))
+                             frecuencia: radio, controlado: a.controlado, tamano: a.tamano, pistas: a.pistas))
         }
         for r in datos.radioayudas ?? [] {
             anotar(r.ident, r.nombre, r.lat, r.lon)
@@ -145,6 +146,14 @@ final class Catalogo {
         guard codigos.count <= 30 else { return nil }
         let puntos = codigos.compactMap { porCodigo[$0] }
         return puntos.count == codigos.count ? puntos : nil
+    }
+
+    /// El lugar de un punto de la ruta, para saber qué es (y pintarlo): nil si es una coordenada.
+    func lugar(de p: PuntoRuta) -> Lugar? {
+        guard !p.codigo.contains("/") else { return nil }
+        let ahi = lugares.filter { abs($0.lat - p.lat) < 0.002 && abs($0.lon - p.lon) < 0.002 }
+        // "FDO" es SADF: si el código no está tal cual, vale el aeródromo de ese lugar.
+        return ahi.first { $0.codigo == p.codigo } ?? ahi.first { $0.clase == .aerodromo }
     }
 
     /// "S34.4091/W58.6847".

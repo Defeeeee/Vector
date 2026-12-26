@@ -20,9 +20,9 @@ final class DatosParaVolar: ObservableObject {
     private(set) var catalogo = Catalogo(nil)
 
     private init() {
-        // Lo guardado por una versión anterior de la app no trae los puntos de ruta: ahí vale más la copia
-        // que vino con ésta.
-        if let d = try? Data(contentsOf: Self.archivo), let v = Self.leer(d), v.fixes != nil {
+        // Lo guardado por una versión anterior de la app no trae los puntos de ruta o las pistas: ahí vale más
+        // la copia que vino con ésta.
+        if let d = try? Data(contentsOf: Self.archivo), let v = Self.leer(d), Self.completa(v) {
             datos = v
             bajadoEn = (try? FileManager.default.attributesOfItem(atPath: Self.archivo.path)[.modificationDate]) as? Date
         } else if let url = Bundle.main.url(forResource: "datos-vuelo", withExtension: "json"),
@@ -31,6 +31,8 @@ final class DatosParaVolar: ObservableObject {
         }
         catalogo = Catalogo(datos)
     }
+
+    private static func completa(_ v: DatosVuelo) -> Bool { v.fixes != nil && v.aerodromos.contains { !$0.pistas.isEmpty } }
 
     private static func leer(_ d: Data) -> DatosVuelo? {
         guard let v = try? JSONDecoder().decode(DatosVuelo.self, from: d), v.esquema == DatosVuelo.esquemaConocido else { return nil }
@@ -44,7 +46,7 @@ final class DatosParaVolar: ObservableObject {
         pedido.timeoutInterval = 30
         guard let (d, r) = try? await URLSession.shared.data(for: pedido),
               (r as? HTTPURLResponse)?.statusCode == 200, let v = Self.leer(d),
-              v.fixes != nil || datos?.fixes == nil else { return }
+              Self.completa(v) || datos.map(Self.completa) != true else { return }
         try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
         try? d.write(to: Self.archivo, options: .atomic)
         datos = v

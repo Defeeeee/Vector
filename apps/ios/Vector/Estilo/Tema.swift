@@ -8,6 +8,8 @@ enum Tema {
     static let tarjeta = Color(red: 0x16 / 255, green: 0x19 / 255, blue: 0x1E / 255)
     static let tarjetaAlta = Color(red: 0x1E / 255, green: 0x22 / 255, blue: 0x29 / 255)
     static let cian = Color(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255)
+    /// El tramo activo, en el mapa y en la ruta.
+    static let magenta = Color(red: 0.96, green: 0.27, blue: 0.93)
     static let borde = Color.white.opacity(0.06)
     static let ok = Color(red: 0.20, green: 0.83, blue: 0.60)
     static let aviso = Color(red: 0.98, green: 0.75, blue: 0.14)

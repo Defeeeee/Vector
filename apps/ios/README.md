@@ -13,10 +13,11 @@ no está en el App Store.
   la app no repite en Swift las reglas de la RAAC (invariante 6).
 - **Bitácora**: el libro por mes, de a 50, con búsqueda y el detalle de cada vuelo
   (`api.vectoraero.ar/flights/history`). Las horas en UTC, como la web.
-- **Mapa** (0.11): una sola pantalla para preparar y volar, a pantalla completa. Se toca un punto para ver qué
-  hay y sumarlo, se arrastra la línea de la ruta, y en vuelo se cambia igual ("Directo", con "Deshacer"). 20 capas
-  combinables (cartas del AIP y nubes con opacidad, METAR, tráfico, espacios, puntos), perfil con el terreno,
-  combustible con la reserva y 8 casilleros de instrumentos que se eligen tocándolos. En pantalla ancha, un panel fijo.
+- **Mapa** (0.12): una sola pantalla para preparar y volar, a pantalla completa y sin pestañas (se sale por Menú).
+  Arriba, Menú · Capas · Ruta · Buscar. La ruta va en burbujas (se tocan o se arrastran) con su NavLog y su Perfil;
+  también se arrastra la línea en el mapa, y en vuelo se cambia igual ("Directo", con "Deshacer"). Capas
+  combinables (cartas del AIP, nubes y terreno, METAR y viento, tráfico, espacios, puntos) y 8 casilleros de
+  instrumentos que se eligen tocándolos. Dos dedos quietos miden. En pantalla ancha, todo va al costado.
   Fuentes de afuera: aviationweather.gov, NASA GIBS y Terrain Tiles (AWS).
 - **Cuenta**: el perfil, links a lo que sigue en la web y cerrar sesión.
 
@@ -88,7 +89,7 @@ van en el esquema (Run → Arguments → Environment Variables). Para el Mapa: `
 | `Vector/Core/AvisosPush.swift` | Los avisos push nativos (APNs): el permiso, el token al backend (`POST /push/apns`, migración 061) y qué hacer al tocar uno (`Atajos.pedido(paraAviso:)`). |
 | `Vector/Core/Cliente.swift` | Lo que se le pide a Vector. |
 | `Vector/Modelos/` | Lo que vuelve, en `Decodable`. |
-| `Vector/Mapa/` | `MapaVector` (MKMapView: dibujo, toques y arrastre), las capas, las cartas y el terreno. |
+| `Vector/Mapa/` | `MapaVector` (MKMapView: dibujo, toques y arrastre), las capas, las cartas y el terreno. Las capas de imágenes heredan de `CapaDeTeselas`: `MKTileOverlay` las vaciaba en cada cambio de zoom. |
 | `Vector/Vuelo/` | Lo que anda sin red: el catálogo de puntos, la ruta editable, el grabador y con quién hablás. |
 | `Vector/Pantallas/` | Ingreso, inicio, bitácora, cuenta. |
 | `Vector/Estilo/Tema.swift` | Colores, Plus Jakarta Sans e IBM Plex Mono (pasadas a TTF desde `apps/web/src/app/fonts`), rótulos y bloques sin cajas. |

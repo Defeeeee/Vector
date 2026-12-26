@@ -317,7 +317,7 @@ export function searchAirports(query: string, limit = 8): Airport[] {
 let filtrables: AerodromoFiltrable[] | null = null;
 
 /** MADHEL marca así una pista cerrada ("09/27 1350x40 M - Tierra (CLSD)"): no cuenta para los filtros. */
-const PISTA_CERRADA = /\bCLSD\b|\bCERRADA\b/i;
+export const PISTA_CERRADA = /\bCLSD\b|\bCERRADA\b/i;
 
 /**
  * Las fichas de MADHEL que baja el workflow mensual (`scripts/build-madhel-fichas.mjs`):
