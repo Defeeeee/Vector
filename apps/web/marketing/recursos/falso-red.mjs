@@ -13,6 +13,8 @@ const PUBLIC = new URL("../../public/", import.meta.url).pathname;
 const YO = "lucia.vuela";
 const ahora = () => Date.now();
 const iso = (ms) => new Date(ms).toISOString();
+// Con `HOY=AAAA-MM-DD` (las capturas del PDF), los vuelos publicados se corren a esos días.
+const diaAntes = (n, fija) => (process.env.HOY ? iso(Date.parse(`${process.env.HOY}T12:00:00Z`) - n * 86400e3).slice(0, 10) : fija);
 const hace = (min) => iso(ahora() - min * 60e3);
 
 const pilotos = new Map(
@@ -44,9 +46,9 @@ const autorDe = (h) => {
 
 const publicaciones = [
   { id: "e0000001-0000-4000-8000-000000000001", autor: "martin.planeador", texto: "Travesía a Rosario con viento de frente todo el camino. Valió la pena.",
-    vuelo: { ruta: "SADF → SAAR", duracion: 1.6, aeronave: "Cessna 172", fecha: "2026-10-04" }, fotos: ["carta"], aplausos: new Set(["jose.instructor"]), creada: ahora() - 50 * 60e3 },
+    vuelo: { ruta: "SADF → SAAR", duracion: 1.6, aeronave: "Cessna 172", fecha: diaAntes(2, "2026-10-04") }, fotos: ["carta"], aplausos: new Set(["jose.instructor"]), creada: ahora() - 50 * 60e3 },
   { id: "e0000001-0000-4000-8000-000000000002", autor: YO, texto: "¡Primera travesía solo! Gracias a todos los que me acompañaron en el camino.",
-    vuelo: { ruta: "SADF → SADL", duracion: 0.9, aeronave: "Cessna 152", fecha: "2026-10-01" }, fotos: [], aplausos: new Set(["martin.planeador", "sofi.pa11"]), creada: ahora() - 26 * 3600e3 },
+    vuelo: { ruta: "SADF → SADL", duracion: 0.9, aeronave: "Cessna 152", fecha: diaAntes(5, "2026-10-01") }, fotos: [], aplausos: new Set(["martin.planeador", "sofi.pa11"]), creada: ahora() - 26 * 3600e3 },
   { id: "e0000001-0000-4000-8000-000000000003", autor: "jose.instructor", texto: "Recordatorio para los alumnos: revisen el NOTAM de la pista 02 antes de salir.",
     vuelo: null, fotos: ["carta-vertical"], aplausos: new Set(), creada: ahora() - 4 * 86400e3 },
 ];

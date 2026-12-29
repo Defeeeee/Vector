@@ -7,7 +7,8 @@ import * as falsoHerramientas from "./falso-herramientas.mjs";
 import * as falsoHangar from "./falso-hangar.mjs";
 import * as falsoRevisiones from "./falso-revisiones.mjs";
 const DIR = new URL(".", import.meta.url).pathname;
-const hoy = new Date("2026-10-06T12:00:00Z");
+// `HOY=AAAA-MM-DD` corre la demo entera a esa fecha (las capturas del PDF); si no, la de siempre.
+const hoy = new Date(`${process.env.HOY || "2026-10-06"}T12:00:00Z`);
 const dia = (n) => new Date(hoy.getTime() - n * 86400000).toISOString().slice(0, 10);
 // `ALTA=4` arranca con el alta en el paso de las horas, sin vuelos ni libro; `LICENCIA` cambia
 // la licencia (por ejemplo, "ALUMNO" para el alumno piloto).
@@ -46,6 +47,7 @@ for (const [fecha, ruta, av, dur] of [
   ["2024-11-02", "SADF SAZS", "a2", 3.4], ["2025-01-18", "SAZS SADF", "a2", 3.5], ["2025-02-14", "SADF SAWH", "a1", 5.9],
   ["2025-02-16", "SAWH SADF", "a1", 5.8], ["2025-04-05", "SADF SADF", "a1", 1.2], ["2025-04-06", "SADF ZZZZ", "a1", 1.5],
 ]) {
+  if (process.env.HOY && ruta.includes("ZZZZ")) continue;
   vuelos.push({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, user_id: "u1", aircraft_id: av, date: fecha, route: ruta, landings: 2, duration: dur,
     takeoff: `${fecha}T13:00:00Z`, landing: `${fecha}T${hhmm(13 * 60 + dur * 60)}:00Z`, purpose: "VP", pic_day_tra: dur });
 }
@@ -88,7 +90,7 @@ const rutasFijas = {
 vuelos.push(
   { id: "00000000-0000-4000-8000-0000000005a1", user_id: "u1", aircraft_id: "a3", date: dia(3), route: "LOCAL", landings: 0, duration: 0,
     takeoff: `${dia(3)}T14:00:00Z`, landing: `${dia(3)}T15:00:00Z`, purpose: "INST", sim_pil_en_inst: 1.0 },
-  { id: "00000000-0000-4000-8000-0000000005a2", user_id: "u1", aircraft_id: "a1", date: dia(4), route: "LAD2013 SADF", landings: 1, duration: 1.4,
+  { id: "00000000-0000-4000-8000-0000000005a2", user_id: "u1", aircraft_id: "a1", date: dia(4), route: process.env.HOY ? "SADL SADF" : "LAD2013 SADF", landings: 1, duration: 1.4,
     takeoff: `${dia(4)}T13:00:00Z`, landing: `${dia(4)}T14:24:00Z`, purpose: "VP", pic_day_tra: 1.4 },
 );
 // El CAD falso (`/api/cad/*`): la cuenta, las listas y los vuelos que ya tiene.
@@ -187,7 +189,7 @@ function vistaPlan(tipo) {
   const ahora = Date.now();
   // `MATRICULA_DEMO=LV-HQG` muestra la matrícula, como con "Mostrar la matrícula" prendido.
   const matricula = process.env.MATRICULA_DEMO ? { matricula: process.env.MATRICULA_DEMO } : {};
-  const base = { nombre: "Federico", ruta: "SADF VM SAAV", puntos: puntosDemo, avion: { tipo: "Cessna 152", icao: "C152", ...matricula }, con_adsb: true, ahora: iso(ahora) };
+  const base = { nombre: "Lucía", ruta: "SADF VM SAAV", puntos: puntosDemo, avion: { tipo: "Cessna 152", icao: "C152", ...matricula }, con_adsb: true, ahora: iso(ahora) };
   if (tipo === "antes") return { ...base, inicio: iso(ahora - 3600e3), estado: "en_vuelo", fase: "antes_de_salir", salida_prevista: iso(ahora + 40 * 60e3), ultima: null, recorrido: [] };
   const n = tipo === "aterrizo" ? PASOS_DEMO + 1 : Math.min(PASOS_DEMO, 4 + Math.floor((ahora - arranquePlan) / 15000));
   const t0 = ahora - n * 60e3;
@@ -397,7 +399,7 @@ if (process.env.LIBRO || process.env.CERT) {
     opening_pic_day_loc: 12, opening_pic_day_tra: 3, opening_landings: 40 });
   vuelos.forEach((f, i) => {
     if (i % 3 === 0) { f.cad_autoridad_id = 5; f.cad_autoridad_nombre = "Juan Pérez"; }
-    else if (i % 3 === 1) { f.cad_autoridad_id = 5; f.cad_autoridad_nombre = "PEDRO SIN FIRMA"; }
+    else if (i % 3 === 1) { f.cad_autoridad_id = 5; f.cad_autoridad_nombre = process.env.HOY ? "Laura Benítez" : "PEDRO SIN FIRMA"; }
   });
 }
 // `CERT=1` (migración 048): un instructor con dos nombres en los vuelos (45 con uno, 1 con la licencia
@@ -662,13 +664,16 @@ function planesDeVuelo(req, ruta, json) {
   const salida = new Date(Date.now() + (process.env.PLAN_PASADO ? -2 : 2) * 3600e3);
   const dos = (n) => String(n).padStart(2, "0");
   const f = {
-    version: 1, aircraftId: "a1", matricula: "LV-S048", reglas: "V", tipoVuelo: "G", numero: "", tipoAeronave: "C152", estela: "L", equipo: "SDGZ", vigilancia: "C",
+    version: 1, aircraftId: "a1", matricula: "LV-ABC", reglas: "V", tipoVuelo: "G", numero: "", tipoAeronave: "C152", estela: "L", equipo: "SDGZ", vigilancia: "C",
     salida: { codigo: "SADM", nombre: "Morón" }, velocidad: "N0095", nivel: "VFR", ruta: "DCT N0100VFR DCT EZE DCT SECTOR ESCUELA DCT 3441S05838W DCT",
     destino: { codigo: "SADL", nombre: "La Plata" }, eet: "0045", altn1: null, altn2: null, otros: { PER: "A" }, autonomia: "0300", personas: "2",
     radio: { u: false, v: true, e: false }, supervivencia: { s: false, p: false, d: false, m: false, j: false }, chalecos: { j: false, l: false, f: false, u: false, v: false },
     botes: { d: false, numero: "", capacidad: "", c: false, color: "" }, colorMarcas: "BLANCO Y ROJO", observaciones: "", piloto: "LUCIA FERRARI PPA 12345678", presentadoPor: "", oficina: "SADF",
     origen: {}, sugerencias: {}, dofUtc: salida.toISOString().slice(0, 10), eobtUtc: `${dos(salida.getUTCHours())}${dos(salida.getUTCMinutes())}`,
   };
+  // En las capturas del PDF, una travesía entera y sin puntos raros.
+  if (process.env.HOY) Object.assign(f, { salida: { codigo: "SADF", nombre: "San Fernando", lat: -34.4532, lon: -58.5896 }, destino: { codigo: "SAZM", nombre: "Mar del Plata", lat: -37.9342, lon: -57.5733 }, altn1: { codigo: "SAZV", nombre: "Villa Gesell" },
+    ruta: "DCT EZE DCT SAZV DCT", eet: "0235", autonomia: "0345", equipo: "SDG", supervivencia: { s: false, p: false, d: false, m: false, j: false } });
   const ahora = new Date().toISOString();
   const p = resumenPlan({ id: "00000000-0000-4000-8000-0000000000a1", aircraft_id: "a1", completo: true, formulario: f, demoras: [], envios: [], enviado_at: null, descargado_at: null, created_at: ahora, updated_at: ahora });
   planes.set(p.id, p);
@@ -677,9 +682,10 @@ function planesDeVuelo(req, ruta, json) {
 // real), un vuelo del 24/10 con ese recorrido y los vuelos detectados de ese día.
 // `ADSB_DEMO=generado` arma uno sintético para probar "Repasar el vuelo": ~40 min de San Fernando a
 // Morón y vuelta al circuito, una posición cada 10 s, con 2 minutos sin señal a mitad del recorrido.
+const DIA_ADSB = process.env.HOY ? dia(3) : "2026-10-24";
 function vueloSintetico() {
   const SADF_ = [-34.4532, -58.5896], SADM_ = [-34.6763, -58.6428];
-  const t0 = Math.floor(Date.UTC(2026, 9, 24, 14, 0, 0) / 1000), P = [];
+  const t0 = Math.floor(Date.parse(`${DIA_ADSB}T14:00:00Z`) / 1000), P = [];
   for (let s = 0; s <= 2400; s += 10) {
     if (s > 1000 && s < 1120) continue; // el corte de señal
     const f = s / 2400, ida = f < 0.5 ? f * 2 : (1 - f) * 2; // ida y vuelta
@@ -694,7 +700,7 @@ const ADSB_DEMO = process.env.ADSB_DEMO === "generado" ? vueloSintetico() : proc
 const VUELO_ADSB = "00000000-0000-4000-8000-0000000a0b50";
 if (ADSB_DEMO) {
   const [t0] = ADSB_DEMO[0], [t1] = ADSB_DEMO.at(-1);
-  vuelos.push({ id: VUELO_ADSB, user_id: "u1", aircraft_id: "a1", date: "2026-10-24", route: "SADF SADF", landings: 1, duration: 0.8,
+  vuelos.push({ id: VUELO_ADSB, user_id: "u1", aircraft_id: "a1", date: DIA_ADSB, route: "SADF SADF", landings: 1, duration: 0.8,
     takeoff: new Date(t0 * 1000).toISOString(), landing: new Date(t1 * 1000).toISOString(), purpose: "VP", pic_day_loc: 0.8 });
 }
 const resumenAdsb = () => {
@@ -710,7 +716,7 @@ function adsb(ruta, url) {
     const t0 = ADSB_DEMO[0][0];
     return { recorrido: { t0, fuente: "adsb.fi", p: ADSB_DEMO.map(([t, la, lo, a, v]) => [t - t0, la, lo, a, v]) }, resumen: resumenAdsb() };
   }
-  return { vuelos: new URL(url, "http://x").searchParams.get("fecha") === "2026-10-24" ? [resumenAdsb()] : [] };
+  return { vuelos: new URL(url, "http://x").searchParams.get("fecha") === DIA_ADSB ? [resumenAdsb()] : [] };
 }
 
 // Las pegatinas con QR (migración 033), en memoria. `ADMIN=0` hace que el falso no sea admin.

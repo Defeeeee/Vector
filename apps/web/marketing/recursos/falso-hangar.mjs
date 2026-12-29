@@ -7,7 +7,7 @@
 // (migración 059), para ver la banda de los incompletos. Las firmas y la firma de los planes ya
 // las contesta `backend-falso.mjs` (`rutaFirmas`, `planesDeVuelo`); `LIBRO=1` siembra un libro.
 
-const hoy = new Date("2026-10-06T12:00:00Z");
+const hoy = new Date(`${process.env.HOY || "2026-10-06"}T12:00:00Z`);
 const dia = (n) => new Date(hoy.getTime() - n * 86400000).toISOString().slice(0, 10);
 
 // Los mismos que trae `/api/dashboard` del falso general, para que el inicio y el Hangar coincidan.

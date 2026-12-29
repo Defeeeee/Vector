@@ -1,0 +1,26 @@
+// Coteja `datos.js` con el código: que no falte ni sobre una pantalla, un controller, una ruta ni un cron.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+const aca = dirname(fileURLToPath(import.meta.url)), web = join(aca, "../../src/app"), raiz = join(aca, "../../../..");
+const { ZONAS, VIAJES } = new Function(readFileSync(join(aca, "datos.js"), "utf8") + ";return{ZONAS,VIAJES}")();
+const P = ZONAS.flatMap((z) => z.paradas.map((p) => ({ zona: z.id, id: p[0], nombre: p[1], ruta: p[2], a: p[4], usa: p[5] })));
+const ids = new Set(P.map((p) => p.id)), mal = [];
+if (ids.size !== P.length) mal.push("ids repetidos");
+for (const p of P) for (const x of `${p.a} ${p.usa}`.split(" ").filter(Boolean)) if (!ids.has(x) || x === p.id) mal.push(`${p.id} → ${x}`);
+for (const v of VIAJES) for (const [x] of v.pasos) if (!ids.has(x)) mal.push(`viaje ${v.id} → ${x}`);
+const andar = (d) => readdirSync(d).flatMap((f) => { const q = join(d, f); return statSync(q).isDirectory() ? andar(q) : [q]; });
+const norm = (r) => r.replace(/\[[^\]]+\]/g, "[]");
+const paginas = andar(web).filter((f) => f.endsWith("/page.tsx")).map((f) => norm(f.slice(web.length, -9)) || "/");
+const enMapa = new Set(P.map((p) => (p.zona === "links" && p.id.startsWith("t") ? "/tracker" + (p.id === "tracker" ? "" : p.ruta) : p.ruta)).map(norm));
+for (const p of paginas) if (!enMapa.has(p)) mal.push(`falta la pantalla ${p}`);
+for (const r of enMapa) if (r.startsWith("/") && !r.startsWith("/api") && r !== "/q/[]" && !paginas.includes(r)) mal.push(`sobra ${r}`);
+const texto = (z) => P.filter((p) => p.zona === z).map((p) => p.ruta).join(" ");
+for (const f of readdirSync(join(raiz, "apps/api/src/controllers"))) if (f.endsWith(".py") && f !== "__init__.py" && !texto("api").includes(f.slice(0, -3))) mal.push(`falta el controller ${f}`);
+const rutas = new Set(andar(join(web, "api")).filter((f) => /route\.tsx?$/.test(f)).map((f) => f.slice(join(web, "api").length + 1).split("/")[0]));
+const cubiertas = texto("servidor").replace("meteo", "plan-de-vuelo winds-aloft");
+for (const r of rutas) if (!cubiertas.includes(r) && !["admin", "auth"].includes(r)) mal.push(`falta /api/${r}`);
+console.log(`${paginas.length} pantallas web en el código · ${P.length} paradas · ${P.reduce((n, p) => n + `${p.a} ${p.usa}`.split(" ").filter(Boolean).length, 0)} conexiones · ${rutas.size} familias de rutas`);
+console.log(P.filter((p) => p.nombre.length > 20).map((p) => p.nombre).join(" | "));
+console.log(mal.length ? "MAL:\n" + mal.join("\n") : "Todo coincide.");
+process.exit(mal.length ? 1 : 0);

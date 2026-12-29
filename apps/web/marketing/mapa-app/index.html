@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa de Vector</title>
+<meta name="claude:search" content="Mapa interactivo de toda la aplicación Vector: pantallas de la web y la PWA, links sin cuenta, app de iPhone y iPad, API, datos, servicios externos y procesos automáticos. Se mueve y se acerca como una carta aeronáutica oscura; al tocar un punto muestra qué hace, a dónde lleva y qué usa. Tiene buscador, capas y recorridos de punta a punta. También: diagrama de arquitectura, mapa del sitio, sitemap.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#0b0d10;--carbon:#14171c;--linea:#2a313b;--texto:#e8edf2;--niebla:#a6b1bd;--cian:#38bdf8;--ruta:#ff5bd2;
+--web:#38bdf8;--publico:#e8edf2;--ios:#ffa584;--motor:#a9b7ff;--afuera:#e2c58d;--solo:#79d9c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--noche);color:var(--texto);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 348px;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 12px}
+:focus-visible{outline:2px solid var(--cian);outline-offset:-2px;border-radius:4px}
+[hidden]{display:none!important}
+
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding:0 20px;border-bottom:1px solid var(--linea)}
+header svg.marca{width:24px;height:24px;flex:none}
+h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:11px;min-height:58px;white-space:nowrap}
+#capas{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+#capas button{display:flex;align-items:center;gap:7px;flex:none;font-size:14px;color:var(--texto);white-space:nowrap;padding:0 10px}
+#capas button[aria-pressed=false]{color:#74808d}
+#capas button[aria-pressed=false] svg{opacity:.3}
+#capas svg{width:15px;height:15px}
+
+#lienzo{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#lienzo.lleva{cursor:grabbing}
+#lienzo>svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#zoom{position:absolute;right:0;bottom:0;display:flex;background:var(--noche);border-top:1px solid var(--linea);border-left:1px solid var(--linea)}
+#zoom button{font-size:14px;min-width:46px;color:var(--niebla)}
+#zoom button:hover{color:var(--texto)}
+#indice{display:none}
+
+aside{border-left:1px solid var(--linea);overflow-y:auto;overscroll-behavior:contain;padding:0 0 28px;scrollbar-color:var(--linea) transparent}
+.busca{position:sticky;top:0;z-index:2;background:var(--noche);border-bottom:1px solid var(--linea);display:flex}
+.busca input{width:100%;height:50px;border:0;background:none;padding:0 20px;font-size:16px}
+.busca input::placeholder{color:#8e9aa8}
+.dentro{padding:20px 20px 0}
+h2{font-size:25px;line-height:1.12;letter-spacing:-.025em;font-weight:800;margin:0 0 8px;text-wrap:balance}
+aside p{margin:0 0 14px;color:#cbd4dd}
+.zona{color:var(--c);font-size:14px;font-weight:600;margin:0 0 6px}
+code{font:400 13px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:var(--niebla);overflow-wrap:anywhere;display:block;margin:0 0 14px}
+aside h3{font-size:14px;font-weight:700;margin:22px 0 2px;color:var(--niebla)}
+.lista button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:0 20px;margin:0 -20px;width:calc(100% + 40px);border-bottom:1px solid #1b2027}
+.lista button:hover{background:var(--carbon)}
+.lista svg{width:14px;height:14px;flex:none}
+.lista span{color:#8e9aa8;font-size:13px;margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details{border-bottom:1px solid var(--linea);margin:0 -20px;padding:0 20px}
+summary{cursor:pointer;min-height:46px;display:flex;align-items:center;gap:10px;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+summary b{margin-left:auto;font-weight:500;color:var(--niebla);font-variant-numeric:tabular-nums}
+.volver{color:var(--cian);padding:0;font-weight:600}
+aside a{color:var(--cian);font-weight:600;display:inline-block;margin-bottom:6px}
+
+footer{grid-column:1/-1;border-top:1px solid var(--linea);min-height:66px;display:flex;align-items:center;padding:0 20px;gap:18px}
+#viajes{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+#viajes b{flex:none;white-space:nowrap;margin-right:10px;font-weight:700}
+#viajes button{flex:none;white-space:nowrap;color:#d0d7df;font-size:14.5px}
+#viajes button:hover{color:var(--ruta)}
+#paso{display:flex;align-items:center;gap:18px;width:100%;padding:8px 0}
+#paso p{margin:0;flex:1;font-size:16px;line-height:1.35}
+#paso p b{display:block;color:var(--ruta);font-size:13.5px;font-weight:600}
+#paso .sig{background:var(--ruta);color:#22061a;font-weight:700;border-radius:99px;padding:0 20px;white-space:nowrap}
+#paso button{color:var(--niebla)}
+#paso button:disabled{opacity:.35;cursor:default}
+
+/* el dibujo */
+.borde{fill:color-mix(in srgb,var(--c) 5%,transparent);stroke:var(--c);stroke-opacity:.5;vector-effect:non-scaling-stroke}
+.znom{font-weight:800;fill:var(--c);letter-spacing:-.02em;paint-order:stroke;stroke:var(--noche);stroke-width:5px;stroke-linejoin:round}
+.grilla{stroke:#1b2129;vector-effect:non-scaling-stroke}
+.nudo{cursor:pointer;color:var(--c)}
+.nudo text{fill:var(--texto);font-weight:500;paint-order:stroke;stroke:var(--noche);stroke-width:4px;stroke-linejoin:round}
+.nudo.may text{font-weight:700}
+.nudo rect{fill:transparent}
+.nudo:hover text{fill:var(--c)}
+.nudo,.zg{transition:opacity .18s}
+.lejos .nudo:not(.may):not(.cerca):not(:hover) text{opacity:0}
+.foco .nudo:not(.cerca){opacity:.17}
+.foco .zg{opacity:.4}
+.foco .red{opacity:.25}
+.nudo.elegido text{fill:#fff;font-weight:800}
+.red path{fill:none;stroke:var(--cian);stroke-opacity:.17;vector-effect:non-scaling-stroke}
+.hilos path{fill:none;stroke-width:1.7;vector-effect:non-scaling-stroke}
+.va{stroke:var(--cian)}.usa{stroke:#b9c4cf;stroke-dasharray:5 4}.viene{stroke:var(--cian);stroke-opacity:.45}.lousan{stroke:#b9c4cf;stroke-opacity:.5;stroke-dasharray:5 4}
+.tramo{stroke:var(--ruta);stroke-width:3!important}.tramo.falta{stroke-opacity:.35;stroke-dasharray:3 6}
+.apagada{display:none}
+
+@media(max-width:899px){
+ body{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr)}
+ header{padding:0 0 0 16px;gap:0 8px}
+ h1{min-height:50px;font-size:17px}
+ #capas{width:calc(100% + 16px);margin:0 0 0 -16px;padding:0 6px;border-top:1px solid var(--linea)}
+ #indice{display:block;margin-left:auto;color:var(--cian);font-weight:600;padding:0 16px}
+ aside{border-left:0;border-top:1px solid var(--linea);height:43dvh}
+ aside.cerrada{display:none}
+ footer{padding:0 16px;min-height:60px}
+ #paso{gap:6px 10px;flex-wrap:wrap}
+ #paso p{flex:1 0 100%;font-size:15px;min-height:62px}
+ #paso .sig{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1><svg class="marca" viewBox="0 0 85.25 85.25" aria-hidden="true"><polygon points="83.13,0 42.09,41.03 0,38.56" fill="#fff"/><polygon points="85.25,2.12 46.69,85.25 44.22,43.16" fill="#38BDF8"/></svg>Mapa de Vector</h1>
+  <button id="indice" aria-expanded="false" aria-controls="lado">Buscar</button>
+  <div id="capas" role="group" aria-label="Capas que se muestran"></div>
+</header>
+<main id="lienzo">
+  <svg id="dibujo" role="group" aria-label="Mapa de pantallas y servicios de Vector. El mismo contenido está en la lista del costado.">
+    <g id="mundo"><g id="fondo"></g><g id="zonas"></g><g id="red" class="red"></g><g id="hilos" class="hilos"></g><g id="nudos"></g><g id="avion"></g></g>
+  </svg>
+  <div id="zoom"><button data-z=".7" aria-label="Alejar">−</button><button data-z="1.43" aria-label="Acercar">+</button><button data-z="0">Ver todo</button></div>
+</main>
+<aside id="lado" aria-label="Detalle">
+  <div class="busca"><input id="buscar" type="search" placeholder="Buscar pantalla, función o servicio" aria-label="Buscar" autocomplete="off"></div>
+  <div class="dentro" id="detalle"></div>
+</aside>
+<footer>
+  <div id="viajes"><b>Seguí un recorrido</b></div>
+  <div id="paso" hidden></div>
+</footer>
+<script src="datos.js"></script>
+<script>
+{
+const $ = (i) => document.getElementById(i), NS = "http://www.w3.org/2000/svg";
+const quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const partir = (t) => t.split(" ").filter(Boolean);
+const N = {}, lista = [];
+for (const z of ZONAS) for (const [id, nombre, ruta, que, a, usa, may] of z.paradas) {
+  N[id] = { id, nombre, ruta, que, va: partir(a), usa: partir(usa), may, z, capa: z.capa, viene: [], lousan: [] };
+  lista.push(N[id]);
+}
+for (const n of lista) { n.va.forEach((x) => N[x].viene.push(n.id)); n.usa.forEach((x) => N[x].lousan.push(n.id)); }
+
+/* un símbolo por capa, como en una carta */
+const SIM = {
+  web: '<path d="M0-8 7.5 5.5H-7.5Z" fill="currentColor"/>',
+  publico: '<circle r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle r="2.2" fill="currentColor"/>',
+  ios: '<rect x="-5" y="-8" width="10" height="16" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M-1.5 4.7h3" stroke="currentColor" stroke-width="1.8"/>',
+  motor: '<path d="M-3.8-6.6h7.6L7.6 0 3.8 6.6h-7.6L-7.6 0Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle r="2" fill="currentColor"/>',
+  afuera: '<path d="M0-8 8 0 0 8-8 0Z" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+  solo: '<circle r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M0-4V0L3 2" fill="none" stroke="currentColor" stroke-width="1.9"/>',
+};
+const simbolo = (c) => `<svg viewBox="-10 -10 20 20" style="color:var(--${c})" aria-hidden="true">${SIM[c]}</svg>`;
+
+/* ---- acomodar: filas de zonas que llenan la pantalla que haya ---- */
+const CW = 178, CH = 40, PX = 20, ARR = 56, ABA = 26, SEP = 30;
+let vw = 0, vh = 0, ancho = 0, alto = 0, k = 1, tx = 0, ty = 0;
+function armar(R, W) {
+  const filas = [[]]; let x = 0;
+  for (const z of ZONAS) {
+    const n = z.paradas.length, cols = Math.max(1, Math.ceil(n / R)), w = cols * CW + PX * 2;
+    if (x && x + w > W) { filas.push([]); x = 0; }
+    filas.at(-1).push({ z, cols, ren: Math.ceil(n / cols), w }); x += w + SEP;
+  }
+  const h = filas.map((f) => Math.max(...f.map((c) => c.ren)) * CH + ARR + ABA);
+  return { filas, h, W: Math.max(...filas.map((f) => f.reduce((s, c) => s + c.w + SEP, -SEP))), H: h.reduce((a, b) => a + b + SEP, -SEP) };
+}
+function acomodar() {
+  let mejor;
+  if (vw < 620) mejor = armar(99, 0), mejor = angosto();
+  else for (let R = 4; R <= 14; R++) for (let W = 900; W <= 3600; W += 60) {
+    const a = armar(R, W), z = Math.min(vw / a.W, vh / a.H);
+    if (!mejor || z > mejor.zoom) mejor = Object.assign(a, { zoom: z });
+  }
+  ancho = mejor.W; alto = mejor.H;
+  let y = 0;
+  mejor.filas.forEach((f, i) => {
+    const uso = f.reduce((s, c) => s + c.w + SEP, -SEP), cols = f.reduce((s, c) => s + c.cols, 0), extra = Math.min(90, (ancho - uso) / cols);
+    let x = 0;
+    for (const c of f) {
+      const cw = CW + extra, ch = Math.min(CH * 1.6, (mejor.h[i] - ARR - ABA) / c.ren);
+      Object.assign(c.z, { x, y, w: c.cols * cw + PX * 2, h: mejor.h[i] });
+      c.z.paradas.forEach(([id], j) => {
+        const col = Math.floor(j / c.ren), r = j % c.ren;
+        N[id].x = x + PX + 10 + col * cw + ((r * 7 + col * 5) % 3) * 5;
+        N[id].y = y + ARR + r * ch + 8 + (col % 2 ? ch * .32 : 0);
+      });
+      x += c.z.w + SEP;
+    }
+    y += mejor.h[i] + SEP;
+  });
+}
+function angosto() {
+  const filas = ZONAS.map((z) => { const cols = z.paradas.length > 2 ? 2 : 1; return [{ z, cols, ren: Math.ceil(z.paradas.length / cols), w: cols * CW + PX * 2 }]; });
+  const h = filas.map(([c]) => c.ren * CH + ARR + ABA);
+  return { filas, h, W: 2 * CW + PX * 2, H: h.reduce((a, b) => a + b + SEP, -SEP) };
+}
+
+/* ---- dibujar ---- */
+const curva = (a, b) => {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, c = Math.min(70, d * .13);
+  const q = 11 / d;
+  return `M${a.x + dx * q} ${a.y + dy * q}Q${(a.x + b.x) / 2 - dy / d * c} ${(a.y + b.y) / 2 + dx / d * c} ${b.x - dx * q} ${b.y - dy * q}`;
+};
+function dibujar() {
+  let g = "";
+  for (let x = -600; x < ancho + 600; x += 200) g += `<path class="grilla" d="M${x}-600V${alto + 600}"/>`;
+  for (let y = -600; y < alto + 600; y += 200) g += `<path class="grilla" d="M-600 ${y}H${ancho + 600}"/>`;
+  $("fondo").innerHTML = g;
+  $("zonas").innerHTML = ZONAS.map((z) => { const { x, y, w, h } = z, c = 26; return `<g class="zg c-${z.capa}" style="--c:var(--${z.capa})"><path class="borde" ${z.capa === "web" ? "" : 'stroke-dasharray="7 5"'} d="M${x + 8} ${y}H${x + w - c}L${x + w} ${y + c}V${y + h - 8}q0 8-8 8H${x + c}L${x} ${y + h - c}V${y + 8}q0-8 8-8Z"/><text class="znom" data-w="${w}" x="${x + PX}" y="${y + 32}">${z.nombre}</text></g>`; }).join("");
+  $("red").innerHTML = lista.flatMap((n) => n.va.map((b) => `<path class="c-${n.capa} c-${N[b].capa}" d="${curva(n, N[b])}"/>`)).join("");
+  $("nudos").innerHTML = lista.map((n) => `<g class="nudo c-${n.capa}${n.may ? " may" : ""}" data-id="${n.id}" style="--c:var(--${n.capa})" transform="translate(${n.x} ${n.y})"><rect x="-14" y="-17" width="${CW - 8}" height="34"/>${SIM[n.capa]}<text x="15" dy=".34em">${n.nombre}</text></g>`).join("");
+}
+let zoomTodo = 1;
+function ver() {
+  $("mundo").setAttribute("transform", `translate(${tx} ${ty}) scale(${k})`);
+  const f = Math.max(14, Math.min(21, 12.5 / k));
+  $("nudos").setAttribute("font-size", f);
+  $("dibujo").classList.toggle("lejos", k < .62);
+  for (const t of $("zonas").querySelectorAll("text")) t.setAttribute("font-size", Math.min(Math.max(21, 15 / k), (t.dataset.w - 30) / (t.textContent.length * .58)));
+}
+const acotar = () => {
+  const m = 120;
+  tx = Math.min(vw - m, Math.max(m - ancho * k, tx)); ty = Math.min(vh - m, Math.max(m - alto * k, ty));
+};
+let cuadro = 0;
+function ir(k2, tx2, ty2, ya) {
+  cancelAnimationFrame(cuadro);
+  if (ya || quieto || document.hidden) { k = k2; tx = tx2; ty = ty2; return ver(); }
+  const k1 = k, x1 = tx, y1 = ty, t0 = performance.now();
+  const paso = (t) => { const p = Math.min(1, (t - t0) / 480), e = 1 - Math.pow(1 - p, 3); k = k1 + (k2 - k1) * e; tx = x1 + (tx2 - x1) * e; ty = y1 + (ty2 - y1) * e; ver(); if (p < 1) cuadro = requestAnimationFrame(paso); };
+  cuadro = requestAnimationFrame(paso);
+}
+function encuadrar(x0, y0, x1, y1, ya, tope = 1.15) {
+  const m = vw < 620 ? 18 : 34, z = Math.min(tope, (vw - m * 2) / (x1 - x0), (vh - m * 2) / (y1 - y0));
+  ir(z, vw / 2 - (x0 + x1) / 2 * z, vh / 2 - (y0 + y1) / 2 * z, ya);
+}
+const verTodo = (ya) => { if (vw < 620) { const z = vw / (ancho + 24); ir(z, 12 * z, 14, ya); } else encuadrar(0, 0, ancho, alto, ya); };
+function verIds(ids) {
+  const p = ids.map((i) => N[i]);
+  encuadrar(Math.min(...p.map((n) => n.x)) - 40, Math.min(...p.map((n) => n.y)) - 50, Math.max(...p.map((n) => n.x)) + 190, Math.max(...p.map((n) => n.y)) + 50);
+}
+function acercar(f, x = vw / 2, y = vh / 2, ya) {
+  const z = Math.max(vw < 620 ? .12 : zoomTodo * .7, Math.min(2.6, k * f)), r = z / k;
+  ir(z, x - (x - tx) * r, y - (y - ty) * r, ya);
+}
+
+/* ---- elegir una parada ---- */
+let elegido = null, viaje = null, iPaso = 0;
+const marcar = (cerca) => { $("dibujo").classList.toggle("foco", !!cerca); for (const g of $("nudos").children) { g.classList.toggle("cerca", !!cerca?.has(g.dataset.id)); g.classList.toggle("elegido", g.dataset.id === elegido); } };
+function hilosDe(n) {
+  const h = (ids, c, al) => ids.map((i) => `<path class="${c} c-${N[i].capa}" d="${al ? curva(N[i], n) : curva(n, N[i])}"/>`).join("");
+  $("hilos").innerHTML = h(n.lousan, "lousan", 1) + h(n.viene, "viene", 1) + h(n.usa, "usa") + h(n.va, "va");
+}
+const boton = (i) => `<button data-ir="${i}">${simbolo(N[i].capa)}${N[i].nombre}<span>${N[i].z.nombre}</span></button>`;
+const grupo = (t, ids) => ids.length ? `<h3>${t}</h3><div class="lista">${[...new Set(ids)].map(boton).join("")}</div>` : "";
+function elegir(id, mover = true) {
+  const n = N[id]; if (!n) return;
+  if (viaje) cerrarViaje(false);
+  if (apagadas.has(n.capa)) capa(n.capa, true);
+  elegido = id; hilosDe(n);
+  marcar(new Set([id, ...n.va, ...n.usa, ...n.viene, ...n.lousan]));
+  const directa = n.ruta.startsWith("/") && !/[\[*·]/.test(n.ruta) && !n.ruta.startsWith("/api") && (n.z.id !== "links");
+  const link = directa ? "https://vectoraero.ar" + n.ruta : n.id === "tracker" ? "https://tracker.vectoraero.ar" : "";
+  $("detalle").innerHTML = `<button class="volver" data-volver>← Todo el mapa</button><p class="zona" style="--c:var(--${n.capa})">${n.z.nombre}</p><h2>${n.nombre}</h2><p>${n.que}</p><code>${n.ruta}</code>${link ? `<a href="${link}" target="_blank" rel="noopener">Abrir en Vector</a>` : ""}` +
+    grupo("Lleva a", n.va) + grupo("Se llega desde", n.viene) + grupo("Usa", n.usa) + grupo("Lo usan", n.lousan);
+  $("lado").scrollTop = 0; lado(true);
+  history.replaceState(null, "", "#" + id);
+  if (mover) requestAnimationFrame(() => { medir(); const x = n.x * k + tx, y = n.y * k + ty; const z = Math.max(k, .8); if (k < .62 || x < 60 || x > vw - 190 || y < 50 || y > vh - 60) ir(z, vw / 2 - (n.x + 60) * z, vh / 2 - n.y * z); });
+}
+function soltar() { elegido = null; $("hilos").innerHTML = ""; $("avion").innerHTML = ""; marcar(null); history.replaceState(null, "", location.pathname + location.search); portadaLado(); }
+function portadaLado() {
+  const web = lista.filter((n) => ["web", "publico"].includes(n.capa) && n.ruta.startsWith("/") && !n.ruta.startsWith("/api") && n.id !== "qr" || n.id === "tracker").length;
+  $("detalle").innerHTML = `<h2>${web} pantallas web, una app de iPhone y todo lo que las mueve</h2><p>Tocá un punto para ver qué hace, a dónde lleva y qué usa. La línea llena es un camino entre pantallas; la cortada, algo que necesita para funcionar.</p>` +
+    ZONAS.map((z) => `<details style="--c:var(--${z.capa})"><summary data-zona="${z.id}"><i></i>${z.nombre}<b>${z.paradas.length}</b></summary><p>${z.nota}</p><div class="lista">${z.paradas.map((p) => `<button data-ir="${p[0]}">${simbolo(z.capa)}${p[1]}</button>`).join("")}</div></details>`).join("");
+}
+const llano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function buscar() {
+  const q = partir(llano($("buscar").value));
+  if (!q.length) return elegido ? elegir(elegido, false) : portadaLado();
+  const r = lista.map((n) => { const a = llano(n.nombre), t = llano([n.nombre, n.ruta, n.que, n.z.nombre].join(" ")); return q.every((p) => t.includes(p)) ? [n, q.every((p) => a.includes(p)) ? 0 : 1] : 0; }).filter(Boolean).sort((a, b) => a[1] - b[1]);
+  $("detalle").innerHTML = r.length ? `<h3 style="margin-top:0">${r.length === 1 ? "1 resultado" : r.length + " resultados"}</h3><div class="lista">${r.map(([n]) => boton(n.id)).join("")}</div>` : `<h2>Nada con ese nombre</h2><p>Probá con otra palabra: «firma», «clima», «NOTAM», «libro».</p>`;
+}
+
+/* ---- capas ---- */
+const apagadas = new Set();
+function capa(c, si) {
+  si ? apagadas.delete(c) : apagadas.add(c);
+  $("capas").querySelector(`[data-c=${c}]`).setAttribute("aria-pressed", si);
+  pintarCapas();
+}
+const pintarCapas = () => { for (const e of $("mundo").querySelectorAll("[class*='c-']")) e.classList.toggle("apagada", [...apagadas].some((c) => e.classList.contains("c-" + c))); };
+$("capas").innerHTML = Object.entries(CAPAS).map(([c, t]) => `<button data-c="${c}" aria-pressed="true">${simbolo(c)}${t}</button>`).join("");
+$("capas").onclick = (e) => { const b = e.target.closest("button"); if (b) capa(b.dataset.c, apagadas.has(b.dataset.c)); };
+
+/* ---- recorridos ---- */
+$("viajes").insertAdjacentHTML("beforeend", VIAJES.map((v) => `<button data-v="${v.id}">${v.nombre}</button>`).join(""));
+$("viajes").onclick = (e) => { const b = e.target.closest("button"); if (b) empezar(VIAJES.find((v) => v.id === b.dataset.v)); };
+function empezar(v) {
+  viaje = v; iPaso = 0; elegido = null;
+  for (const c of [...apagadas]) capa(c, true);
+  $("viajes").hidden = true; $("paso").hidden = false; if (vw < 900) lado(false);
+  history.replaceState(null, "", "#recorrido-" + v.id);
+  portadaLado(); pintarPaso(); requestAnimationFrame(() => { if (viaje !== v) return; medir(); verIds(v.pasos.map((p) => p[0])); if (vw < 620) pintarPaso(); });
+}
+function pintarPaso(desde) {
+  const p = viaje.pasos, id = p[iPaso][0];
+  $("hilos").innerHTML = p.slice(1).map(([b], i) => `<path class="tramo${i + 1 > iPaso ? " falta" : ""}" d="${curva(N[p[i][0]], N[b])}"/>`).join("");
+  elegido = id; marcar(new Set(p.map((x) => x[0])));
+  const fin = iPaso === p.length - 1;
+  $("paso").innerHTML = `<p aria-live="polite"><b>${viaje.nombre}: ${N[id].nombre}, ${iPaso + 1} de ${p.length}</b>${p[iPaso][1]}</p><button data-p="-1" ${iPaso ? "" : "disabled"}>Atrás</button><button class="sig" data-p="${fin ? 0 : 1}">${fin ? "Terminar" : "Siguiente"}</button>${fin ? "" : '<button data-p="0">Salir</button>'}`;
+  if (vw < 620) { const n = N[id], z = Math.max(k, .8); ir(z, vw / 2 - (n.x + 55) * z, vh / 2 - n.y * z); }
+  volarA(desde);
+}
+let vuela = 0;
+function volarA(desde) {
+  cancelAnimationFrame(vuela);
+  const n = N[viaje.pasos[iPaso][0]], poner = (x, y, r) => $("avion").innerHTML = `<g transform="translate(${x} ${y}) rotate(${r - 45}) scale(.33)"><g transform="translate(-52 -34)"><polygon points="83.13,0 42.09,41.03 0,38.56" fill="#fff" stroke="#0b0d10" stroke-width="4"/><polygon points="85.25,2.12 46.69,85.25 44.22,43.16" fill="#ff5bd2" stroke="#0b0d10" stroke-width="4"/></g></g>`;
+  if (desde == null || desde === iPaso) return poner(n.x, n.y, 90);
+  const c = $("hilos").children[Math.min(desde, iPaso)], L = c.getTotalLength(), ida = iPaso > desde, t0 = performance.now();
+  const en = (p) => { const s = (ida ? p : 1 - p) * L, a = c.getPointAtLength(s), b = c.getPointAtLength(Math.min(L, s + 1)), q = c.getPointAtLength(Math.max(0, s - 1)); poner(a.x, a.y, Math.atan2(b.y - q.y, b.x - q.x) * 180 / Math.PI + 90); };
+  if (quieto || document.hidden) return en(1);
+  const f = (t) => { const p = Math.min(1, (t - t0) / 900); en(p * p * (3 - 2 * p)); if (p < 1) vuela = requestAnimationFrame(f); };
+  vuela = requestAnimationFrame(f);
+}
+function cerrarViaje(todo = true) { cancelAnimationFrame(vuela); viaje = null; $("avion").innerHTML = ""; $("viajes").hidden = false; $("paso").hidden = true; if (todo) { soltar(); requestAnimationFrame(() => { medir(); verTodo(); }); } }
+$("paso").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const d = +b.dataset.p; if (!d) return cerrarViaje(); const antes = iPaso; iPaso += d; pintarPaso(antes); $("paso").querySelector(".sig").focus({ preventScroll: true }); };
+
+/* ---- costado ---- */
+const lado = (si) => { $("lado").classList.toggle("cerrada", !si); $("indice").setAttribute("aria-expanded", si); $("indice").textContent = si ? "Cerrar" : "Buscar"; };
+$("indice").onclick = () => { const si = $("lado").classList.contains("cerrada"); if (si) { $("buscar").value = ""; if (!elegido || viaje) portadaLado(); } lado(si); if (!si && elegido && !viaje) soltar(); };
+$("buscar").oninput = buscar;
+$("lado").onclick = (e) => {
+  const b = e.target.closest("[data-ir]"); if (b) { $("buscar").value = ""; return elegir(b.dataset.ir); }
+  if (e.target.closest("[data-volver]")) { soltar(); return verTodo(); }
+  const s = e.target.closest("[data-zona]"); if (s && !s.parentNode.open) { const z = ZONAS.find((z) => z.id === s.dataset.zona); encuadrar(z.x, z.y, z.x + z.w, z.y + z.h, false, 1.3); }
+};
+
+/* ---- mover y acercar ---- */
+const L = $("lienzo"), dedos = new Map(); let movio = 0, pellizco = 0;
+const punto = (e) => { const r = L.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+L.addEventListener("pointerdown", (e) => { if (e.target.closest("#zoom")) return; cancelAnimationFrame(cuadro); dedos.set(e.pointerId, punto(e)); movio = 0; pellizco = 0; });
+addEventListener("pointermove", (e) => {
+  const a = dedos.get(e.pointerId); if (!a) return; const b = punto(e);
+  movio += Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+  if (movio > 6) L.classList.add("lleva");
+  dedos.set(e.pointerId, b);
+  if (dedos.size === 1) { tx += b.x - a.x; ty += b.y - a.y; acotar(); ver(); }
+  else { const [p, q] = [...dedos.values()], d = Math.hypot(p.x - q.x, p.y - q.y); if (pellizco) acercar(d / pellizco, (p.x + q.x) / 2, (p.y + q.y) / 2, true); pellizco = d; }
+});
+const alzar = (e) => {
+  if (!dedos.delete(e.pointerId)) return; pellizco = 0; L.classList.remove("lleva");
+  if (e.type === "pointerup" && movio < 7 && !dedos.size) { const g = e.target.closest?.(".nudo"); if (g) elegir(g.dataset.id, vw < 620); else if (elegido && !viaje) { soltar(); if (innerWidth < 900) lado(false); } }
+};
+addEventListener("pointerup", alzar); addEventListener("pointercancel", alzar);
+L.addEventListener("wheel", (e) => { e.preventDefault(); const p = punto(e); if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= 40 && !e.deltaX) acercar(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), p.x, p.y, true); else { cancelAnimationFrame(cuadro); tx -= e.deltaX; ty -= e.deltaY; acotar(); ver(); } }, { passive: false });
+$("zoom").onclick = (e) => { const z = e.target.dataset.z; if (z === "0") verTodo(); else if (z) acercar(+z); };
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") { if (e.key === "Escape") { e.target.value = ""; buscar(); } else if (e.key === "Enter") $("detalle").querySelector("[data-ir]")?.click(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[e.key];
+  if (viaje && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const i = Math.max(0, Math.min(viaje.pasos.length - 1, iPaso + (e.key === "ArrowRight" ? 1 : -1))), a = iPaso; if (i !== a) { iPaso = i; pintarPaso(a); } }
+  else if (d && !e.target.closest("aside")) { tx += d[0]; ty += d[1]; acotar(); ver(); }
+  else if (e.key === "+" || e.key === "=") acercar(1.3); else if (e.key === "-") acercar(.77); else if (e.key === "0") verTodo();
+  else if (e.key === "/") { e.preventDefault(); lado(true); $("buscar").focus(); }
+  else if (e.key === "Escape") viaje ? cerrarViaje() : elegido && soltar();
+});
+
+/* ---- arranque ---- */
+const medir = () => { vw = L.clientWidth; vh = L.clientHeight; };
+let anchoArmado = 0;
+function rearmar() {
+  medir(); if (!vw || !vh) return;
+  if (anchoArmado === vw) return;
+  anchoArmado = vw; acomodar(); dibujar(); pintarCapas();
+  zoomTodo = Math.min(vw / ancho, vh / alto); verTodo(true);
+  if (viaje) { verIds(viaje.pasos.map((p) => p[0])); pintarPaso(); } else if (elegido) { hilosDe(N[elegido]); marcar(new Set([elegido, ...N[elegido].va, ...N[elegido].usa, ...N[elegido].viene, ...N[elegido].lousan])); }
+}
+portadaLado(); lado(innerWidth >= 900);
+const obs = new ResizeObserver(rearmar); obs.observe(L);
+const abrirHash = () => { const h = location.hash.slice(1); if (N[h]) elegir(h); else if (h.startsWith("recorrido-")) { const v = VIAJES.find((v) => "recorrido-" + v.id === h); if (v) empezar(v); } };
+rearmar(); abrirHash(); addEventListener("hashchange", abrirHash);
+}
+</script>
+</body>
+</html>
