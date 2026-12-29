@@ -109,6 +109,8 @@ const EXTRACTORES: Record<string, (f: Flight) => number> = {
   // **Con** los vuelos con instructor: la 61.620(a)(1)(iv) pide cinco horas "de vuelo
   // nocturno"; lo que exige como piloto al mando son los despegues y aterrizajes.
   nocturno: (f) => (f.pic_night_loc || 0) + (f.pic_night_tra || 0),
+  // También **con** los vuelos con instructor, por decisión de Federico (2026-12-29).
+  // El texto de la norma dice "como piloto al mando"; no filtrar esto sin preguntarle.
   aterrizajesNocturnos: (f) => nightLandingsOf(f),
 };
 

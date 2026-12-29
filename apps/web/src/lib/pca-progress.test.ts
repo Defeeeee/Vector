@@ -463,4 +463,10 @@ describe("PIC sin los vuelos con instructor (RAAC 61.120(c)(2)(i))", () => {
     expect(req(vuelos, "nocturno")).toBeCloseTo(1.5);
     expect(req([vuelo({ duration: 1.2, pic_night_loc: 1.2, purpose: "INST" })], "nocturno")).toBeCloseTo(1.2);
   });
+
+  /** Decisión de Federico (2026-12-29): cuentan todos, también los hechos con instructor. */
+  it("los aterrizajes nocturnos con instructor también cuentan", () => {
+    const noche = (purpose: string) => vuelo({ duration: 1, pic_night_loc: 1, landings: 3, purpose } as Partial<Flight>);
+    for (const f of ["INST", "ADAP", "READ"]) expect(req([noche(f)], "aterrizajesNocturnos")).toBe(3);
+  });
 });
