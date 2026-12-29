@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.65.0",
+    fecha: "2026-12-28",
+    titulo: "Tarifa y tasas de cada vuelo",
+    novedades: [
+      {
+        icono: "billetera",
+        titulo: "Un precio y unas tasas sólo para ese vuelo",
+        texto: "Si llevás tu saldo en pesos, al registrar o editar un vuelo podés ponerle su propia tarifa por hora y sumarle las tasas. Ves cuánto se descuenta antes de guardar, y el precio del avión no cambia. Además, editar un vuelo ya no le borra el descuento.",
+        href: "/dashboard/log-flight",
+        cta: "Registrar un vuelo",
+      },
+    ],
+  },
+  {
     version: "3.64.0",
     fecha: "2026-12-07",
     titulo: "Tu año en vuelo, renovado",

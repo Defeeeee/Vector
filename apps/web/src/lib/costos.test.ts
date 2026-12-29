@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Flight, Transaction } from "@/types";
-import { costoDeVuelo, costosPorVuelo, gastoDelMes, pesos, precioPorHoraDe, precioPorMes } from "./costos";
+import { cobroDelFormulario, cobroDelVuelo, costoDeVuelo, costosPorVuelo, gastoDelMes, importeEnCampo, leerPesos, pesos, precioPorHoraDe, precioPorMes } from "./costos";
 
 const vuelo = (id: string, date = "2026-08-01", duration = 1): Flight =>
   ({ id, user_id: "u", date, route: "SADM SADM", landings: 1, duration,
@@ -149,5 +149,54 @@ describe("precioPorMes", () => {
   it("ignora los vuelos de duración cero", () => {
     const f = [vuelo("z", "2026-08-01", 0)];
     expect(precioPorMes(f, costosPorVuelo([cobro("z", 1000)]))).toEqual([]);
+  });
+});
+
+describe("la tarifa y las tasas de un vuelo (migración 063)", () => {
+  it("lee los importes como se escriben acá", () => {
+    expect(leerPesos("185.000")).toBe(185000);
+    expect(leerPesos("$ 1.185.000,50")).toBe(1185000.5);
+    expect(leerPesos("185000")).toBe(185000);
+    expect(leerPesos("12,5")).toBe(12.5);
+    expect(leerPesos("0")).toBe(0);
+  });
+
+  it("vacío no es lo mismo que no entenderlo", () => {
+    expect(leerPesos("  ")).toBeNull();
+    for (const malo of ["abc", "-5", "18.50.0", "1,234,567", "185.0000", "9999999999"]) expect(leerPesos(malo)).toBeUndefined();
+  });
+
+  it("lo guardado vuelve al campo y se lee igual", () => {
+    expect(importeEnCampo(185000)).toBe("185.000");
+    expect(importeEnCampo(null)).toBe("");
+    for (const n of [0, 900, 185000, 1185000.5, 12.25]) expect(leerPesos(importeEnCampo(n))).toBe(n);
+  });
+
+  // Los mismos casos que `apps/api/test_cobros.py`, que es donde se cobra.
+  it("hace la misma cuenta que el backend", () => {
+    expect(cobroDelVuelo({ horas: 1.5 }, 100000)).toBe(150000);
+    expect(cobroDelVuelo({ horas: 1.5, tarifa: 80000 }, 100000)).toBe(120000);
+    expect(cobroDelVuelo({ horas: 1.5, tarifa: 0 }, 100000)).toBe(0);
+    expect(cobroDelVuelo({ horas: 1.5, tasas: 12000 }, null)).toBe(12000);
+    expect(cobroDelVuelo({ horas: 1.5, tasas: 12000, descuento: { tipo: "percent", monto: 100 } }, 100000)).toBe(12000);
+    expect(cobroDelVuelo({ horas: 1.5, tarifa: 80000, tasas: 5000, descuento: { tipo: "value", monto: 20000 } }, 100000)).toBe(105000);
+  });
+
+  it("del formulario: lo ausente no se manda, lo vacío va en null y lo ilegible es un error", () => {
+    const fd = new FormData();
+    expect(cobroDelFormulario(fd)).toEqual({ campos: {} });
+    fd.set("tarifa_hora", "");
+    fd.set("tasas", "12.000");
+    expect(cobroDelFormulario(fd)).toEqual({ campos: { tarifa_hora: null, tasas: 12000 } });
+    fd.set("tasas", "doce mil");
+    expect(cobroDelFormulario(fd)).toHaveProperty("error");
+  });
+
+  it("las tasas son gasto, pero no precio de la hora", () => {
+    const f = { ...vuelo("f1", "2026-08-03", 2), tasas: 30000 };
+    const costos = costosPorVuelo([cobro("f1", 230000)]);
+    expect(precioPorHoraDe(f, costos)).toBe(100000);
+    expect(precioPorMes([f], costos)[0].porHora).toBe(100000);
+    expect(gastoDelMes([f], costos, "2026-08").pesos).toBe(230000);
   });
 });

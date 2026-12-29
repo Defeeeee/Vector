@@ -14,7 +14,8 @@ import Link from "next/link";
 import { calculateFlightDuration } from "@/lib/utils";
 import { splitRoute } from "@/lib/route";
 import { horasDeLaFila } from "@/lib/simulador";
-import { pesos } from "@/lib/costos";
+import { importeEnCampo, pesos } from "@/lib/costos";
+import CamposDeCobro from "@/components/dashboard/CamposDeCobro";
 import { AUTORIDADES_CAD } from "@/lib/cad";
 import { pendienteDeDdjj } from "@/lib/cad";
 
@@ -71,6 +72,8 @@ interface FlightCardProps {
   costo?: number | null;
   /** Alumno piloto: no lleva libro de vuelo, así que no se le ofrece "cerrar la hoja". */
   alumno?: boolean;
+  /** Modo saldo: al editar se le puede poner su tarifa y sus tasas (migración 063). */
+  conSaldo?: boolean;
   /** Cuándo rindió la PPA: los vuelos anteriores se marcan "de alumno". Ver `lib/licencias.ts`. */
   fechaPpa?: string | null;
   /** Abrir ya en edición y traerlo a la vista: viene de "Corregir" en Pasar al CAD (`?editar=`). */
@@ -81,7 +84,7 @@ interface FlightCardProps {
   certificantes?: CertificanteBreve[];
 }
 
-export default function FlightCard({ flight, aircraft, allAircraft, costo = null, alumno = false, fechaPpa = null, editarAlAbrir = false, verAlAbrir = false, certificantes = [] }: FlightCardProps) {
+export default function FlightCard({ flight, aircraft, allAircraft, costo = null, alumno = false, conSaldo = false, fechaPpa = null, editarAlAbrir = false, verAlAbrir = false, certificantes = [] }: FlightCardProps) {
   const [isOpen, setIsOpen] = useState(verAlAbrir);
   const [isEditing, setIsEditing] = useState(editarAlAbrir);
   const raiz = useRef<HTMLDivElement>(null);
@@ -145,6 +148,9 @@ export default function FlightCard({ flight, aircraft, allAircraft, costo = null
   const [takeoffTime, setTakeoffTime] = useState(new Date(flight.takeoff).toISOString().substring(11, 16));
   const [landingTime, setLandingTime] = useState(new Date(flight.landing).toISOString().substring(11, 16));
   const [duration, setDuration] = useState(flight.duration.toString());
+  const [avionEditado, setAvionEditado] = useState(flight.aircraft_id ?? "");
+  const [tarifa, setTarifa] = useState(importeEnCampo(flight.tarifa_hora));
+  const [tasas, setTasas] = useState(importeEnCampo(flight.tasas));
 
   useEffect(() => {
     if (isEditing && takeoffTime && landingTime) {
@@ -203,7 +209,7 @@ export default function FlightCard({ flight, aircraft, allAircraft, costo = null
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 md:gap-y-8">
              <EditField label="Aircraft">
-              <select name="aircraft_id" defaultValue={flight.aircraft_id} className="w-full bg-transparent border-b border-zinc-300 dark:border-zinc-700 py-2 text-sm md:text-base text-zinc-900 dark:text-white outline-none focus:border-zinc-900 dark:focus:border-white transition-all font-bold">
+              <select name="aircraft_id" value={avionEditado} onChange={(e) => setAvionEditado(e.target.value)} className="w-full bg-transparent border-b border-zinc-300 dark:border-zinc-700 py-2 text-sm md:text-base text-zinc-900 dark:text-white outline-none focus:border-zinc-900 dark:focus:border-white transition-all font-bold">
                 {allAircraft.map(ac => <option key={ac.id} value={ac.id} className="dark:bg-zinc-900">{ac.registration} ({ac.type})</option>)}
               </select>
             </EditField>
@@ -232,6 +238,25 @@ export default function FlightCard({ flight, aircraft, allAircraft, costo = null
               </>
             )}
           </div>
+
+          {/* Lo traído del CAD nunca cobra (migración 030): no se ofrece un precio que no haría nada. */}
+          {conSaldo && !flight.traido_del_cad && (
+            <div className="space-y-4 md:space-y-6 pt-4 border-t border-zinc-200 dark:border-white/10">
+              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Costo de este vuelo</p>
+              <CamposDeCobro
+                variante="tarjeta"
+                tarifa={tarifa}
+                tasas={tasas}
+                alCambiarTarifa={setTarifa}
+                alCambiarTasas={setTasas}
+                horas={parseFloat(duration) || 0}
+                costoDelAvion={allAircraft.find((a) => a.id === avionEditado)?.cost_per_hour ?? 0}
+                descuento={{ tipo: flight.discount_type, monto: flight.discount_amount }}
+                simulador={Boolean(allAircraft.find((a) => a.id === avionEditado)?.is_simulator)}
+                cobrado={costo}
+              />
+            </div>
+          )}
 
           <div className="space-y-4 md:space-y-6 pt-4 border-t border-zinc-200 dark:border-white/10">
             <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Desglose</p>
@@ -424,7 +449,11 @@ export default function FlightCard({ flight, aircraft, allAircraft, costo = null
                 {costo !== null && costo > 0 && (
                   <DetailItem
                     label="Costo"
-                    value={`${pesos(costo)}${flight.duration ? ` · ${pesos(costo / flight.duration)}/h` : ""}`}
+                    value={[
+                      pesos(costo),
+                      flight.duration && costo > (flight.tasas ?? 0) ? `${pesos((costo - (flight.tasas ?? 0)) / flight.duration)}/h` : null,
+                      flight.tasas ? `${pesos(flight.tasas)} de tasas` : null,
+                    ].filter(Boolean).join(" · ")}
                   />
                 )}
               </div>

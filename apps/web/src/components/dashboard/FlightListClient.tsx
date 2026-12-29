@@ -17,6 +17,8 @@ interface FlightListClientProps {
   /** Lo cobrado por vuelo, por `flight_id`. Vacío en modo `packs`. Ver `lib/costos.ts`. */
   costos?: Map<string, number>;
   alumno?: boolean;
+  /** Modo saldo: al editar un vuelo se le puede poner su tarifa y sus tasas. */
+  conSaldo?: boolean;
   fechaPpa?: string | null;
   /** Las personas con firma guardada (migración 048). */
   certificantes?: CertificanteBreve[];
@@ -31,7 +33,7 @@ const MONTH_NAMES = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
 ];
 
-export default function FlightListClient({ flights, aircraft, costos = new Map(), alumno = false, fechaPpa = null, editar, ver, certificantes = [] }: FlightListClientProps) {
+export default function FlightListClient({ flights, aircraft, costos = new Map(), alumno = false, fechaPpa = null, editar, ver, certificantes = [], conSaldo = false }: FlightListClientProps) {
   const [filtros, setFiltros] = useState<FiltrosVuelo>({});
   const [abierto, setAbierto] = useState(false);
   // Elegir varios vuelos para ponerles la autoridad certificante de una vez (3.17.0).
@@ -264,6 +266,7 @@ export default function FlightListClient({ flights, aircraft, costos = new Map()
                         allAircraft={aircraft}
                         costo={costos.get(flight.id) ?? null}
                         alumno={alumno}
+                        conSaldo={conSaldo}
                         fechaPpa={fechaPpa}
                         editarAlAbrir={flight.id === editar}
                         verAlAbrir={flight.id === ver}

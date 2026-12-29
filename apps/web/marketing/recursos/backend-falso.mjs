@@ -14,9 +14,9 @@ const dia = (n) => new Date(hoy.getTime() - n * 86400000).toISOString().slice(0,
 const SIN_VUELOS = process.env.ALTA === "4";
 // La cuenta de prueba para entrar por /login (sólo existe acá; el backend real no la conoce).
 export const CUENTA_DE_PRUEBA = { email: "lucia@vector.test", clave: "piloto-de-prueba" };
-const perfil = { id: "u1", first_name: "Lucía", last_name: "Ferrari", license_type: process.env.LICENCIA || "PPA", tracking_mode: "packs", whatsapp_phone: "5491100000000", licencia_numero: "12345678", fecha_ppa: null };
+const perfil = { id: "u1", first_name: "Lucía", last_name: "Ferrari", license_type: process.env.LICENCIA || "PPA", tracking_mode: process.env.MODO === "saldo" ? "balance" : "packs", whatsapp_phone: "5491100000000", licencia_numero: "12345678", fecha_ppa: null };
 const aviones = [
-  { id: "a1", user_id: "u1", registration: "LV-ABC", icao: "C152", type: "Cessna 152", type_acft: "MONT-T", is_simulator: false,
+  { id: "a1", user_id: "u1", cost_per_hour: process.env.MODO === "saldo" ? 185000 : 0, registration: "LV-ABC", icao: "C152", type: "Cessna 152", type_acft: "MONT-T", is_simulator: false,
     cruise_tas_kt: 95, fuel_burn_lph: 24, fuel_capacity_l: 92,
     plan_vuelo: { estela: "L", equipo: "SDGZ", vigilancia: "C", nav: "ABAS", opr: "AEROCLUB ARGENTINO", per: "A", colorMarcas: "BLANCO Y ROJO", elt: true } },
   { id: "a2", user_id: "u1", registration: "LV-XYZ", icao: "PA11", type: "Piper PA-11", type_acft: "MONT-T", is_simulator: false },
@@ -57,7 +57,16 @@ const dashboard = {
     { id: "d2", user_id: "u1", kind: "licencia", blocking: "nada", name: "Licencia PPA", expiry_date: null },
     { id: "d3", user_id: "u1", kind: "repaso_vuelo", blocking: "bloquea", name: "Repaso de vuelo", expiry_date: "2027-08-20" },
   ],
-  transactions: [], balance: 0, unavailable: [],
+  // `MODO=saldo`: un cobro por vuelo, con la cuenta del backend (`services/cobros.py`).
+  get transactions() {
+    if (process.env.MODO !== "saldo") return [];
+    return vuelos.map((f) => {
+      const bruto = f.duration * (f.tarifa_hora ?? aviones.find((a) => a.id === f.aircraft_id)?.cost_per_hour ?? 0);
+      const desc = f.discount_type === "value" ? f.discount_amount : f.discount_type === "percent" ? (bruto * f.discount_amount) / 100 : 0;
+      return { id: `t-${f.id}`, user_id: "u1", flight_id: f.id, type: "charge", created_at: `${f.date}T12:00:00Z`, amount: -(Math.max(0, bruto - desc) + (f.tasas ?? 0)) };
+    });
+  },
+  balance: 0, unavailable: [],
   audit_summary: { critical: 0, warning: 0, suppressed: 0, open_total: 0 },
 };
 // Los libros, en memoria: el alta crea "Mi libro" con las horas de antes.

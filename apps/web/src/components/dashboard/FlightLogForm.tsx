@@ -25,6 +25,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import AirportResolver from "./AirportResolver";
 import StyledSelect from "./StyledSelect";
+import CamposDeCobro from "./CamposDeCobro";
+import { cobroDelFormulario } from "@/lib/costos";
 import TimeAllocator, { TimeCategory } from "./TimeAllocator";
 import { useAnacBreakdown } from "@/hooks/useAnacBreakdown";
 import { splitRoute } from "@/lib/route";
@@ -143,6 +145,8 @@ interface FlightLogFormProps {
    * cargarlo también en el CAD al guardar. Sin cuenta conectada no se muestra nada.
    */
   cadConectado?: boolean;
+  /** Modo saldo: se ofrecen la tarifa y las tasas de este vuelo (migración 063). */
+  conSaldo?: boolean;
 }
 
 /** Lo último que eligió el piloto en "Cargarlo también en tu CAD", en este navegador. */
@@ -179,7 +183,7 @@ function isValidCode(code: string, airport: AirportRef | null): boolean {
   return cleaned.length === 4 && /^[A-Z0-9]+$/.test(cleaned);
 }
 
-export default function FlightLogForm({ aircraft, logbooks = [], initialData, redirectTo, planVueloId, autoridades = {}, certificantes = [], cadConectado = false }: FlightLogFormProps) {
+export default function FlightLogForm({ aircraft, logbooks = [], initialData, redirectTo, planVueloId, autoridades = {}, certificantes = [], cadConectado = false, conSaldo = false }: FlightLogFormProps) {
   const router = useRouter();
   const { notificar } = useAvisos();
   const [isPending, setIsPending] = useState(false);
@@ -212,6 +216,8 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
   const [discountAmount, setDiscountAmount] = useState(
     initialData?.discount_amount ? String(initialData.discount_amount) : ""
   );
+  const [tarifa, setTarifa] = useState("");
+  const [tasas, setTasas] = useState("");
   const [purpose, setPurpose] = useState(initialData?.purpose || "VP");
 
   /** null = follow origin/destination; set once the pilot overrides the toggle. */
@@ -402,6 +408,13 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
       }
     }
 
+    // Antes de mandarlo: sin señal, el error aparecería recién al volver la red.
+    const cobro = cobroDelFormulario(formData);
+    if ("error" in cobro) {
+      setError(cobro.error);
+      return;
+    }
+
     // El CAD pide la autoridad y su nombre en cada vuelo: sin ellos no se puede cargar.
     const vaAlCad = cadConectado && alCad;
     if (vaAlCad && (!autoridadId || !autoridadNombre.trim())) {
@@ -535,7 +548,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
             {guardadoEnElTelefono.alCad && " Para tu CAD, pasalo después desde Pasar al CAD."}
           </p>
           <div className="flex gap-5 pt-1">
-            <button type="button" className="text-xs font-bold text-aviation-cyan hover:underline" onClick={() => { claveRef.current = null; setGuardadoEnElTelefono(null); }}>
+            <button type="button" className="text-xs font-bold text-aviation-cyan hover:underline" onClick={() => { claveRef.current = null; setTarifa(""); setTasas(""); setGuardadoEnElTelefono(null); }}>
               Cargar otro vuelo
             </button>
             <button type="button" className="text-xs font-bold text-zinc-300 hover:underline" onClick={() => router.push(redirectTo || "/dashboard/history")}>
@@ -1042,12 +1055,26 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
               04 when sections 02 and 03 merged into the slide-over. */}
           <div className="space-y-4 pt-6 border-t border-zinc-200 dark:border-white/10 max-lg:order-3 max-lg:pt-0 max-lg:border-t-0 max-lg:space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400 max-lg:eyebrow">03. Descuento aplicado</p>
-              <Percent className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+              <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400 max-lg:eyebrow">{conSaldo ? "03. Costo de este vuelo" : "03. Descuento aplicado"}</p>
+              {!conSaldo && <Percent className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />}
             </div>
             {/* Stacked, not two-up: this block now lives inside a half-width
                 column, where two fields side by side would be ~150px each. */}
-            <div className="grid grid-cols-1 gap-y-6">
+            <div className="grid grid-cols-1 gap-y-6 max-lg:gap-y-2">
+              {conSaldo && (
+                <CamposDeCobro
+                  variante="formulario"
+                  tarifa={tarifa}
+                  tasas={tasas}
+                  alCambiarTarifa={setTarifa}
+                  alCambiarTasas={setTasas}
+                  horas={duracionAGuardar}
+                  costoDelAvion={aircraftId ? aircraft.find((a) => a.id === aircraftId)?.cost_per_hour ?? 0 : undefined}
+                  descuento={{ tipo: discountType, monto: parseFloat(discountAmount) || 0 }}
+                  simulador={esSimulador}
+                  claseCampo={TARJETA_CAMPO}
+                />
+              )}
               <LedgerField label="Tipo de descuento" className={TARJETA_CAMPO}>
                 <StyledSelect
                   name="discount_type"

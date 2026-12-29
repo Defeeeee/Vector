@@ -202,7 +202,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
           hito={hito}
         />
       )}
-      <FlightListClient flights={sortedFlights} aircraft={aircraft} costos={costos} alumno={esAlumno(profile?.license_type)} fechaPpa={profile?.fecha_ppa ?? null} editar={editar} ver={ver} certificantes={certificantes} />
+      <FlightListClient flights={sortedFlights} aircraft={aircraft} costos={costos} alumno={esAlumno(profile?.license_type)} fechaPpa={profile?.fecha_ppa ?? null} editar={editar} ver={ver} certificantes={certificantes} conSaldo={profile?.tracking_mode === "balance"} />
     </div>
   );
 }

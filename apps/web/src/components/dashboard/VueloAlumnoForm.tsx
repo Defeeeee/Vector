@@ -9,6 +9,8 @@ import type { FlightPrefill } from "@/lib/prefill";
 import { addAircraft, logFlight } from "@/actions/flight";
 import { calculateFlightDuration } from "@/lib/utils";
 import { aLocal, aUtc } from "@/lib/horarios";
+import CamposDeCobro from "@/components/dashboard/CamposDeCobro";
+import { cobroDelFormulario } from "@/lib/costos";
 import SugerenciaAdsb from "@/components/dashboard/SugerenciaAdsb";
 import { useAvisos } from "@/components/dashboard/Avisos";
 import { camposDeFormData, agregar, nuevaClave, sePuedeEncolar, type EntradaCola } from "@/lib/cola-sin-senal";
@@ -66,12 +68,15 @@ export default function VueloAlumnoForm({
   todayIso,
   inicial,
   planVueloId,
+  conSaldo = false,
 }: {
   aircraft: Aircraft[];
   todayIso: string;
   /** Lo que viene de un plan de vuelo ya volado (`lib/plan-cierre.ts`): avión, ruta y fecha. */
   inicial?: FlightPrefill;
   planVueloId?: string;
+  /** Modo saldo: se ofrecen la tarifa y las tasas de este vuelo (migración 063). */
+  conSaldo?: boolean;
 }) {
   const router = useRouter();
   const { notificar } = useAvisos();
@@ -95,6 +100,9 @@ export default function VueloAlumnoForm({
   const [tipo, setTipo] = useState<"local" | "travesia">(origenInicial && destinoInicial && origenInicial !== destinoInicial ? "travesia" : "local");
   const [desde, setDesde] = useState(origenInicial ?? "");
   const [hasta, setHasta] = useState(origenInicial !== destinoInicial ? (destinoInicial ?? "") : "");
+
+  const [tarifa, setTarifa] = useState("");
+  const [tasas, setTasas] = useState("");
 
   // Alta rápida de un avión, sin ir al Hangar.
   const [agregando, setAgregando] = useState(aviones.length === 0);
@@ -162,6 +170,13 @@ export default function VueloAlumnoForm({
     if (tipo === "local" && origen && !CODIGO.test(origen)) {
       return setError("El aeródromo va con su código, por ejemplo SADF. También podés dejarlo vacío.");
     }
+    const importes = new FormData();
+    if (conSaldo) {
+      importes.set("tarifa_hora", tarifa);
+      importes.set("tasas", tasas);
+    }
+    const cobro = cobroDelFormulario(importes);
+    if ("error" in cobro) return setError(cobro.error);
     const ruta = tipo === "travesia" ? `${origen} ${destino}` : origen ? `${origen} ${origen}` : "LOCAL";
     const columna = `pic_${momento === "dia" ? "day" : "night"}_${tipo === "travesia" ? "tra" : "loc"}`;
 
@@ -176,6 +191,7 @@ export default function VueloAlumnoForm({
       fd.set("route", ruta);
       fd.set("purpose", conInstructor === "si" ? "INST" : "ENT");
       fd.set(columna, horas.toFixed(1));
+      importes.forEach((valor, nombre) => fd.set(nombre, valor));
       if (planVueloId) fd.set("plan_vuelo_id", planVueloId);
       // Sin señal el pedido espera en el teléfono y se reintenta con esta clave (migración 058).
       claveRef.current ??= nuevaClave();
@@ -370,12 +386,24 @@ export default function VueloAlumnoForm({
         ))}
       </div>
 
+      {conSaldo && (
+        <CamposDeCobro
+          variante="alumno"
+          tarifa={tarifa}
+          tasas={tasas}
+          alCambiarTarifa={setTarifa}
+          alCambiarTasas={setTasas}
+          horas={horas}
+          costoDelAvion={avionId ? aviones.find((a) => a.id === avionId)?.cost_per_hour ?? 0 : undefined}
+        />
+      )}
+
       {guardadoEnElTelefono && (
         <div role="status" className="border-y border-amber-500/30 bg-amber-500/[0.06] py-4 space-y-2">
           <p className="text-sm font-bold text-white">Guardado en el teléfono: se carga solo cuando vuelva la señal</p>
           <p className="text-[13px] text-zinc-400">{guardadoEnElTelefono}. Hasta que se cargue no figura en tu bitácora; el aviso queda en el inicio y en la Bitácora.</p>
           <div className="flex gap-5 pt-1">
-            <button type="button" className="text-xs font-bold text-aviation-cyan hover:underline" onClick={() => { claveRef.current = null; setGuardadoEnElTelefono(null); }}>
+            <button type="button" className="text-xs font-bold text-aviation-cyan hover:underline" onClick={() => { claveRef.current = null; setTarifa(""); setTasas(""); setGuardadoEnElTelefono(null); }}>
               Cargar otro vuelo
             </button>
             <button type="button" className="text-xs font-bold text-zinc-300 hover:underline" onClick={() => router.push("/dashboard/history")}>

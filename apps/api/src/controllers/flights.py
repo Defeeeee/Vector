@@ -6,7 +6,7 @@ from uuid import UUID
 from datetime import datetime, timezone
 from src.models.flight import Flight, FlightCreate, FlightUpdate
 from src.auth.guards import auth_guard
-from src.services import audit_engine, certificantes, derived_expiries
+from src.services import audit_engine, certificantes, cobros, derived_expiries
 
 #: Lo que un vuelo guarda sólo para el libro en papel (migración 020): cambiarlo no
 #: toca el cobro, la auditoría ni los vencimientos derivados.
@@ -141,7 +141,9 @@ class FlightsController(Controller):
         route: str,
         discount_type: Optional[str],
         discount_amount: Optional[float],
-        supabase_client: Client
+        supabase_client: Client,
+        tarifa_hora: Optional[float] = None,
+        tasas: Optional[float] = None,
     ) -> None:
         # 1. Check user tracking mode
         profile_query = supabase_client.table("profiles").select("tracking_mode").eq("id", user_id).execute()
@@ -159,21 +161,19 @@ class FlightsController(Controller):
             if acft_query.data:
                 cost_per_hour = float(acft_query.data[0].get("cost_per_hour") or 0.0)
 
-        # 3. Calculate gross cost
-        gross_cost = duration * cost_per_hour
+        # 3. La tarifa y las tasas del vuelo (migración 063) y el descuento, en un solo lugar.
+        net_cost = cobros.cobro_del_vuelo(
+            {
+                "duration": duration,
+                "tarifa_hora": tarifa_hora,
+                "tasas": tasas,
+                "discount_type": discount_type,
+                "discount_amount": discount_amount,
+            },
+            cost_per_hour,
+        )
 
-        # 4. Calculate discount
-        discount = 0.0
-        d_amount = float(discount_amount or 0.0)
-        if discount_type == "value":
-            discount = d_amount
-        elif discount_type == "percent":
-            discount = gross_cost * (d_amount / 100.0)
-
-        # 5. Calculate net cost
-        net_cost = max(0.0, gross_cost - discount)
-
-        # 6. Check if transaction already exists for this flight
+        # 4. Check if transaction already exists for this flight
         tx_query = supabase_client.table("transactions").select("id").eq("flight_id", flight_id).execute()
         
         tx_data = {
@@ -311,7 +311,9 @@ class FlightsController(Controller):
                 route=flight_obj.route,
                 discount_type=flight_obj.discount_type,
                 discount_amount=flight_obj.discount_amount,
-                supabase_client=supabase_client
+                supabase_client=supabase_client,
+                tarifa_hora=flight_obj.tarifa_hora,
+                tasas=flight_obj.tasas,
             )
 
         self._refresh_audit(str(flight_obj.user_id), supabase_client)
@@ -365,7 +367,9 @@ class FlightsController(Controller):
                 route=flight_obj.route,
                 discount_type=flight_obj.discount_type,
                 discount_amount=flight_obj.discount_amount,
-                supabase_client=supabase_client
+                supabase_client=supabase_client,
+                tarifa_hora=flight_obj.tarifa_hora,
+                tasas=flight_obj.tasas,
             )
 
         self._refresh_audit(str(flight_obj.user_id), supabase_client)

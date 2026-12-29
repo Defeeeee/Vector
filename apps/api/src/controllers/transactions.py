@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Tuple
 from uuid import UUID
 from src.models.transaction import Transaction, TransactionCreate
 from src.auth.guards import auth_guard
+from src.services import cobros
 
 class TransactionsController(Controller):
     path = "/transactions"
@@ -116,7 +117,7 @@ class TransactionsController(Controller):
         """
         Los cobros que habría que grabar, y su total.
 
-        **Se saltean los vuelos cuya aeronave no tiene precio cargado.** Un cobro en
+        **Se saltean los vuelos sin precio: ni el suyo, ni el de la aeronave.** Un cobro en
         cero no aporta nada —la bitácora lo trata como "no sé" igual, ver
         `src/lib/costos.ts`— y además ensuciaría el listado de transacciones con
         decenas de líneas en $0.
@@ -127,7 +128,7 @@ class TransactionsController(Controller):
         """
         vuelos = (
             supabase_client.table("flights")
-            .select("id, duration, route, aircraft_id, discount_type, discount_amount")
+            .select("id, duration, route, aircraft_id, discount_type, discount_amount, tarifa_hora, tasas")
             .eq("user_id", user_id).execute()
         ).data or []
         if not vuelos:
@@ -157,21 +158,9 @@ class TransactionsController(Controller):
                 continue
             precio = precios.get(v.get("aircraft_id") or "", 0.0)
             duracion = float(v.get("duration") or 0.0)
-            bruto = duracion * precio
-            if bruto <= 0:
-                continue
-
-            # Mismo descuento que `_sync_flight_transaction`, para que un vuelo
-            # reconstruido y uno cobrado en su momento den lo mismo.
-            monto_desc = float(v.get("discount_amount") or 0.0)
-            if v.get("discount_type") == "value":
-                descuento = monto_desc
-            elif v.get("discount_type") == "percent":
-                descuento = bruto * (monto_desc / 100.0)
-            else:
-                descuento = 0.0
-
-            neto = max(0.0, bruto - descuento)
+            # La misma cuenta que al guardar el vuelo, para que uno reconstruido y uno
+            # cobrado en su momento den lo mismo.
+            neto = cobros.cobro_del_vuelo(v, precio)
             if neto <= 0:
                 continue
 

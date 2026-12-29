@@ -35,6 +35,10 @@ class Flight(BaseModel):
     # Discount columns
     discount_type: Optional[str] = None
     discount_amount: Optional[float] = None
+    #: La tarifa por hora y las tasas de este vuelo, en pesos (migración 063). Sin tarifa
+    #: propia (null) se cobra la del avión; 0 es una hora que no se cobra.
+    tarifa_hora: Optional[float] = None
+    tasas: Optional[float] = None
     purpose: str = "VP"
     #: Free-text note, as the paper ANAC logbook's observations column.
     remarks: Optional[str] = None
@@ -93,6 +97,9 @@ class FlightCreate(BaseModel):
     
     discount_type: Optional[str] = None
     discount_amount: Optional[float] = None
+    #: Migración 063. Null: la tarifa del avión, y sin tasas.
+    tarifa_hora: Optional[float] = Field(default=None, ge=0, le=1e9, allow_inf_nan=False)
+    tasas: Optional[float] = Field(default=None, ge=0, le=1e9, allow_inf_nan=False)
     purpose: str = "VP"
     remarks: Optional[str] = None
     cierra_hoja: bool = False
@@ -140,6 +147,9 @@ class FlightUpdate(BaseModel):
     
     discount_type: Optional[str] = None
     discount_amount: Optional[float] = None
+    #: Migración 063. Null: la tarifa del avión, y sin tasas.
+    tarifa_hora: Optional[float] = Field(default=None, ge=0, le=1e9, allow_inf_nan=False)
+    tasas: Optional[float] = Field(default=None, ge=0, le=1e9, allow_inf_nan=False)
     purpose: Optional[str] = None
     cierra_hoja: Optional[bool] = None
     #: El id del vuelo en el CAD de ANAC (migración 029). La hora la pone el servidor.

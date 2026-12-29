@@ -50,6 +50,11 @@ export interface Flight {
 
   discount_type?: 'value' | 'percent';
   discount_amount?: number;
+  /** La tarifa por hora y las tasas de este vuelo (migración 063). Null: la tarifa del avión, y sin tasas. */
+  tarifa_hora?: number | null;
+  tasas?: number | null;
+  /** Traído del CAD (migración 030): nunca genera cobro. */
+  traido_del_cad?: boolean;
   purpose: string;
   /** Free-text note, as the paper ANAC logbook's observations column. */
   remarks?: string;

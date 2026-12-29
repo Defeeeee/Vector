@@ -40,7 +40,7 @@ async function getData() {
 
   const certificantes: CertificanteBreve[] = certificantesRes.ok ? await certificantesRes.json().catch(() => []) : [];
 
-  return { aircraft, logbooks, alumno: esAlumno(perfiles[0]?.license_type), autoridades: autoridadesPorFinalidad(recientes), certificantes };
+  return { aircraft, logbooks, alumno: esAlumno(perfiles[0]?.license_type), conSaldo: perfiles[0]?.tracking_mode === "balance", autoridades: autoridadesPorFinalidad(recientes), certificantes };
 }
 
 interface PageProps {
@@ -53,7 +53,7 @@ export default async function LogFlightPage({ searchParams }: PageProps) {
   // de iOS. Ver `src/lib/prefill.ts`.
   const { initialData: prefillData, planVueloId } = parsePrefill(resolvedParams);
 
-  const [{ aircraft, logbooks, alumno, autoridades, certificantes }, conexionCad] = await Promise.all([getData(), estadoConexionCad()]);
+  const [{ aircraft, logbooks, alumno, conSaldo, autoridades, certificantes }, conexionCad] = await Promise.all([getData(), estadoConexionCad()]);
   // "Cargarlo también en tu CAD" sólo con la cuenta de ANAC conectada y andando.
   const cadConectado = !!conexionCad?.disponible && conexionCad.conectado && conexionCad.estado === "ok";
 
@@ -86,7 +86,7 @@ export default async function LogFlightPage({ searchParams }: PageProps) {
       {/* El alumno no tiene libro de vuelo: fecha, horarios, aterrizajes y avión, sin
           desglose ANAC ni finalidad (ver `VueloAlumnoForm`). Puede agregar el avión ahí. */}
       {alumno ? (
-        <VueloAlumnoForm aircraft={aircraft} todayIso={new Date().toISOString().slice(0, 10)} inicial={prefillData} planVueloId={planVueloId} />
+        <VueloAlumnoForm aircraft={aircraft} todayIso={new Date().toISOString().slice(0, 10)} inicial={prefillData} planVueloId={planVueloId} conSaldo={conSaldo} />
       ) : aircraft.length === 0 ? (
         <SinAeronaves />
       ) : (
@@ -103,6 +103,7 @@ export default async function LogFlightPage({ searchParams }: PageProps) {
             autoridades={autoridades}
             certificantes={certificantes}
             cadConectado={cadConectado}
+            conSaldo={conSaldo}
             /*
               Antes de esto, `logFlight` redirigía sola con `push`, así que volver
               atrás desde `/dashboard/history` reabría este mismo formulario vacío.

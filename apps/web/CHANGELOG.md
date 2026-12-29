@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.65.0 — Tarifa y tasas de cada vuelo
+
+_28 de diciembre de 2026_
+
+- **Un precio y unas tasas sólo para ese vuelo** — Si llevás tu saldo en pesos, al registrar o editar un vuelo podés ponerle su propia tarifa por hora y sumarle las tasas. Ves cuánto se descuenta antes de guardar, y el precio del avión no cambia. Además, editar un vuelo ya no le borra el descuento.
+
 ## v3.64.0 — Tu año en vuelo, renovado
 
 _7 de diciembre de 2026_

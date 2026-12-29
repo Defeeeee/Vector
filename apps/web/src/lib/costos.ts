@@ -90,6 +90,64 @@ export function gastoDelMes(
 }
 
 /**
+ * Un importe escrito a mano: "185.000", "$ 185000", "1.500,50".
+ *
+ * `null` es vacío y `undefined` es que no se entiende. **"185.000" son ciento ochenta y cinco
+ * mil**: un `<input type="number">` lo tomaría como 185, y por eso los campos son de texto.
+ */
+export function leerPesos(texto: string | null | undefined): number | null | undefined {
+  const t = (texto ?? "").replace(/[$\s]/g, "");
+  if (!t) return null;
+  let limpio: string;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) limpio = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d+([.,]\d{1,2})?$/.test(t)) limpio = t.replace(",", ".");
+  else return undefined;
+  const n = Number(limpio);
+  return n <= TOPE_IMPORTE ? n : undefined;
+}
+
+/** El mismo tope que el backend (`models/flight.py`). */
+const TOPE_IMPORTE = 1e9;
+
+/** Un importe guardado, como se escribe en el campo: 185000 → "185.000". */
+export function importeEnCampo(n: number | null | undefined): string {
+  if (n === null || n === undefined) return "";
+  const [entero, decimal] = String(Math.round(n * 100) / 100).split(".");
+  return entero.replace(/\B(?=(\d{3})+$)/g, ".") + (decimal ? `,${decimal.padEnd(2, "0")}` : "");
+}
+
+/**
+ * Lo que se va a cobrar, para mostrarlo antes de guardar. Gemela de `cobro_del_vuelo`
+ * (`apps/api/src/services/cobros.py`), que es la que cobra: horas por tarifa, menos el
+ * descuento, más las tasas. La tarifa del vuelo le gana a la del avión, y 0 es una hora que no
+ * se cobra.
+ */
+export function cobroDelVuelo(
+  v: { horas: number; tarifa?: number | null; tasas?: number | null; descuento?: { tipo?: string | null; monto?: number | null } },
+  costoDelAvion?: number | null,
+): number {
+  const bruto = (v.horas || 0) * (v.tarifa ?? costoDelAvion ?? 0);
+  const monto = v.descuento?.monto || 0;
+  const descuento = v.descuento?.tipo === "value" ? monto : v.descuento?.tipo === "percent" ? bruto * (monto / 100) : 0;
+  return Math.max(0, bruto - descuento) + (v.tasas ?? 0);
+}
+
+/**
+ * La tarifa y las tasas del formulario. Un campo que no vino no se manda: el backend no lo
+ * toca. Uno vacío va en null: vuelve a la tarifa del avión, o a no tener tasas.
+ */
+export function cobroDelFormulario(fd: FormData): { error: string } | { campos: { tarifa_hora?: number | null; tasas?: number | null } } {
+  const campos: { tarifa_hora?: number | null; tasas?: number | null } = {};
+  for (const [nombre, que] of [["tarifa_hora", "La tarifa por hora no se entiende"], ["tasas", "Las tasas no se entienden"]] as const) {
+    if (!fd.has(nombre)) continue;
+    const n = leerPesos(String(fd.get(nombre) ?? ""));
+    if (n === undefined) return { error: `${que}. Escribí el importe en pesos, por ejemplo 185.000.` };
+    campos[nombre] = n;
+  }
+  return { campos };
+}
+
+/**
  * Pesos argentinos, sin centavos.
  *
  * Los centavos son ruido en cifras de seis y siete dígitos —la hora de un Cessna
@@ -98,6 +156,11 @@ export function gastoDelMes(
  */
 export function pesos(n: number): string {
   return `$ ${Math.round(n).toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
+}
+
+/** Lo cobrado por las horas: el cobro sin las tasas, que no son precio de la hora. */
+function costoDeLasHoras(flight: Flight, costos: Map<string, number>): number {
+  return Math.max(0, (costos.get(flight.id) ?? 0) - (flight.tasas ?? 0));
 }
 
 /**
@@ -109,7 +172,7 @@ export function pesos(n: number): string {
  * cero.
  */
 export function precioPorHoraDe(flight: Flight, costos: Map<string, number>): number | null {
-  const monto = costos.get(flight.id);
+  const monto = costoDeLasHoras(flight, costos);
   if (!monto || !flight.duration) return null;
   return monto / flight.duration;
 }
@@ -140,7 +203,7 @@ export interface PrecioMensual {
 export function precioPorMes(flights: Flight[], costos: Map<string, number>): PrecioMensual[] {
   const acum = new Map<string, { pesos: number; horas: number }>();
   for (const f of flights) {
-    const monto = costos.get(f.id);
+    const monto = costoDeLasHoras(f, costos);
     if (!monto || !f.date || !f.duration) continue;
     const mes = f.date.slice(0, 7);
     const a = acum.get(mes) ?? { pesos: 0, horas: 0 };

@@ -8,6 +8,7 @@ import { esErrorDeRedirect } from "@/lib/redirect-error";
 import { esClaveValida } from "@/lib/cola-sin-senal";
 import { createHash } from "node:crypto";
 import { certificanteDelFormulario } from "@/lib/firmas-libro";
+import { cobroDelFormulario } from "@/lib/costos";
 import { revalidarLoQueCambiaUnVuelo } from "@/lib/revalidar-vuelo";
 
 function getNumber(val: any): number | null {
@@ -51,7 +52,12 @@ export async function logFlight(
     };
   }
 
+  // Lo que se cobra por este vuelo y no por el avión (migración 063).
+  const cobro = cobroDelFormulario(formData);
+  if ("error" in cobro) return { error: cobro.error };
+
   const payload = {
+    ...cobro.campos,
     aircraft_id,
     logbook_id,
     remarks,
@@ -203,7 +209,11 @@ export async function updateFlight(formData: FormData) {
     return { error: `La suma de tiempos PIC/SIC (${sumLogs.toFixed(1)}h) no puede superar el total (${total.toFixed(1)}h)` };
   }
 
+  const cobro = cobroDelFormulario(formData);
+  if ("error" in cobro) return { error: cobro.error };
+
   const payload = {
+    ...cobro.campos,
     remarks,
     aircraft_id: String(aircraft_id),
     date: String(date),
@@ -225,8 +235,10 @@ export async function updateFlight(formData: FormData) {
     "Capota": getNumber(formData.get("capota")),
     "Sim Instructor": getNumber(formData.get("sim_instructor")),
     "Sim Pil en Inst": getNumber(formData.get("sim_pil_en_inst")),
-    discount_type: (formData.get("discount_type") as string) || null,
-    discount_amount: getNumber(formData.get("discount_amount")),
+    // El formulario de edición no trae el descuento: mandarlo vacío lo borraba y subía el cobro.
+    ...(formData.has("discount_type")
+      ? { discount_type: (formData.get("discount_type") as string) || null, discount_amount: getNumber(formData.get("discount_amount")) }
+      : {}),
     purpose: (formData.get("purpose") as string) || undefined,
     // Sólo si el formulario la trae: un PATCH sin estos campos no la toca (migración 032).
     ...(formData.has("cad_autoridad_id") ? autoridadDelFormulario(formData.get("cad_autoridad_id"), formData.get("cad_autoridad_nombre")) : {}),
