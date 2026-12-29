@@ -454,9 +454,13 @@ describe("PIC sin los vuelos con instructor (RAAC 61.120(c)(2)(i))", () => {
   it("INST, ADAP y READ suman a la experiencia total", () => {
     expect(req(vuelos, "total")).toBeCloseTo(6.5);
   });
-  it("pero no a PIC, PIC travesía ni PIC nocturno", () => {
+  it("pero no a PIC ni PIC travesía", () => {
     expect(req(vuelos, "pic")).toBeCloseTo(3.2);
     expect(req(vuelos, "picTravesia")).toBeCloseTo(2.0);
-    expect(req(vuelos, "nocturno")).toBeCloseTo(0.5);
+  });
+  /** 61.620(a)(1)(iv): "cinco (5) horas de vuelo nocturno", sin pedir que sean al mando. */
+  it("las nocturnas con instructor sí cuentan para las 5 horas de noche", () => {
+    expect(req(vuelos, "nocturno")).toBeCloseTo(1.5);
+    expect(req([vuelo({ duration: 1.2, pic_night_loc: 1.2, purpose: "INST" })], "nocturno")).toBeCloseTo(1.2);
   });
 });

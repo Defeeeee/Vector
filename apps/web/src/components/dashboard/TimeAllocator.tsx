@@ -5,7 +5,7 @@ import { ANAC_STEP } from "@/hooks/useAnacBreakdown";
 import { AnacBreakdown } from "@/hooks/useAnacBreakdown";
 
 export interface TimeCategory {
-  /** Matches the form field name the backend already expects. */
+  /** Matches the form field name the backend already expects. The form posts it (see FlightLogForm). */
   key: string;
   label: string;
 }
@@ -98,10 +98,6 @@ function AllocatorRow({
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* The backend still reads plain numeric fields, so every category posts
-          one regardless of whether its row is expanded. */}
-      <input type="hidden" name={category.key} value={value > 0 ? value.toFixed(1) : ""} />
     </div>
   );
 }
@@ -131,17 +127,14 @@ export default function TimeAllocator({
   categories,
   breakdown,
   remainderKey = null,
-  columns = 2,
 }: {
   categories: TimeCategory[];
   breakdown: AnacBreakdown;
   remainderKey?: string | null;
-  columns?: 1 | 2;
 }) {
   return (
-    // items-start: an expanded row must not stretch its collapsed neighbour to
-    // match, which would leave a tall empty card sitting next to it.
-    <div className={`grid gap-3 items-start ${columns === 2 ? "md:grid-cols-2" : ""}`}>
+    // Una columna: el panel mide 448 px, y en dos los nombres se cortaban en "PIC Día…".
+    <div className="grid gap-3">
       {categories.map((category) => (
         <AllocatorRow
           key={category.key}

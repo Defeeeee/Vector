@@ -6,6 +6,13 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.65.1 — El desglose y las horas de noche
+
+_28 de diciembre de 2026_
+
+- **Las nocturnas con instructor cuentan para la PCA** — La RAAC 61.620 pide cinco horas de vuelo nocturno, sin exigir que sean como piloto al mando. Tu camino a la PCA ahora suma también las de instrucción.
+- **Volver del desglose en el teléfono** — Al ajustar el desglose de un vuelo, la flecha para volver y el botón Listo quedaban tapados. Ya se ven y volvés a los horarios y al resto del vuelo.
+
 ## v3.65.0 — Tarifa y tasas de cada vuelo
 
 _28 de diciembre de 2026_

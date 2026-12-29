@@ -106,7 +106,9 @@ const EXTRACTORES: Record<string, (f: Flight) => number> = {
     alternativa —callarse— y está dicho acá para que el que lo afine sepa por qué.
   */
   instrumentos: (f) => (f.imc_pil || 0) + (f.capota || 0) + (f.sim_pil_en_inst || 0),
-  nocturno: (f) => horasAlMando(f).noche,
+  // **Con** los vuelos con instructor: la 61.620(a)(1)(iv) pide cinco horas "de vuelo
+  // nocturno"; lo que exige como piloto al mando son los despegues y aterrizajes.
+  nocturno: (f) => (f.pic_night_loc || 0) + (f.pic_night_tra || 0),
   aterrizajesNocturnos: (f) => nightLandingsOf(f),
 };
 
@@ -203,7 +205,7 @@ export function requisitosLicencia(
       actual: instrumentosCon(20), objetivo: 40,
     },
     {
-      clave: "nocturno", label: "PIC Nocturno", grupo: "pca", unidad: "hs", esHoras: true,
+      clave: "nocturno", label: "Nocturno", grupo: "pca", unidad: "hs", esHoras: true,
       actual: sumar(flights, "nocturno")
         + apertura(logbooks, (l) => l.opening_pic_night_loc)
         + apertura(logbooks, (l) => l.opening_pic_night_tra),

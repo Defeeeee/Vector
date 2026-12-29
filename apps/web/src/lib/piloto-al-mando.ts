@@ -13,6 +13,9 @@ import type { Flight } from "@/types";
  * Lo que distingue a esos vuelos es la finalidad (`purpose`, las siglas del libro y del
  * CAD). El examen (EXA) sigue contando: el que vuela es el postulante.
  *
+ * Las horas nocturnas de la PCA no pasan por acá: la 61.620(a)(1)(iv) pide horas de vuelo
+ * nocturno, y las de instrucción lo son (ver `EXTRACTORES` en `pca-progress.ts`).
+ *
  * Las horas de apertura (`opening_pic_*`) no se pueden separar —llegan sin finalidad— y
  * siguen contando como las cargó el piloto.
  */
@@ -26,11 +29,10 @@ export function esConInstructor(f: Pick<Flight, "purpose">): boolean {
 const n = (v: number | undefined | null) => Number(v) || 0;
 
 /** Las horas de piloto al mando del vuelo: las de las columnas de piloto, salvo con instructor. */
-export function horasAlMando(f: Flight): { total: number; travesia: number; noche: number } {
-  if (esConInstructor(f)) return { total: 0, travesia: 0, noche: 0 };
+export function horasAlMando(f: Flight): { total: number; travesia: number } {
+  if (esConInstructor(f)) return { total: 0, travesia: 0 };
   return {
     total: n(f.pic_day_loc) + n(f.pic_day_tra) + n(f.pic_night_loc) + n(f.pic_night_tra),
     travesia: n(f.pic_day_tra) + n(f.pic_night_tra),
-    noche: n(f.pic_night_loc) + n(f.pic_night_tra),
   };
 }

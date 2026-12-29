@@ -308,6 +308,14 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
 
+  // Escape cierra el desglose, como cualquier panel.
+  useEffect(() => {
+    if (!breakdownOpen) return;
+    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setBreakdownOpen(false);
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [breakdownOpen]);
+
   // En el teléfono se guarda desde la barra de abajo y el error aparece arriba: llevarlo a la vista.
   useEffect(() => {
     if (error) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1106,27 +1114,27 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
           </div>
         </div>
 
-        {/* ANAC breakdown slide-over.
+        {/*
+          Lo que manda el desglose: un campo por columna, siempre en el formulario, esté el panel
+          abierto o no. Una sesión de simulador no reparte tiempo de vuelo: van vacías, y las dos
+          columnas que sí llena están escritas arriba.
+        */}
+        {!esSimulador &&
+          [...PIC_SIC_KEYS.map((k) => [k, breakdown.values[k]] as const), ...CONDITION_KEYS.map((k) => [k, conditions.values[k]] as const)].map(
+            ([clave, horas]) => <input key={clave} type="hidden" name={clave} value={horas > 0 ? horas.toFixed(1) : ""} />,
+          )}
 
-            It is ALWAYS MOUNTED — closing it only translates it off-screen and
-            drops pointer events. That is load-bearing, not styling: TimeAllocator
-            emits one `<input type="hidden" name=...>` per category, and those are
-            what actually post the breakdown. Unmounting the panel (the obvious
-            AnimatePresence approach) removes them from the form, and every flight
-            saves with an empty breakdown — silently, because the server action
-            accepts a missing field as zero. `display:none` inputs still submit,
-            so hiding is safe; unmounting is not.
-
-            La excepción es el simulador, donde el panel **sí** se desmonta: ahí
-            "todo en cero" es la respuesta correcta y no un accidente. Las trece
-            columnas reparten tiempo de vuelo y una sesión de simulador no tiene;
-            dejarlas montadas con el total en cero funcionaría igual, pero mantendría
-            en pantalla un panel que sólo puede contestar cero. Las dos columnas que
-            sí se llenan están escritas arriba, en la sección 02. */}
-        {!esSimulador && (
+        {/*
+          El panel del desglose, en un portal sobre `body` como el encabezado y la barra de guardar:
+          adentro de la página quedaba **debajo** de los dos, y en el teléfono no se veían ni la
+          flecha ni "Listo" (2026-12-29). `inert` cerrado: no se llega con el teclado.
+        */}
+        {montado && !esSimulador && createPortal(
         <div
-          className={`fixed inset-0 z-[120] ${breakdownOpen ? "" : "pointer-events-none"}`}
-          aria-hidden={!breakdownOpen}
+          className={`fixed inset-0 z-[120] overflow-hidden ${breakdownOpen ? "" : "pointer-events-none"}`}
+          inert={!breakdownOpen}
+          role="dialog"
+          aria-label="Desglose del vuelo"
         >
           <div
             onClick={() => setBreakdownOpen(false)}
@@ -1140,11 +1148,11 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
               breakdownOpen ? "translate-x-0" : "translate-x-full"
             }`}
           >
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-zinc-200 dark:border-white/10 shrink-0">
+            <div className="flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 border-b border-zinc-200 dark:border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => setBreakdownOpen(false)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
                 aria-label="Cerrar desglose"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -1154,7 +1162,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
               </p>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 space-y-7">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-5 space-y-7">
               {/* Pinned reference: every slider below is capped against this. */}
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900 dark:bg-white/5 px-4 py-3">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
@@ -1189,7 +1197,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
               </div>
             </div>
 
-            <div className="px-5 py-4 border-t border-zinc-200 dark:border-white/10 shrink-0">
+            <div className="px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-zinc-200 dark:border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => setBreakdownOpen(false)}
@@ -1200,7 +1208,7 @@ export default function FlightLogForm({ aircraft, logbooks = [], initialData, re
             </div>
           </div>
         </div>
-        )}
+        , document.body)}
 
         {/*
           En el teléfono, guardar está siempre a mano: una barra fija abajo con el tiempo de vuelo,

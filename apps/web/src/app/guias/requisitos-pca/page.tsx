@@ -44,7 +44,7 @@ export default function GuiaRequisitosPca() {
             <td className="data">10 h</td>
           </tr>
           <tr>
-            <td>Vuelo nocturno como piloto al mando, para ejercer de noche</td>
+            <td>Vuelo nocturno, para ejercer de noche</td>
             <td className="data">5 h</td>
             <td className="data">5 h</td>
           </tr>
@@ -65,7 +65,8 @@ export default function GuiaRequisitosPca() {
         </li>
         <li>
           Las 5 horas nocturnas tienen que incluir <strong>5 despegues y 5 aterrizajes</strong> como
-          piloto al mando.
+          piloto al mando. Las horas en sí no tienen que ser al mando: las de instrucción nocturna
+          también son vuelo nocturno.
         </li>
       </ul>
 

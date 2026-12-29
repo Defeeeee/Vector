@@ -78,6 +78,27 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.65.1",
+    fecha: "2026-12-28",
+    titulo: "El desglose y las horas de noche",
+    novedades: [
+      {
+        icono: "brujula",
+        titulo: "Las nocturnas con instructor cuentan para la PCA",
+        texto: "La RAAC 61.620 pide cinco horas de vuelo nocturno, sin exigir que sean como piloto al mando. Tu camino a la PCA ahora suma también las de instrucción.",
+        href: "/dashboard",
+        cta: "Ver el inicio",
+      },
+      {
+        icono: "avion",
+        titulo: "Volver del desglose en el teléfono",
+        texto: "Al ajustar el desglose de un vuelo, la flecha para volver y el botón Listo quedaban tapados. Ya se ven y volvés a los horarios y al resto del vuelo.",
+        href: "/dashboard/log-flight",
+        cta: "Registrar un vuelo",
+      },
+    ],
+  },
+  {
     version: "3.65.0",
     fecha: "2026-12-28",
     titulo: "Tarifa y tasas de cada vuelo",
