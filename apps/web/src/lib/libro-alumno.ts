@@ -20,8 +20,9 @@ import {
  *   numeran aparte (A1, A2…): correr la numeración desacomodaría los dorsos guardados y las hojas
  *   ya foliadas.
  * - **Las hojas foliadas no se corrigen**: sus totales quedan como estaban. Las horas se suman en
- *   los totales de abajo de la última del libro, la que todavía falta foliar (`desde_hoja`), con
- *   una aclaración al pie. Desde la siguiente se arrastran solas.
+ *   los totales de abajo de la última del libro, la que todavía falta foliar (`desde_hoja`): el
+ *   total sin ellas queda testado y legible, el nuevo va debajo y se aclara al pie. Desde la
+ *   siguiente se arrastran solas.
  *
  * **Van en las columnas de siempre, como piloto de día** (Federico, 2026-12-30): el doble comando
  * y el solo, sobre aeródromo; las navegaciones, en travesía. Hasta la 3.65.4 iban en la columna
@@ -98,21 +99,21 @@ export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null
     ...hojas.map((h, i): HojaLibro => {
       if (i < ajuste) return h;
       const siguiente = sumar(h.siguiente, total);
-      return i === ajuste ? { ...h, siguiente, alumno: "ajuste" } : { ...h, anterior: sumar(h.anterior, total), siguiente };
+      return i === ajuste ? { ...h, siguiente, siguienteSinAlumno: h.siguiente, alumno: "ajuste" } : { ...h, anterior: sumar(h.anterior, total), siguiente };
     }),
   ];
 }
 
 const dia = (iso: string) => iso.split("-").reverse().join("/");
 
-/** La aclaración que va al pie de la hoja donde se suman. */
-export function aclaracionDelAjuste(horas: HorasDeAlumno, hojasA: number): string {
+/** La aclaración que va al pie de la hoja donde se suman, en dos renglones. */
+export function aclaracionDelAjuste(horas: HorasDeAlumno, hojasA: number): string[] {
   const fechas = horas.vuelos.map((v) => v.fecha).sort();
   const h = (n: number) => n.toFixed(1).replace(".", ",");
   const v = valoresDe(horas.vuelos);
   const partes = [v.aeroDiaPiloto && `${h(v.aeroDiaPiloto)} sobre aeródromo`, v.travDiaPiloto && `${h(v.travDiaPiloto)} de travesía`].filter(Boolean).join(" y ");
-  return (
-    `ACLARACIÓN: en estos totales se suman ${h(horasDeAlumno([{ horas_alumno: horas }]))} h voladas como alumno piloto (doble comando y solo): ${partes}, de día, con ${v.aterrizajes} aterrizajes, ` +
-    `del ${dia(fechas[0])} al ${dia(fechas[fechas.length - 1])}, detalladas en ${hojasA === 1 ? "la hoja A1" : `las hojas A1 a A${hojasA}`}. No figuraban en los totales de las hojas anteriores.`
-  );
+  return [
+    `ACLARACIÓN: los totales testados son los correctos sin las horas de alumno piloto. A los nuevos, escritos debajo, se les suman ${h(horasDeAlumno([{ horas_alumno: horas }]))} h voladas como alumno piloto (doble comando y solo):`,
+    `${partes}, de día, y ${v.aterrizajes} aterrizajes, del ${dia(fechas[0])} al ${dia(fechas[fechas.length - 1])}, detallados en ${hojasA === 1 ? "la hoja A1" : `las hojas A1 a A${hojasA}`}. No figuraban en los totales de las hojas anteriores.`,
+  ];
 }

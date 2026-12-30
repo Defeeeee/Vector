@@ -54,6 +54,8 @@ describe("el libro con las horas de alumno", () => {
     expect(dos.anterior).toEqual(antes[1].anterior);
     expect(dos.siguiente).toEqual({ ...antes[1].siguiente, aeroDiaPiloto: LOCAL, travDiaPiloto: antes[1].siguiente.travDiaPiloto + NAV, aterrizajes: antes[1].siguiente.aterrizajes + 33 });
     expect(totalHorasDeVuelo(dos.siguiente)).toBeCloseTo(totalHorasDeVuelo(antes[1].siguiente) + TOTAL, 6);
+    // El total sin las de alumno queda guardado sólo ahí, para mostrarlo testado.
+    expect(todas.map((h) => h.siguienteSinAlumno)).toEqual([undefined, undefined, undefined, antes[1].siguiente, undefined]);
     expect(tres.anterior).toEqual(dos.siguiente);
     expect(tres.siguiente).toEqual({ ...antes[2].siguiente, aeroDiaPiloto: LOCAL, travDiaPiloto: antes[2].siguiente.travDiaPiloto + NAV, aterrizajes: antes[2].siguiente.aterrizajes + 33 });
   });
@@ -64,8 +66,10 @@ describe("el libro con las horas de alumno", () => {
   });
 
   it("la aclaración dice cuántas, de cuándo y dónde están", () => {
-    const t = aclaracionDelAjuste(horas, 2);
-    for (const x of ["18,9 h", "16,4 sobre aeródromo", "2,5 de travesía", "33 aterrizajes", "01/03/2025", "10/05/2025", "A1 a A2", "alumno piloto"]) expect(t).toContain(x);
+    const renglones = aclaracionDelAjuste(horas, 2);
+    expect(renglones).toHaveLength(2);
+    const t = renglones.join(" ");
+    for (const x of ["testados", "18,9 h", "16,4 sobre aeródromo", "2,5 de travesía", "33 aterrizajes", "01/03/2025", "10/05/2025", "A1 a A2", "alumno piloto"]) expect(t).toContain(x);
     expect(t).not.toMatch(/aeroaplicador/i);
   });
 

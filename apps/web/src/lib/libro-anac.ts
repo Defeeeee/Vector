@@ -151,6 +151,8 @@ export interface HojaLibro {
    * la hoja donde se suman, que lo aclara al pie. Sin esto, la hoja es la de siempre.
    */
   alumno?: "hoja" | "ajuste";
+  /** En la de `ajuste`, los totales de abajo sin las horas de alumno: van testados, a la vista, con el nuevo debajo. */
+  siguienteSinAlumno?: ValoresLibro;
 }
 
 export function valoresEnCero(): ValoresLibro {

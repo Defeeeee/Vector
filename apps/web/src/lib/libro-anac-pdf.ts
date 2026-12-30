@@ -209,6 +209,20 @@ class Dibujo {
     });
   }
 
+  /** Un total corregido: el viejo testado con una línea, que se lea, y el nuevo debajo. */
+  corregido(viejo: string, nuevo: string, x: number, yArriba: number, w: number, h: number, centrado = true) {
+    const t = Math.min(6.5, h * 0.33);
+    const poner = (s: string, fuente: PDFFont, base: number) => {
+      const ancho = fuente.widthOfTextAtSize(seguro(s), t);
+      const x0 = centrado ? x + (w - ancho) / 2 : x;
+      this.page.drawText(seguro(s), { x: x0, y: this.y(base), size: t, font: fuente, color: NEGRO });
+      return { x0, ancho };
+    };
+    const v = poner(viejo, this.normal, yArriba + h * 0.42);
+    this.linea(v.x0 - 2, yArriba + h * 0.42 - t * 0.35, v.x0 + v.ancho + 2, yArriba + h * 0.42 - t * 0.35, 0.6, NEGRO);
+    poner(nuevo, this.negrita, yArriba + h * 0.86);
+  }
+
   /**
    * La firma de quien certificó el vuelo, ajustada a la celda, y su aclaración en letra chica
    * abajo (con la licencia, si la hay). Arriba la firma, abajo el texto: ninguna de las dos
@@ -393,19 +407,26 @@ function filaDeTotales(
   alto: number,
   rotulo: string,
   valores: ValoresLibro,
-  leyenda: string
+  leyenda: string,
+  /** Los totales de antes de corregir: donde cambian, van testados arriba del nuevo. */
+  testados?: ValoresLibro
 ) {
   const ancho = cols.clase.x + cols.clase.w - cols.dia.x;
   d.caja(cols.dia.x, y, ancho, alto, 0.5, NEGRO);
   d.texto(rotulo, cols.dia.x + 4, y + alto / 2 + 2.2, { tamano: 6.5, negrita: true });
   for (const c of COLUMNAS_LIBRO) {
     d.caja(cols[c].x, y, cols[c].w, alto);
-    d.centrado(formatoLibro(valores[c], c, false), cols[c].x, y, cols[c].w, alto, { negrita: true });
+    const nuevo = formatoLibro(valores[c], c, false);
+    const viejo = testados ? formatoLibro(testados[c], c, false) : nuevo;
+    if (viejo !== nuevo) d.corregido(viejo, nuevo, cols[c].x, y, cols[c].w, alto);
+    else d.centrado(nuevo, cols[c].x, y, cols[c].w, alto, { negrita: true });
   }
   const cert = cols.certificaciones;
   d.caja(cert.x, y, cert.w, alto);
   const total = formatoLibro(totalHorasDeVuelo(valores), "travDiaPiloto", false);
-  d.texto(total, cert.x + 4, y + alto / 2 + 2.4, { tamano: 7, negrita: true });
+  const totalViejo = testados ? formatoLibro(totalHorasDeVuelo(testados), "travDiaPiloto", false) : total;
+  if (totalViejo !== total) d.corregido(totalViejo, total, cert.x + 4, y, 26, alto, false);
+  else d.texto(total, cert.x + 4, y + alto / 2 + 2.4, { tamano: 7, negrita: true });
   d.texto("Total horas de vuelo", cert.x + 32, y + alto / 2 - 1.2, { tamano: 4.4, color: GRIS });
   d.texto(leyenda, cert.x + 32, y + alto / 2 + 4.2, { tamano: 4.4, color: GRIS });
 }
@@ -635,7 +656,7 @@ export async function pdfDelLibro(
     if (hoja.cerrada && yPrimerVacio !== null) {
       d.linea(MARGEN, yPrimerVacio, ANCHO_HOJA - MARGEN, y, 1, NEGRO);
     }
-    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente");
+    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente", hoja.siguienteSinAlumno);
     const fondo = y + altos.totales;
     d.caja(MARGEN, top, ANCHO_HOJA - 2 * MARGEN, fondo - top, 1, NEGRO);
 
@@ -668,7 +689,7 @@ export async function pdfDelLibro(
       { tamano: 5.4 }
     );
     if (hoja.alumno === "ajuste" && horasDeAlumno) {
-      d.texto(aclaracionDelAjuste(horasDeAlumno, hojasA), MARGEN, yPie + 13.5, { tamano: 5.4, negrita: true });
+      aclaracionDelAjuste(horasDeAlumno, hojasA).forEach((l, k) => d.texto(l, MARGEN, yPie + 13.5 + 6.5 * k, { tamano: 5.4, negrita: true }));
     }
     // La línea de la firma va 22 pt debajo del pie (antes 12): deja lugar para firmar, a mano
     // o con la firma guardada, sin pisar la tabla.
@@ -688,7 +709,7 @@ export async function pdfDelLibro(
         ? `Hoja A${i + 1} de A${hojasA} · Vuelos como alumno piloto, transcriptos de la planilla del curso de piloto privado firmada por la escuela de vuelo · ${NORMA_DEL_IMPRESO}`
         : `Hoja ${numero} de ${paginas.length - hojasA} · ${NORMA_DEL_IMPRESO}`,
       MARGEN,
-      yPie + 19,
+      yPie + (hoja.alumno === "ajuste" ? 26 : 19),
       { tamano: 4.6, color: GRIS }
     );
 

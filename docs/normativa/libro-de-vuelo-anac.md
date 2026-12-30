@@ -69,8 +69,9 @@
   tiempo total de vuelo" lo que voló solo, en instrucción con doble mando y como piloto al mando.
 - **Cómo se asientan con el libro ya foliado no está en ninguna norma que tengamos.** ANAC le
   indicó de palabra a Federico: los vuelos, con encabezado de alumno piloto, antes de los demás;
-  las hojas foliadas no se corrigen; en la última (la que falta foliar) se suman las horas y se
-  aclara. Doble comando y solo van juntos.
+  las hojas foliadas no se corrigen; en la última (la que falta foliar) los totales sin las horas
+  de alumno se testan de modo que se lean, el total nuevo va debajo, y al pie se aclara que se
+  suman. Doble comando y solo van juntos.
 - **En qué columna:** ANAC había dicho de testar "Aeroaplicador" y escribir "Alumno piloto". Desde
   la 3.65.5 Federico decidió que vayan en las de siempre, como piloto de día: el doble comando y el
   solo, sobre aeródromo; las navegaciones, en travesía. **Se aparta de lo que ANAC le indicó**, y
