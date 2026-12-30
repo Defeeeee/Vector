@@ -20,6 +20,9 @@ const horas: HorasDeAlumno = {
     { fecha: "2025-04-02", matricula: "lv-abc", dc: 0.3, vs: 0.7, aterrizajes: 3 },
   ],
 };
+// 14 × 1,1 más 1,0 sobre aeródromo; 1,2 más 1,3 de navegación.
+const LOCAL = 16.4;
+const NAV = 2.5;
 const TOTAL = 18.9;
 const vuelos = Array.from({ length: 35 }, (_, i) => ({
   id: `f${i}`, user_id: "u", aircraft_id: "a1", date: `2026-0${1 + Math.floor(i / 28)}-${String((i % 28) + 1).padStart(2, "0")}`,
@@ -28,14 +31,15 @@ const vuelos = Array.from({ length: 35 }, (_, i) => ({
 const libro = () => armarLibro({ vuelos, aeronaves: [avion], apertura: valoresEnCero() });
 
 describe("las hojas de alumno", () => {
-  it("van por fecha, con doble comando y solo en una sola columna", () => {
+  it("van por fecha, con doble comando y solo sobre aeródromo y las navegaciones en travesía", () => {
     const hojas = hojasDeAlumno(horas, [avion]);
     expect(hojas.map((h) => h.renglones.length)).toEqual([15, 2]);
     expect(hojas[0].renglones[14]).toMatchObject({ dia: "02", mes: "04", marcaModelo: "C152", clase: "MONT-T", potencia: "110", horaSalida: "", desde: "" });
-    expect(hojas[0].renglones[14].valores.aeroaplicador).toBe(1);
+    expect(hojas[0].renglones[14].valores).toMatchObject({ aeroDiaPiloto: 1, travDiaPiloto: 0, aeroaplicador: 0 });
+    expect(hojas[1].renglones[0].valores).toMatchObject({ aeroDiaPiloto: 0, travDiaPiloto: 1.2 });
     expect(hojas[1].renglones.map((r) => `${r.desde}-${r.hasta}`)).toEqual(["AAA-BBB", "BBB-AAA"]);
-    expect(hojas[1].siguiente).toMatchObject({ aeroaplicador: TOTAL, aterrizajes: 33 });
-    expect(totalHorasDeVuelo(hojas[1].siguiente)).toBe(0); // sólo en su columna: no se cuentan dos veces
+    expect(hojas[1].siguiente).toMatchObject({ aeroDiaPiloto: LOCAL, travDiaPiloto: NAV, aeroaplicador: 0, aterrizajes: 33 });
+    expect(totalHorasDeVuelo(hojas[1].siguiente)).toBeCloseTo(TOTAL, 6);
     expect(hojas.map((h) => h.cerrada)).toEqual([false, true]);
   });
 });
@@ -43,14 +47,15 @@ describe("las hojas de alumno", () => {
 describe("el libro con las horas de alumno", () => {
   it("no toca las hojas anteriores al ajuste, y las suma desde ahí", () => {
     const antes = libro();
-    const todas = conHorasDeAlumno(antes, horas, [avion])!;
-    expect(todas.map((h) => h.alumno)).toEqual(["hoja", "hoja", undefined, "ajuste", "sigue"]);
+    const todas = conHorasDeAlumno(antes, horas, [avion]);
+    expect(todas.map((h) => h.alumno)).toEqual(["hoja", "hoja", undefined, "ajuste", undefined]);
     const [uno, dos, tres] = todas.slice(2);
     expect(uno).toEqual(antes[0]);
     expect(dos.anterior).toEqual(antes[1].anterior);
-    expect(dos.siguiente).toEqual({ ...antes[1].siguiente, aeroaplicador: TOTAL, aterrizajes: antes[1].siguiente.aterrizajes + 33 });
+    expect(dos.siguiente).toEqual({ ...antes[1].siguiente, aeroDiaPiloto: LOCAL, travDiaPiloto: antes[1].siguiente.travDiaPiloto + NAV, aterrizajes: antes[1].siguiente.aterrizajes + 33 });
+    expect(totalHorasDeVuelo(dos.siguiente)).toBeCloseTo(totalHorasDeVuelo(antes[1].siguiente) + TOTAL, 6);
     expect(tres.anterior).toEqual(dos.siguiente);
-    expect(tres.siguiente).toEqual({ ...antes[2].siguiente, aeroaplicador: TOTAL, aterrizajes: antes[2].siguiente.aterrizajes + 33 });
+    expect(tres.siguiente).toEqual({ ...antes[2].siguiente, aeroDiaPiloto: LOCAL, travDiaPiloto: antes[2].siguiente.travDiaPiloto + NAV, aterrizajes: antes[2].siguiente.aterrizajes + 33 });
   });
 
   it("sin horas de alumno, el libro es el mismo", () => {
@@ -58,14 +63,10 @@ describe("el libro con las horas de alumno", () => {
     expect(conHorasDeAlumno(antes, null, [avion])).toBe(antes);
   });
 
-  it("con horas de aeroaplicador no se mezclan en la misma columna", () => {
-    const aer = armarLibro({ vuelos: [{ ...vuelos[0], purpose: "AER" }], aeronaves: [avion], apertura: valoresEnCero() });
-    expect(conHorasDeAlumno(aer, horas, [avion])).toBeNull();
-  });
-
   it("la aclaración dice cuántas, de cuándo y dónde están", () => {
     const t = aclaracionDelAjuste(horas, 2);
-    for (const x of ["18,9 h", "33 aterrizajes", "01/03/2025", "10/05/2025", "A1 a A2", "ALUMNO PILOTO"]) expect(t).toContain(x);
+    for (const x of ["18,9 h", "16,4 sobre aeródromo", "2,5 de travesía", "33 aterrizajes", "01/03/2025", "10/05/2025", "A1 a A2", "alumno piloto"]) expect(t).toContain(x);
+    expect(t).not.toMatch(/aeroaplicador/i);
   });
 
   it("en el PDF van adelante, y la hoja 2 sigue siendo la 2", async () => {

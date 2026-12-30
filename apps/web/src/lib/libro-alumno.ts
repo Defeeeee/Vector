@@ -1,5 +1,5 @@
 import type { Aircraft, HorasDeAlumno } from "@/types";
-import { horasDeAlumno, horasDelVueloDeAlumno } from "@/lib/apertura-alumno";
+import { horasDeAlumno } from "@/lib/apertura-alumno";
 import {
   RENGLONES_POR_HOJA,
   claseOficial,
@@ -19,13 +19,14 @@ import {
  * - **Los vuelos van antes de todo**, en hojas propias con el encabezado de alumno piloto. Se
  *   numeran aparte (A1, A2…): correr la numeración desacomodaría los dorsos guardados y las hojas
  *   ya foliadas.
- * - **Las hojas foliadas no se corrigen**: sus totales quedan como estaban. En la última del
- *   libro, la que todavía falta foliar (`desde_hoja`), se testa la columna "Aeroaplicador", se le pone "Alumno piloto" y ahí se suman
- *   las horas, con la aclaración. Desde la siguiente se arrastran solas.
- * - **Doble comando y vuelo solo van sumados**, en esa única columna. En los datos quedan
- *   separados, y las navegaciones, que la planilla de la escuela no discrimina, aparte.
- * - **Suman al total general** (RAAC 61.120(e): se acredita por completo el tiempo solo y en
- *   instrucción con doble mando). Como esa zona de la hoja dice que no suma, la hoja lo aclara.
+ * - **Las hojas foliadas no se corrigen**: sus totales quedan como estaban. Las horas se suman en
+ *   los totales de abajo de la última del libro, la que todavía falta foliar (`desde_hoja`), con
+ *   una aclaración al pie. Desde la siguiente se arrastran solas.
+ *
+ * **Van en las columnas de siempre, como piloto de día** (Federico, 2026-12-30): el doble comando
+ * y el solo, sobre aeródromo; las navegaciones, en travesía. Hasta la 3.65.4 iban en la columna
+ * "Aeroaplicador" testada, como lo había indicado ANAC. Así suman al total general sin excepción
+ * (RAAC 61.120(e): se acredita por completo el tiempo solo y en instrucción con doble mando).
  *
  * No es una norma escrita: es un procedimiento indicado de palabra. Por eso el campo se carga a
  * pedido y no hay pantalla. Puro.
@@ -33,8 +34,12 @@ import {
 
 type VueloDeAlumno = HorasDeAlumno["vuelos"][number];
 
-/** Lo que va en la columna que en la hoja de siempre es "Aeroaplicador". */
-const valores = (horas: number, aterrizajes = 0): ValoresLibro => ({ ...valoresEnCero(), aeroaplicador: horas, aterrizajes });
+/** Las horas de esos vuelos en las columnas de la hoja: las navegaciones en travesía, el resto sobre aeródromo. */
+function valoresDe(vuelos: VueloDeAlumno[]): ValoresLibro {
+  const nav = horasDeAlumno([{ horas_alumno: { desde_hoja: 1, vuelos: vuelos.map((v) => ({ ...v, dc: 0, vs: 0 })) } }]);
+  const local = horasDeAlumno([{ horas_alumno: { desde_hoja: 1, vuelos: vuelos.map((v) => ({ ...v, nav: 0 })) } }]);
+  return { ...valoresEnCero(), aeroDiaPiloto: local, travDiaPiloto: nav, aterrizajes: vuelos.reduce((n, v) => n + (v.aterrizajes ?? 0), 0) };
+}
 
 function renglon(v: VueloDeAlumno, aviones: Aircraft[]): RenglonLibro {
   const [, mes, dia] = v.fecha.split("-");
@@ -53,7 +58,7 @@ function renglon(v: VueloDeAlumno, aviones: Aircraft[]): RenglonLibro {
     potencia: avion?.potencia_hp ? String(avion.potencia_hp) : "",
     clase: claseOficial(avion?.type_acft),
     certificante: null,
-    valores: valores(horasDelVueloDeAlumno(v), v.aterrizajes ?? 0),
+    valores: valoresDe([v]),
   };
 }
 
@@ -82,13 +87,10 @@ export function hojasDeAlumno(horas: HorasDeAlumno, aviones: Aircraft[], capacid
 /**
  * El libro con las horas de alumno: las hojas propias adelante y las horas sumadas desde
  * `desde_hoja`, con sus aterrizajes (Federico, 2026-12-30).
- *
- * `null` si el libro tiene horas de aeroaplicador: la columna es una sola y no se mezclan.
  */
-export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null | undefined, aviones: Aircraft[], capacidad = RENGLONES_POR_HOJA): HojaLibro[] | null {
+export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null | undefined, aviones: Aircraft[], capacidad = RENGLONES_POR_HOJA): HojaLibro[] {
   if (!horas?.vuelos.length) return hojas;
-  if (hojas.some((h) => h.siguiente.aeroaplicador > 0)) return null;
-  const total = valores(horasDeAlumno([{ horas_alumno: horas }]), aterrizajesDeAlumno(horas));
+  const total = valoresDe(horas.vuelos);
   // Un libro con menos hojas que las que había al cargarlo: en la última que haya.
   const ajuste = Math.min(Math.max(1, horas.desde_hoja), hojas.length) - 1;
   return [
@@ -96,21 +98,21 @@ export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null
     ...hojas.map((h, i): HojaLibro => {
       if (i < ajuste) return h;
       const siguiente = sumar(h.siguiente, total);
-      return i === ajuste ? { ...h, siguiente, alumno: "ajuste" } : { ...h, anterior: sumar(h.anterior, total), siguiente, alumno: "sigue" };
+      return i === ajuste ? { ...h, siguiente, alumno: "ajuste" } : { ...h, anterior: sumar(h.anterior, total), siguiente };
     }),
   ];
 }
-
-const aterrizajesDeAlumno = (horas: HorasDeAlumno) => horas.vuelos.reduce((n, v) => n + (v.aterrizajes ?? 0), 0);
 
 const dia = (iso: string) => iso.split("-").reverse().join("/");
 
 /** La aclaración que va al pie de la hoja donde se suman. */
 export function aclaracionDelAjuste(horas: HorasDeAlumno, hojasA: number): string {
   const fechas = horas.vuelos.map((v) => v.fecha).sort();
-  const total = horasDeAlumno([{ horas_alumno: horas }]).toFixed(1).replace(".", ",");
+  const h = (n: number) => n.toFixed(1).replace(".", ",");
+  const v = valoresDe(horas.vuelos);
+  const partes = [v.aeroDiaPiloto && `${h(v.aeroDiaPiloto)} sobre aeródromo`, v.travDiaPiloto && `${h(v.travDiaPiloto)} de travesía`].filter(Boolean).join(" y ");
   return (
-    `ACLARACIÓN: columna AEROAPLICADOR testada; léase ALUMNO PILOTO. Se suman acá ${total} h y ${aterrizajesDeAlumno(horas)} aterrizajes como alumno piloto (doble comando y solo) ` +
+    `ACLARACIÓN: en estos totales se suman ${h(horasDeAlumno([{ horas_alumno: horas }]))} h voladas como alumno piloto (doble comando y solo): ${partes}, de día, con ${v.aterrizajes} aterrizajes, ` +
     `del ${dia(fechas[0])} al ${dia(fechas[fechas.length - 1])}, detalladas en ${hojasA === 1 ? "la hoja A1" : `las hojas A1 a A${hojasA}`}. No figuraban en los totales de las hojas anteriores.`
   );
 }

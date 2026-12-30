@@ -83,9 +83,6 @@ export async function armarPdfDelLibro(
   // Las de alumno van adelante con su propia numeración: `hojas` sigue siendo la que numera los
   // dorsos y la vista previa.
   const todas = conHorasDeAlumno(hojas, libro?.horas_alumno, aeronaves, renglonesPorHoja);
-  if (!todas) {
-    return { ok: false, status: 502, error: "Este libro tiene horas de aeroaplicador y de alumno piloto, que van en la misma columna. No se puede armar así." };
-  }
   const ahora = opciones.ahora ?? new Date();
 
   // "PDF firmado": la firma que el piloto guardó al firmar un plan de vuelo.

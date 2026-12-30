@@ -67,12 +67,15 @@
 
 - **RAAC 61.120(e):** al titular de una licencia se le acredita "por completo, a cuenta del
   tiempo total de vuelo" lo que voló solo, en instrucción con doble mando y como piloto al mando.
-- **Cómo se asientan con el libro ya foliado no está en ninguna norma que tengamos.** Es lo que
-  ANAC le indicó de palabra a Federico: los vuelos, con encabezado de alumno piloto, antes de los
-  demás; las hojas foliadas no se corrigen; en la última (la que falta foliar) se testa "Aeroaplicador", se escribe
-  "Alumno piloto", se suman ahí las horas y se aclara. Doble comando y solo van juntos.
-- Por eso `lib/libro-alumno.ts` se usa sólo en el libro que tenga cargado `horas_alumno`, y esas
-  hojas cambian la nota de "no se suman a los totales generales", que para esa columna no vale.
+- **Cómo se asientan con el libro ya foliado no está en ninguna norma que tengamos.** ANAC le
+  indicó de palabra a Federico: los vuelos, con encabezado de alumno piloto, antes de los demás;
+  las hojas foliadas no se corrigen; en la última (la que falta foliar) se suman las horas y se
+  aclara. Doble comando y solo van juntos.
+- **En qué columna:** ANAC había dicho de testar "Aeroaplicador" y escribir "Alumno piloto". Desde
+  la 3.65.5 Federico decidió que vayan en las de siempre, como piloto de día: el doble comando y el
+  solo, sobre aeródromo; las navegaciones, en travesía. **Se aparta de lo que ANAC le indicó**, y
+  falta que lo acepten.
+- Por eso `lib/libro-alumno.ts` se usa sólo en el libro que tenga cargado `horas_alumno`.
 
 ## Lo que el PDF no es
 

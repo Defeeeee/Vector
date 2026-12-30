@@ -147,11 +147,10 @@ export interface HojaLibro {
   /** Totales a la página siguiente: lo anterior más esta hoja. */
   siguiente: ValoresLibro;
   /**
-   * Con horas de alumno piloto (`lib/libro-alumno.ts`), la columna "Aeroaplicador" es la de
-   * alumno: `hoja` es una hoja A1, A2…; `ajuste`, la hoja donde se suman (rótulo testado);
-   * `sigue`, las que vienen después. Sin esto, la hoja es la de siempre.
+   * Con horas de alumno piloto (`lib/libro-alumno.ts`): `hoja` es una hoja A1, A2…, y `ajuste`,
+   * la hoja donde se suman, que lo aclara al pie. Sin esto, la hoja es la de siempre.
    */
-  alumno?: "hoja" | "ajuste" | "sigue";
+  alumno?: "hoja" | "ajuste";
 }
 
 export function valoresEnCero(): ValoresLibro {

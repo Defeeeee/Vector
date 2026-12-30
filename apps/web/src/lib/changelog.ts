@@ -2224,6 +2224,11 @@ export const CHANGELOG: VersionPublicada[] = [
  */
 export const VERSIONES_SIN_NOVEDADES: { version: string; fecha: string; motivo: string }[] = [
   {
+    version: "3.65.5",
+    fecha: "2026-12-30",
+    motivo: "Las horas de alumno piloto van en las columnas de sobre aeródromo y travesía, de día, y no en la de aeroaplicador testada. Sólo cambia el libro que las tiene cargadas (`logbooks.horas_alumno`), que es uno.",
+  },
+  {
     version: "3.65.4",
     fecha: "2026-12-30",
     motivo: "Los aterrizajes de alumno piloto se suman con las horas en el libro en PDF. Sólo cambia el libro que las tiene cargadas (`logbooks.horas_alumno`), que es uno.",

@@ -315,7 +315,7 @@ export interface DatosTitular {
   libro?: string;
 }
 
-function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: number, alumno?: HojaLibro["alumno"]) {
+function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: number) {
   const b = BANDAS.map((v) => top + v);
   const tramo = (desde: Clave, hasta: Clave) => ({ x: cols[desde].x, w: cols[hasta].x + cols[hasta].w - cols[desde].x });
   const alto = (desde: number, hasta: number) => b[hasta] - b[desde];
@@ -369,15 +369,7 @@ function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: 
   d.rotulo("MULTI- MOTOR", cols.multimotor.x, b[1], cols.multimotor.w, alto(1, 4));
   d.rotulo("REACTOR", cols.reactor.x, b[1], cols.reactor.w, alto(1, 4));
   d.rotulo("TURBO- HÉLICE", cols.turbohelice.x, b[1], cols.turbohelice.w, alto(1, 4));
-  const aa = cols.aeroaplicador;
-  if (alumno === "ajuste") {
-    // La hoja donde se suman: el rótulo viejo se testa y se lee, el nuevo va abajo.
-    d.rotulo("AERO- APLICADOR", aa.x, b[1], aa.w, alto(1, 4) / 2, 4.6);
-    d.linea(aa.x + 2, b[1] + alto(1, 4) / 2 - 2, aa.x + aa.w - 2, b[1] + 2, 0.9, NEGRO);
-    d.rotulo("ALUMNO PILOTO", aa.x, b[1] + alto(1, 4) / 2, aa.w, alto(1, 4) / 2, 4.8);
-  } else {
-    d.rotulo(alumno ? "ALUMNO PILOTO" : "AERO- APLICADOR", aa.x, b[1], aa.w, alto(1, 4));
-  }
+  d.rotulo("AERO- APLICADOR", cols.aeroaplicador.x, b[1], cols.aeroaplicador.w, alto(1, 4));
   const inst = tramo("imcPiloto", "capota");
   d.rotulo("VUELO POR INSTRUMENTOS", inst.x, b[1], inst.w, alto(1, 2));
   const real = tramo("imcPiloto", "imcCopiloto");
@@ -401,8 +393,7 @@ function filaDeTotales(
   alto: number,
   rotulo: string,
   valores: ValoresLibro,
-  leyenda: string,
-  conAlumno = false
+  leyenda: string
 ) {
   const ancho = cols.clase.x + cols.clase.w - cols.dia.x;
   d.caja(cols.dia.x, y, ancho, alto, 0.5, NEGRO);
@@ -413,7 +404,7 @@ function filaDeTotales(
   }
   const cert = cols.certificaciones;
   d.caja(cert.x, y, cert.w, alto);
-  const total = formatoLibro(totalHorasDeVuelo(valores) + (conAlumno ? valores.aeroaplicador : 0), "travDiaPiloto", false);
+  const total = formatoLibro(totalHorasDeVuelo(valores), "travDiaPiloto", false);
   d.texto(total, cert.x + 4, y + alto / 2 + 2.4, { tamano: 7, negrita: true });
   d.texto("Total horas de vuelo", cert.x + 32, y + alto / 2 - 1.2, { tamano: 4.4, color: GRIS });
   d.texto(leyenda, cert.x + 32, y + alto / 2 + 4.2, { tamano: 4.4, color: GRIS });
@@ -624,10 +615,10 @@ export async function pdfDelLibro(
 
     // La tabla.
     const top = MARGEN + ALTO_TITULO;
-    encabezado(d, cols, hoja.anio, top, hoja.alumno);
+    encabezado(d, cols, hoja.anio, top);
     const altos = altosDeLaHoja(hoja.capacidad);
     let y = top + ALTO_ENCABEZADO;
-    filaDeTotales(d, cols, y, altos.totales, "TOTALES PÁGINA ANTERIOR", hoja.anterior, "de la página anterior", !!hoja.alumno);
+    filaDeTotales(d, cols, y, altos.totales, "TOTALES PÁGINA ANTERIOR", hoja.anterior, "de la página anterior");
     y += altos.totales;
     const yPrimerRenglon = y;
     let yPrimerVacio: number | null = null;
@@ -644,7 +635,7 @@ export async function pdfDelLibro(
     if (hoja.cerrada && yPrimerVacio !== null) {
       d.linea(MARGEN, yPrimerVacio, ANCHO_HOJA - MARGEN, y, 1, NEGRO);
     }
-    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente", !!hoja.alumno);
+    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente");
     const fondo = y + altos.totales;
     d.caja(MARGEN, top, ANCHO_HOJA - 2 * MARGEN, fondo - top, 1, NEGRO);
 
@@ -671,9 +662,7 @@ export async function pdfDelLibro(
       { tamano: 5.4 }
     );
     d.texto(
-      hoja.alumno
-        ? "Las horas de ALUMNO PILOTO no están comprendidas en TIEMPOS DE VUELO y se suman al total general; las demás columnas de discriminación, no. El adiestrador terrestre / simulador se asienta por separado."
-        : "Las columnas de discriminación no se suman a los totales generales: ya están comprendidas en TIEMPOS DE VUELO. El adiestrador terrestre / simulador se asienta por separado.",
+      "Las columnas de discriminación no se suman a los totales generales: ya están comprendidas en TIEMPOS DE VUELO. El adiestrador terrestre / simulador se asienta por separado.",
       MARGEN,
       yPie + 7,
       { tamano: 5.4 }
