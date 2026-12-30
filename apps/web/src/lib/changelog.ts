@@ -2224,6 +2224,11 @@ export const CHANGELOG: VersionPublicada[] = [
  */
 export const VERSIONES_SIN_NOVEDADES: { version: string; fecha: string; motivo: string }[] = [
   {
+    version: "3.65.4",
+    fecha: "2026-12-30",
+    motivo: "Los aterrizajes de alumno piloto se suman con las horas en el libro en PDF. Sólo cambia el libro que las tiene cargadas (`logbooks.horas_alumno`), que es uno.",
+  },
+  {
     version: "3.65.2",
     fecha: "2026-12-30",
     motivo: "El libro en PDF puede llevar adelante las hojas de alumno piloto y sumar esas horas desde una hoja ya foliada. Se carga a pedido en una sola cuenta (`logbooks.horas_alumno`): a nadie más le cambia nada.",

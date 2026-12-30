@@ -48,9 +48,9 @@ describe("el libro con las horas de alumno", () => {
     const [uno, dos, tres] = todas.slice(2);
     expect(uno).toEqual(antes[0]);
     expect(dos.anterior).toEqual(antes[1].anterior);
-    expect(dos.siguiente).toEqual({ ...antes[1].siguiente, aeroaplicador: TOTAL });
+    expect(dos.siguiente).toEqual({ ...antes[1].siguiente, aeroaplicador: TOTAL, aterrizajes: antes[1].siguiente.aterrizajes + 33 });
     expect(tres.anterior).toEqual(dos.siguiente);
-    expect(tres.siguiente).toEqual({ ...antes[2].siguiente, aeroaplicador: TOTAL });
+    expect(tres.siguiente).toEqual({ ...antes[2].siguiente, aeroaplicador: TOTAL, aterrizajes: antes[2].siguiente.aterrizajes + 33 });
   });
 
   it("sin horas de alumno, el libro es el mismo", () => {
@@ -65,7 +65,7 @@ describe("el libro con las horas de alumno", () => {
 
   it("la aclaración dice cuántas, de cuándo y dónde están", () => {
     const t = aclaracionDelAjuste(horas, 2);
-    for (const x of ["18,9 h", "01/03/2025", "10/05/2025", "A1 a A2", "ALUMNO PILOTO"]) expect(t).toContain(x);
+    for (const x of ["18,9 h", "33 aterrizajes", "01/03/2025", "10/05/2025", "A1 a A2", "ALUMNO PILOTO"]) expect(t).toContain(x);
   });
 
   it("en el PDF van adelante, y la hoja 2 sigue siendo la 2", async () => {

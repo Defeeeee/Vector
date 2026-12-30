@@ -81,14 +81,14 @@ export function hojasDeAlumno(horas: HorasDeAlumno, aviones: Aircraft[], capacid
 
 /**
  * El libro con las horas de alumno: las hojas propias adelante y las horas sumadas desde
- * `desde_hoja`. Los aterrizajes no pasan al libro: ANAC habló sólo de las horas.
+ * `desde_hoja`, con sus aterrizajes (Federico, 2026-12-30).
  *
  * `null` si el libro tiene horas de aeroaplicador: la columna es una sola y no se mezclan.
  */
 export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null | undefined, aviones: Aircraft[], capacidad = RENGLONES_POR_HOJA): HojaLibro[] | null {
   if (!horas?.vuelos.length) return hojas;
   if (hojas.some((h) => h.siguiente.aeroaplicador > 0)) return null;
-  const total = valores(horasDeAlumno([{ horas_alumno: horas }]));
+  const total = valores(horasDeAlumno([{ horas_alumno: horas }]), aterrizajesDeAlumno(horas));
   // Un libro con menos hojas que las que había al cargarlo: en la última que haya.
   const ajuste = Math.min(Math.max(1, horas.desde_hoja), hojas.length) - 1;
   return [
@@ -101,6 +101,8 @@ export function conHorasDeAlumno(hojas: HojaLibro[], horas: HorasDeAlumno | null
   ];
 }
 
+const aterrizajesDeAlumno = (horas: HorasDeAlumno) => horas.vuelos.reduce((n, v) => n + (v.aterrizajes ?? 0), 0);
+
 const dia = (iso: string) => iso.split("-").reverse().join("/");
 
 /** La aclaración que va al pie de la hoja donde se suman. */
@@ -108,7 +110,7 @@ export function aclaracionDelAjuste(horas: HorasDeAlumno, hojasA: number): strin
   const fechas = horas.vuelos.map((v) => v.fecha).sort();
   const total = horasDeAlumno([{ horas_alumno: horas }]).toFixed(1).replace(".", ",");
   return (
-    `ACLARACIÓN: columna AEROAPLICADOR testada; léase ALUMNO PILOTO. Se suman acá ${total} h voladas como alumno piloto (doble comando y solo) ` +
+    `ACLARACIÓN: columna AEROAPLICADOR testada; léase ALUMNO PILOTO. Se suman acá ${total} h y ${aterrizajesDeAlumno(horas)} aterrizajes como alumno piloto (doble comando y solo) ` +
     `del ${dia(fechas[0])} al ${dia(fechas[fechas.length - 1])}, detalladas en ${hojasA === 1 ? "la hoja A1" : `las hojas A1 a A${hojasA}`}. No figuraban en los totales de las hojas anteriores.`
   );
 }
