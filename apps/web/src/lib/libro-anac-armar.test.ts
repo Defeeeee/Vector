@@ -35,12 +35,22 @@ const paginas = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).get
 
 describe("armarPdfDelLibro: una sola hoja (vista previa)", () => {
   it("la hoja pedida con su dorso: dos páginas, y dice cuántas hojas tiene el libro", async () => {
-    const r = await armarPdfDelLibro(leerCon(base), { hoja: 2, conDorsos: true, vistaPrevia: true });
+    const dorsos = [{ id: "d", logbook_id: "l1", hoja: 2, aclaracion: "Ana Diaz" }];
+    const r = await armarPdfDelLibro(leerCon({ ...base, "/firmas/dorsos": dorsos }), { hoja: 2, conDorsos: true, vistaPrevia: true });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(await paginas(r.bytes)).toBe(2);
     expect(r.hojas).toBe(2);
     expect(r.vuelos).toBe(3);
+  });
+
+  it("una hoja sin nada atrás va sin dorso: ni en la vista previa ni en el libro", async () => {
+    const dorsos = [{ id: "d", logbook_id: "l1", hoja: 2, aclaracion: "Ana Diaz" }];
+    const leer = leerCon({ ...base, "/firmas/dorsos": dorsos });
+    const una = await armarPdfDelLibro(leer, { hoja: 1, conDorsos: true, vistaPrevia: true });
+    expect(una.ok && (await paginas(una.bytes))).toBe(1);
+    const entero = await armarPdfDelLibro(leer, { conDorsos: true });
+    expect(entero.ok && (await paginas(entero.bytes))).toBe(3);
   });
 
   it("sin dorsos, sólo el frente", async () => {

@@ -78,6 +78,20 @@ export interface VersionPublicada {
  */
 export const CHANGELOG: VersionPublicada[] = [
   {
+    version: "3.65.3",
+    fecha: "2026-12-30",
+    titulo: "El libro en PDF, listo para imprimir",
+    novedades: [
+      {
+        icono: "libro",
+        titulo: "Sin dorsos en blanco",
+        texto: "El PDF con dorsos trae sólo los de las hojas que tienen algo atrás. Las demás se imprimen aparte, a una faz. El pie de cada hoja ya no dice con qué se hizo ni cuándo: sólo la norma.",
+        href: "/dashboard/history",
+        cta: "Bajar el libro",
+      },
+    ],
+  },
+  {
     version: "3.65.1",
     fecha: "2026-12-28",
     titulo: "El desglose y las horas de noche",

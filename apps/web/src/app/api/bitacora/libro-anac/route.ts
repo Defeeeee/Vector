@@ -21,7 +21,7 @@ export const runtime = "nodejs";
  * - `?firma=1` estampa la firma que el piloto guardó al firmar un plan de vuelo en cada hoja.
  * - `?certificaciones=1` estampa, en la celda de cada vuelo, la firma guardada de quien lo
  *   certificó (con su aclaración). Apagado por defecto: certificar es del certificante.
- * - `?dorsos=1` agrega, después de cada hoja, su dorso (firma con sello) para la doble faz.
+ * - `?dorsos=1` agrega, después de cada hoja que tenga algo atrás, su dorso (firma con sello).
  * - `?hoja=N&vista=1` (3.38.0): la vista previa de «Firmas del libro». Sólo esa hoja con su
  *   dorso y todas las firmas que haya, para mirar en la pantalla (`inline`), sin cortar si falta
  *   alguna. Dice cuántas hojas tiene el libro en `X-Hojas`.

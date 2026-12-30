@@ -60,7 +60,8 @@
   firma que guardó de quien certificó cada vuelo, con su aclaración; sin firma guardada, en blanco.
 - **El dorso de cada hoja** (firma con sello o aclaración, opción "Con el dorso de cada hoja"):
   **no lo define el Adjunto A que tenemos documentado**; es la práctica que pidió Federico
-  (2026-11-13), no algo de la norma. Una hoja sin dorso cargado va con su dorso en blanco.
+  (2026-11-13), no algo de la norma. Una hoja sin nada atrás va sin dorso
+  (desde el 2026-12-30) y se imprime a una faz.
 
 ## Las horas de alumno piloto (2026-12-30)
 
@@ -68,7 +69,7 @@
   tiempo total de vuelo" lo que voló solo, en instrucción con doble mando y como piloto al mando.
 - **Cómo se asientan con el libro ya foliado no está en ninguna norma que tengamos.** Es lo que
   ANAC le indicó de palabra a Federico: los vuelos, con encabezado de alumno piloto, antes de los
-  demás; las hojas foliadas no se corrigen; en la última se testa "Aeroaplicador", se escribe
+  demás; las hojas foliadas no se corrigen; en la última (la que falta foliar) se testa "Aeroaplicador", se escribe
   "Alumno piloto", se suman ahí las horas y se aclara. Doble comando y solo van juntos.
 - Por eso `lib/libro-alumno.ts` se usa sólo en el libro que tenga cargado `horas_alumno`, y esas
   hojas cambian la nota de "no se suman a los totales generales", que para esa columna no vale.

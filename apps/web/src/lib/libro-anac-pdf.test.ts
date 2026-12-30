@@ -24,8 +24,8 @@ describe("el libro en PDF, firmado", () => {
 
   it("con la firma, cada hoja la lleva; sin la firma, no hay imagen", async () => {
     const png = new Uint8Array(await QRCode.toBuffer("firma", { type: "png" }));
-    const firmado = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, firmaPng: png });
-    const sinFirma = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura });
+    const firmado = await pdfDelLibro([], titular, { apertura, firmaPng: png });
+    const sinFirma = await pdfDelLibro([], titular, { apertura });
     expect(tieneImagen(firmado)).toBe(true);
     expect(tieneImagen(sinFirma)).toBe(false);
     // Para mirarlo: LIBRO_PDF_DEMO=/ruta/libro.pdf npx vitest run src/lib/libro-anac-pdf.test.ts
@@ -79,25 +79,25 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
 
   it("las fotos de la hoja y los sellos elegidos van juntos en el mismo dorso", async () => {
     const dorsos = new Map([[1, { fotos: [await png("foto 1"), await png("foto 2"), await png("foto 3")], sellos: [await png("sello A")] }]]);
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos });
     expect(cuenta(bytes)).toBe(4);
     if (process.env.LIBRO_PDF_DEMO) writeFileSync(process.env.LIBRO_PDF_DEMO.replace(/\.pdf$/, "-sellos.pdf"), bytes);
   });
 
   it("sólo sellos, o sólo fotos, también", async () => {
-    const solo = async (d: object) => cuenta(await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos: new Map([[1, d]]) }));
+    const solo = async (d: object) => cuenta(await pdfDelLibro([], titular, { apertura, dorsos: new Map([[1, d]]) }));
     expect(await solo({ sellos: [await png("a"), await png("b")] })).toBe(2);
     expect(await solo({ fotos: [await png("c")] })).toBe(1);
   });
 
   it("no pasan de 12 imágenes por dorso", async () => {
     const quince = await Promise.all(Array.from({ length: 15 }, (_, i) => png(`imagen ${i}`)));
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos: new Map([[1, { fotos: quince.slice(0, 9), sellos: quince.slice(9) }]]) });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos: new Map([[1, { fotos: quince.slice(0, 9), sellos: quince.slice(9) }]]) });
     expect(cuenta(bytes)).toBe(MAX_IMAGENES_DORSO);
   });
 
   it("un dorso de una hoja no se vuelca en otra: 1 hoja, 2 páginas", async () => {
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos: new Map([[1, { fotos: [await png("x")] }]]) });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos: new Map([[1, { fotos: [await png("x")] }]]) });
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
   });
 
@@ -105,7 +105,7 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
     // QR cuadrado de 29 × 29 px: entra por el alto (3,5 cm), pero con 1 pt por píxel máximo es de 29 pt.
     const cuadrada = await png("cuadrada");
     const dorsos = new Map([[1, { fotos: [cuadrada, cuadrada], sellos: [cuadrada, cuadrada, cuadrada, cuadrada] }]]);
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos });
     const cajas = await imagenesDeLaPagina(bytes, 1);
     expect(cajas).toHaveLength(6);
     for (const c of cajas) {
@@ -119,7 +119,7 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
 
   it("las firmas arrancan arriba a la izquierda", async () => {
     const cuadrada = await png("cuadrada");
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos: new Map([[1, { fotos: [cuadrada, cuadrada] }]]) });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos: new Map([[1, { fotos: [cuadrada, cuadrada] }]]) });
     const [a, b] = await imagenesDeLaPagina(bytes, 1);
     expect(a.x).toBeLessThan(ANCHO_HOJA / 4);
     expect(a.y + a.h).toBeGreaterThan(ALTO_HOJA * 0.8);
@@ -131,7 +131,7 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
     const firma = await png("firma");
     const texto = "EN EL DIA DE LA FECHA 12/03/26 EL TITULAR DEL PRESENTE LIBRO QUEDA HABILITADO PARA TRANSPORTAR PASAJEROS";
     const dorsos = new Map([[1, { bloques: [{ png: firma, texto }, { texto: "READAPTACION" }] }]]);
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos });
     expect(cuenta(bytes)).toBe(1);
     const contenido = await contenidoDeLaPagina(bytes, 1);
     const hex = (t: string) => Buffer.from(t, "latin1").toString("hex").toUpperCase();
@@ -149,8 +149,8 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
     const sello = new Uint8Array(await sharp({ create: { width: 900, height: 500, channels: 4, background: { r: 30, g: 30, b: 30, alpha: 1 } } }).png().toBuffer());
     const renglon = (vueloId: string) => ({ vueloId, dia: "03", mes: "11", horaSalida: "", desde: "GEZ", hasta: "GEZ", horaLlegada: "", finalidad: "EXA", marcaModelo: "EV97", matricula: "LV-S153", potencia: "100", clase: "MONT-T", certificante: null, valores: apertura });
     const hoja = { anio: 2025, capacidad: 15, cerrada: false, renglones: [renglon("v-exa"), renglon("v-otro")], anterior: apertura, siguiente: apertura };
-    const con = await pdfDelLibro([hoja], titular, { generado: "13/11/2026", apertura, constancias: new Map([["v-exa", [sello]]]) });
-    const sin = await pdfDelLibro([hoja], titular, { generado: "13/11/2026", apertura });
+    const con = await pdfDelLibro([hoja], titular, { apertura, constancias: new Map([["v-exa", [sello]]]) });
+    const sin = await pdfDelLibro([hoja], titular, { apertura });
     expect(cuenta(con)).toBe(1);
     expect(cuenta(sin)).toBe(0);
     const [c] = await imagenesDeLaPagina(con, 0);
@@ -163,7 +163,7 @@ describe("el dorso con varias fotos y sellos, a tamaño real", () => {
 
   it("una foto ancha llena 7 cm de ancho, no la hoja entera", async () => {
     const ancha = await sharp({ create: { width: 1200, height: 300, channels: 4, background: { r: 0, g: 0, b: 80, alpha: 1 } } }).png().toBuffer();
-    const bytes = await pdfDelLibro([], titular, { generado: "26/10/2026", apertura, dorsos: new Map([[1, { fotos: [new Uint8Array(ancha)] }]]) });
+    const bytes = await pdfDelLibro([], titular, { apertura, dorsos: new Map([[1, { fotos: [new Uint8Array(ancha)] }]]) });
     const [c] = await imagenesDeLaPagina(bytes, 1);
     expect(c.w).toBeCloseTo(CAJA_SELLO.ancho, 0);
     expect(c.w).toBeLessThan(ANCHO_HOJA / 4);

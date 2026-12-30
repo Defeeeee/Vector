@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { esAlumno, vuelosDesdeLaPpa } from "@/lib/licencias";
-import { apellidoYNombre, armarLibro, fechaDeGeneracion, renglonesDeLaHoja, valoresDeApertura, vuelosDeUnLibro, type RenglonLibro } from "@/lib/libro-anac";
+import { apellidoYNombre, armarLibro, renglonesDeLaHoja, valoresDeApertura, vuelosDeUnLibro, type RenglonLibro } from "@/lib/libro-anac";
 import { pdfDelLibro, type CertificacionParaPdf, type DorsoParaPdf } from "@/lib/libro-anac-pdf";
 import { aclaracionDePersona, bloquesDelDorso, dorsosPorHoja, firmaDelRenglon, firmasDeLosRenglones, sumaFirmasDeLosVuelos, type ConstanciaVuelo, type DorsoHoja, type FirmaCertificante } from "@/lib/firmas-libro";
 import { conHorasDeAlumno } from "@/lib/libro-alumno";
@@ -190,19 +190,17 @@ export async function armarPdfDelLibro(
       legajo: perfil?.legajo ?? "",
       libro: libros.length > 1 ? libro?.name : undefined,
     },
-    { generado: fechaDeGeneracion(ahora), apertura, renglonesPorHoja, firmaPng, certificaciones, dorsos, constancias, horasDeAlumno: libro?.horas_alumno }
+    { apertura, renglonesPorHoja, firmaPng, certificaciones, dorsos, constancias, horasDeAlumno: libro?.horas_alumno, soloHoja: opciones.hoja }
   );
 
-  // Una sola hoja: sus páginas (la hoja y, con dorsos, el dorso que va justo después).
+  // Una sola hoja (y su dorso, si tiene). Se copia a otro PDF para no llevar las imágenes de las demás.
   if (opciones.hoja !== undefined) {
     if (!Number.isInteger(opciones.hoja) || opciones.hoja < 1 || opciones.hoja > hojas.length) {
       return { ok: false, status: 404, error: `Ese libro tiene ${hojas.length === 1 ? "una hoja" : `${hojas.length} hojas`}.` };
     }
-    const porHoja = dorsos ? 2 : 1;
     const entero = await PDFDocument.load(bytes);
     const una = await PDFDocument.create();
-    const desde = (todas.length - hojas.length + opciones.hoja - 1) * porHoja;
-    const paginas = await una.copyPages(entero, Array.from({ length: porHoja }, (_, k) => desde + k).filter((i) => i < entero.getPageCount()));
+    const paginas = await una.copyPages(entero, entero.getPageIndices());
     paginas.forEach((p) => una.addPage(p));
     return { ok: true, bytes: await una.save(), archivo: `hoja-${opciones.hoja}.pdf`, libro: libros.length > 1 ? (libro?.name ?? null) : null, vuelos: hojas[opciones.hoja - 1].renglones.length, hojas: hojas.length };
   }

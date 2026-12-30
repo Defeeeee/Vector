@@ -35,6 +35,8 @@ export default function VistaPreviaHoja({
   const [hoja, setHoja] = useState(total);
   const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
   const [error, setError] = useState<string | null>(null);
+  /** La hoja no tiene nada atrás: el PDF trae sólo el frente. */
+  const [sinDorso, setSinDorso] = useState(false);
   const frente = useRef<HTMLCanvasElement>(null);
   const dorso = useRef<HTMLCanvasElement>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -74,6 +76,7 @@ export default function VistaPreviaHoja({
         const carga = pdfjs.getDocument({ data: datos });
         tarea = carga;
         const doc = await carga.promise;
+        setSinDorso(doc.numPages < 2);
         const lienzos = [frente.current, dorso.current];
         for (let i = 0; i < lienzos.length; i++) {
           const lienzo = lienzos[i];
@@ -180,7 +183,8 @@ export default function VistaPreviaHoja({
         </figure>
         <figure className="space-y-1.5">
           <figcaption className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">Dorso</figcaption>
-          <canvas ref={dorso} className="w-full h-auto rounded-lg bg-white min-h-24" />
+          {sinDorso && <p className="text-sm text-zinc-500">Esta hoja no tiene nada atrás: el PDF no lleva su dorso.</p>}
+          <canvas ref={dorso} className={`w-full h-auto rounded-lg bg-white min-h-24 ${sinDorso ? "hidden" : ""}`} />
         </figure>
       </div>
     </div>

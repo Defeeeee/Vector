@@ -35,11 +35,14 @@ import {
  *   sellos que el piloto cargó para esa hoja (varias, a tamaño real: 7 × 3,5 cm cada una). **El dorso no lo define el Adjunto A de la
  *   Res. 147/2013 que tenemos documentado: es la práctica que pidió Federico (firma con
  *   sello o aclaración atrás de cada hoja), no algo de la norma** (invariante 6). Una
- *   hoja sin dorso cargado va con su dorso en blanco, para que la doble faz no se corra.
+ *   hoja sin nada atrás va sin dorso (Federico, 2026-12-30): esa hoja se imprime a una faz.
  * - Sólo usa las fuentes estándar del PDF (Helvetica), así que no embebe nada: pesa poco
  *   y abre en cualquier lado. Esas fuentes sólo saben Latin-1: el texto pasa por
  *   `seguro()` antes de dibujarse, para que un emoji en un nombre no tire abajo el PDF.
  */
+
+/** Al pie de cada hoja. Sin el nombre de Vector ni la fecha en que se armó (Federico, 2026-12-30). */
+const NORMA_DEL_IMPRESO = "Libro de vuelo en formato digital impreso, según lo dispuesto por la Res. ANAC 470/2025, Anexo I, 9(b).";
 
 const CM = 28.3465;
 export const ANCHO_HOJA = 35.5 * CM;
@@ -368,7 +371,7 @@ function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: 
   d.rotulo("TURBO- HÉLICE", cols.turbohelice.x, b[1], cols.turbohelice.w, alto(1, 4));
   const aa = cols.aeroaplicador;
   if (alumno === "ajuste") {
-    // La hoja ya foliada: el rótulo viejo se testa y se lee, el nuevo va abajo.
+    // La hoja donde se suman: el rótulo viejo se testa y se lee, el nuevo va abajo.
     d.rotulo("AERO- APLICADOR", aa.x, b[1], aa.w, alto(1, 4) / 2, 4.6);
     d.linea(aa.x + 2, b[1] + alto(1, 4) / 2 - 2, aa.x + aa.w - 2, b[1] + 2, 0.9, NEGRO);
     d.rotulo("ALUMNO PILOTO", aa.x, b[1] + alto(1, 4) / 2, aa.w, alto(1, 4) / 2, 4.8);
@@ -464,7 +467,6 @@ export async function pdfDelLibro(
   hojas: HojaLibro[],
   titular: DatosTitular,
   {
-    generado,
     apertura,
     renglonesPorHoja = RENGLONES_POR_HOJA,
     firmaPng,
@@ -472,8 +474,10 @@ export async function pdfDelLibro(
     dorsos,
     constancias,
     horasDeAlumno,
+    soloHoja,
   }: {
-    generado: string;
+    /** Sólo esa hoja (1 = la primera) y su dorso, si tiene: la vista previa. */
+    soloHoja?: number;
     /** Las del libro, para la aclaración de la hoja donde se suman (`lib/libro-alumno.ts`). */
     horasDeAlumno?: HorasDeAlumno | null;
     apertura: ValoresLibro;
@@ -490,7 +494,7 @@ export async function pdfDelLibro(
     certificaciones?: (r: RenglonLibro) => CertificacionParaPdf | null;
     /**
      * "Con el dorso de cada hoja": lo cargado por número de hoja (desde 1). Si viene (aunque
-     * sea vacío), cada hoja va seguida de su dorso; la que no tiene nada, en blanco.
+     * sea vacío), cada hoja que tenga algo atrás va seguida de su dorso; la que no, va sola.
      */
     dorsos?: Map<number, DorsoParaPdf>;
     /**
@@ -599,6 +603,7 @@ export async function pdfDelLibro(
     const deAlumno = hoja.alumno === "hoja";
     // Las de alumno se numeran aparte: la 1 sigue siendo la 1, con su dorso.
     const numero = i + 1 - hojasA;
+    if (soloHoja !== undefined && numero !== soloHoja) return;
     const page = doc.addPage([ANCHO_HOJA, ALTO_HOJA]);
     const d = new Dibujo(page, normal, negrita);
 
@@ -691,8 +696,8 @@ export async function pdfDelLibro(
     d.texto("FIRMA DEL TITULAR", xFirma + 50, yLineaFirma + 7, { tamano: 6.5, negrita: true });
     d.texto(
       deAlumno
-        ? `Hoja A${i + 1} de A${hojasA} · Vuelos como alumno piloto, transcriptos de la planilla del curso de piloto privado firmada por la escuela de vuelo · Asentado con Vector el ${generado}.`
-        : `Hoja ${numero} de ${paginas.length - hojasA} · Libro de vuelo en formato digital impreso (Res. ANAC 470/2025, Anexo I, 9(b)): lo anotado tiene que coincidir con lo declarado en el CAD · Generado con Vector el ${generado}.`,
+        ? `Hoja A${i + 1} de A${hojasA} · Vuelos como alumno piloto, transcriptos de la planilla del curso de piloto privado firmada por la escuela de vuelo · ${NORMA_DEL_IMPRESO}`
+        : `Hoja ${numero} de ${paginas.length - hojasA} · ${NORMA_DEL_IMPRESO}`,
       MARGEN,
       yPie + 19,
       { tamano: 4.6, color: GRIS }
@@ -707,7 +712,8 @@ export async function pdfDelLibro(
 /**
  * El dorso de una hoja: una página del mismo tamaño, para imprimir doble faz.
  *
- * - **Sin nada cargado, en blanco**: así la hoja siguiente no cae en el dorso de otra.
+ * - **Sin nada cargado, no hay página** (Federico, 2026-12-30). A doble faz, la hoja siguiente
+ *   caería atrás de ésta: la que va sin dorso se imprime aparte, y la pantalla lo dice.
  * - **Las imágenes son las firmas con el sello o la aclaración** tal como quedan en el papel
  *   (no son la de la celda de certificaciones), **a tamaño real** (7 × 3,5 cm como mucho), en
  *   grilla **desde arriba a la izquierda** (`acomodarDorso`). El texto que avala cada firma (una
@@ -725,10 +731,10 @@ function dorsoDeLaHoja(
   dorso: DorsoParaPdf | null,
   bloques: BloqueEmbebido[] = []
 ) {
-  const page = doc.addPage([ANCHO_HOJA, ALTO_HOJA]);
   const aclaracion = seguro(dorso?.aclaracion?.trim());
   const fecha = fechaDelDorso(dorso?.fecha);
   if (!bloques.length && !aclaracion && !fecha) return;
+  const page = doc.addPage([ANCHO_HOJA, ALTO_HOJA]);
   const d = new Dibujo(page, normal, negrita);
 
   const ancho = 440;

@@ -63,7 +63,7 @@ export default function ExportarBitacora({
       notificar({
         tipo: "exito",
         titulo: "Libro descargado",
-        detalle: o.dorsos ? "Con el dorso de cada hoja: imprimilo a doble faz." : o.firma || o.certificaciones ? "Con las firmas que pediste, listo para imprimir." : "Listo para imprimir y firmar.",
+        detalle: o.dorsos ? "Las hojas con firmas atrás llevan su dorso, para doble faz; las que no, imprimilas aparte a una faz." : o.firma || o.certificaciones ? "Con las firmas que pediste, listo para imprimir." : "Listo para imprimir y firmar.",
       });
     } catch {
       notificar({ tipo: "error", titulo: "Sin conexión: no se pudo armar el libro." });
@@ -211,7 +211,7 @@ function OpcionesLibro({
         <div className="divide-y divide-white/10 border-y border-white/10">
           {fila("firma", "Con mi firma de titular", "«Tu firma», la misma de tus planes de vuelo, en cada hoja.")}
           {fila("certificaciones", "Con las firmas de los certificantes", "En la celda de certificaciones de cada vuelo, con su aclaración, y las constancias (la foto del sello real) en el frente de su hoja. Un vuelo sin certificante o sin firma guardada queda en blanco.")}
-          {fila("dorsos", "Con el dorso de cada hoja", "Una página después de cada hoja, para imprimir a doble faz, con las firmas de quienes certificaron sus vuelos (su sello o su firma con el nombre) y lo que cargues. Una hoja sin nada va en blanco.")}
+          {fila("dorsos", "Con el dorso de las hojas", "Una página después de cada hoja con firmas atrás, para imprimir a doble faz, con las firmas de quienes certificaron sus vuelos (su sello o su firma con el nombre) y lo que cargues. Una hoja sin nada atrás va sin dorso: imprimila aparte, a una faz.")}
         </div>
 
         <p className="text-xs text-zinc-400">

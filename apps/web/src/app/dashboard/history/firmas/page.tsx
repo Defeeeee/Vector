@@ -145,7 +145,7 @@ export default async function FirmasPage() {
       <Parte
         id="dorso"
         titulo="Dorso de cada hoja"
-        explicacion="Lo que va atrás de cada hoja, en una página aparte para imprimir a doble faz. Solo, el sello de cada persona que certificó un vuelo de la hoja (o su firma con su nombre, si no tiene sello); además, las fotos, los sellos y los textos que agregues. Salen a tamaño real, 7 × 3,5 cm cada una, desde arriba a la izquierda. Una hoja sin nada sale en blanco, para que la doble faz no se corra."
+        explicacion="Lo que va atrás de cada hoja, en una página aparte para imprimir a doble faz. Solo, el sello de cada persona que certificó un vuelo de la hoja (o su firma con su nombre, si no tiene sello); además, las fotos, los sellos y los textos que agregues. Salen a tamaño real, 7 × 3,5 cm cada una, desde arriba a la izquierda. Una hoja sin nada atrás sale sin dorso: imprimila aparte, a una faz."
       >
         {libros.length ? (
           <Dorsos dorsos={dorsos} libros={libros.map((l) => ({ id: l.id, name: l.name }))} hojasPorLibro={hojasPorLibro} firmas={firmas} firmasPorHoja={firmasDeLasHojas} />

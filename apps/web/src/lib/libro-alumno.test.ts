@@ -76,7 +76,7 @@ describe("el libro con las horas de alumno", () => {
     };
     const leer = async (r: string) => new Response(JSON.stringify(rutas[r.split("?")[0]] ?? {}));
     const entero = await armarPdfDelLibro(leer, { conDorsos: true });
-    expect(entero.ok && (await PDFDocument.load(entero.bytes)).getPageCount()).toBe(10);
+    expect(entero.ok && (await PDFDocument.load(entero.bytes)).getPageCount()).toBe(5); // 2 de alumno y 3 del libro: sin firmas atrás, sin dorsos
     const una = await armarPdfDelLibro(leer, { hoja: 2, conDorsos: true, vistaPrevia: true });
     expect(una).toMatchObject({ ok: true, hojas: 3, vuelos: 15 });
     expect(await armarPdfDelLibro(leer, { hoja: 4 })).toMatchObject({ ok: false, status: 404 });

@@ -6,6 +6,12 @@ lo que se escriba acá se pierde en la próxima corrida.
 Sólo va lo que el piloto ve. Lo de adentro —tests, refactors, migraciones— está en
 la bitácora de `docs/bitacora/`.
 
+## v3.65.3 — El libro en PDF, listo para imprimir
+
+_30 de diciembre de 2026_
+
+- **Sin dorsos en blanco** — El PDF con dorsos trae sólo los de las hojas que tienen algo atrás. Las demás se imprimen aparte, a una faz. El pie de cada hoja ya no dice con qué se hizo ni cuándo: sólo la norma.
+
 ## v3.65.1 — El desglose y las horas de noche
 
 _28 de diciembre de 2026_

@@ -19,8 +19,8 @@ import {
  * - **Los vuelos van antes de todo**, en hojas propias con el encabezado de alumno piloto. Se
  *   numeran aparte (A1, A2…): correr la numeración desacomodaría los dorsos guardados y las hojas
  *   ya foliadas.
- * - **Las hojas foliadas no se corrigen**: sus totales quedan como estaban. En la última
- *   (`desde_hoja`) se testa la columna "Aeroaplicador", se le pone "Alumno piloto" y ahí se suman
+ * - **Las hojas foliadas no se corrigen**: sus totales quedan como estaban. En la última del
+ *   libro, la que todavía falta foliar (`desde_hoja`), se testa la columna "Aeroaplicador", se le pone "Alumno piloto" y ahí se suman
  *   las horas, con la aclaración. Desde la siguiente se arrastran solas.
  * - **Doble comando y vuelo solo van sumados**, en esa única columna. En los datos quedan
  *   separados, y las navegaciones, que la planilla de la escuela no discrimina, aparte.
@@ -42,7 +42,7 @@ function renglon(v: VueloDeAlumno, aviones: Aircraft[]): RenglonLibro {
   return {
     dia: dia ?? "",
     mes: mes ?? "",
-    // La planilla de la escuela no trae horarios, ni el lugar de los vuelos locales: en blanco.
+    // La planilla no trae horarios: en blanco. El lugar de los locales lo dijo el piloto.
     horaSalida: "",
     desde: v.desde ?? "",
     hasta: v.hasta ?? "",
