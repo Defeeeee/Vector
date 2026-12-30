@@ -334,6 +334,28 @@ export interface Logbook {
   renglones_por_hoja?: number;
   /** Las horas de antes de un alumno, con el desglose de la PPA (migración 028). */
   apertura_ppa?: AperturaPPA | null;
+  /** Los vuelos de alumno piloto asentados en este libro (migración 064). Ver `lib/libro-alumno.ts`. */
+  horas_alumno?: HorasDeAlumno | null;
+}
+
+/** Espejo de `HorasDeAlumno` de `src/models/logbook.py`: la planilla del curso de PPA, vuelo por vuelo. */
+export interface HorasDeAlumno {
+  /** En qué hoja del libro (1 = la primera) se suman, con su aclaración. */
+  desde_hoja: number;
+  vuelos: {
+    /** "2025-01-24". */
+    fecha: string;
+    matricula: string;
+    /** Doble comando. */
+    dc?: number;
+    /** Vuelo solo. */
+    vs?: number;
+    /** Navegación, que la planilla no separa en doble comando y solo. */
+    nav?: number;
+    aterrizajes?: number;
+    desde?: string | null;
+    hasta?: string | null;
+  }[];
 }
 
 /**

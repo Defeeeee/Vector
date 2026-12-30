@@ -1,3 +1,4 @@
+import { horasDeAlumno } from "@/lib/apertura-alumno";
 import { nightLandingsOf } from "@/lib/landings";
 import type { Aircraft, Flight, Logbook } from "@/types";
 import { idsDeSimuladores, separarSimuladores } from "@/lib/simulador";
@@ -178,7 +179,9 @@ export function requisitosLicencia(
   return [
     {
       clave: "total", label: "Experiencia total", grupo: "pca", unidad: "hs", esHoras: true,
-      actual: sumar(flights, "total") + aperturaPic + aperturaSic,
+      // Las de alumno, sólo al total: 61.120(e) las acredita "por completo, a cuenta del tiempo
+      // total de vuelo". A PIC no: la planilla de la escuela no alcanza para afirmarlo.
+      actual: sumar(flights, "total") + aperturaPic + aperturaSic + horasDeAlumno(logbooks),
       objetivo: 200,
     },
     {

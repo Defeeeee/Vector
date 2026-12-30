@@ -1,4 +1,6 @@
 import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, degrees, rgb } from "pdf-lib";
+import type { HorasDeAlumno } from "@/types";
+import { aclaracionDelAjuste } from "./libro-alumno";
 import { acomodarConstancias, acomodarDorso, ajustarEnCaja, fechaDelDorso } from "./firmas-libro";
 import {
   COLUMNAS_LIBRO,
@@ -310,7 +312,7 @@ export interface DatosTitular {
   libro?: string;
 }
 
-function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: number) {
+function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: number, alumno?: HojaLibro["alumno"]) {
   const b = BANDAS.map((v) => top + v);
   const tramo = (desde: Clave, hasta: Clave) => ({ x: cols[desde].x, w: cols[hasta].x + cols[hasta].w - cols[desde].x });
   const alto = (desde: number, hasta: number) => b[hasta] - b[desde];
@@ -364,7 +366,15 @@ function encabezado(d: Dibujo, cols: Record<Clave, Columna>, anio: number, top: 
   d.rotulo("MULTI- MOTOR", cols.multimotor.x, b[1], cols.multimotor.w, alto(1, 4));
   d.rotulo("REACTOR", cols.reactor.x, b[1], cols.reactor.w, alto(1, 4));
   d.rotulo("TURBO- HÉLICE", cols.turbohelice.x, b[1], cols.turbohelice.w, alto(1, 4));
-  d.rotulo("AERO- APLICADOR", cols.aeroaplicador.x, b[1], cols.aeroaplicador.w, alto(1, 4));
+  const aa = cols.aeroaplicador;
+  if (alumno === "ajuste") {
+    // La hoja ya foliada: el rótulo viejo se testa y se lee, el nuevo va abajo.
+    d.rotulo("AERO- APLICADOR", aa.x, b[1], aa.w, alto(1, 4) / 2, 4.6);
+    d.linea(aa.x + 2, b[1] + alto(1, 4) / 2 - 2, aa.x + aa.w - 2, b[1] + 2, 0.9, NEGRO);
+    d.rotulo("ALUMNO PILOTO", aa.x, b[1] + alto(1, 4) / 2, aa.w, alto(1, 4) / 2, 4.8);
+  } else {
+    d.rotulo(alumno ? "ALUMNO PILOTO" : "AERO- APLICADOR", aa.x, b[1], aa.w, alto(1, 4));
+  }
   const inst = tramo("imcPiloto", "capota");
   d.rotulo("VUELO POR INSTRUMENTOS", inst.x, b[1], inst.w, alto(1, 2));
   const real = tramo("imcPiloto", "imcCopiloto");
@@ -388,7 +398,8 @@ function filaDeTotales(
   alto: number,
   rotulo: string,
   valores: ValoresLibro,
-  leyenda: string
+  leyenda: string,
+  conAlumno = false
 ) {
   const ancho = cols.clase.x + cols.clase.w - cols.dia.x;
   d.caja(cols.dia.x, y, ancho, alto, 0.5, NEGRO);
@@ -399,7 +410,7 @@ function filaDeTotales(
   }
   const cert = cols.certificaciones;
   d.caja(cert.x, y, cert.w, alto);
-  const total = formatoLibro(totalHorasDeVuelo(valores), "travDiaPiloto", false);
+  const total = formatoLibro(totalHorasDeVuelo(valores) + (conAlumno ? valores.aeroaplicador : 0), "travDiaPiloto", false);
   d.texto(total, cert.x + 4, y + alto / 2 + 2.4, { tamano: 7, negrita: true });
   d.texto("Total horas de vuelo", cert.x + 32, y + alto / 2 - 1.2, { tamano: 4.4, color: GRIS });
   d.texto(leyenda, cert.x + 32, y + alto / 2 + 4.2, { tamano: 4.4, color: GRIS });
@@ -460,8 +471,11 @@ export async function pdfDelLibro(
     certificaciones,
     dorsos,
     constancias,
+    horasDeAlumno,
   }: {
     generado: string;
+    /** Las del libro, para la aclaración de la hoja donde se suman (`lib/libro-alumno.ts`). */
+    horasDeAlumno?: HorasDeAlumno | null;
     apertura: ValoresLibro;
     renglonesPorHoja?: number;
     /**
@@ -580,7 +594,11 @@ export async function pdfDelLibro(
     }
   }
 
+  const hojasA = paginas.filter((h) => h.alumno === "hoja").length;
   paginas.forEach((hoja, i) => {
+    const deAlumno = hoja.alumno === "hoja";
+    // Las de alumno se numeran aparte: la 1 sigue siendo la 1, con su dorso.
+    const numero = i + 1 - hojasA;
     const page = doc.addPage([ANCHO_HOJA, ALTO_HOJA]);
     const d = new Dibujo(page, normal, negrita);
 
@@ -593,17 +611,18 @@ export async function pdfDelLibro(
       d.linea(xv, yTitulo + 2, xv + anchoValor, yTitulo + 2, 0.4, GRIS);
     };
     dato("APELLIDO Y NOMBRE:", titular.apellidoYNombre, MARGEN, 250);
-    dato("LICENCIA:", titular.licencia, MARGEN + 380, 70);
-    dato("Nº", titular.licenciaNumero, MARGEN + 500, 80);
-    dato("LEGAJO Nº", titular.legajo, MARGEN + 640, 80);
+    dato("LICENCIA:", deAlumno ? "ALUMNO PILOTO" : titular.licencia, MARGEN + 380, 70);
+    // De alumno no tenía el número de la licencia de hoy: en blanco, para completar a mano.
+    dato("Nº", deAlumno ? "" : titular.licenciaNumero, MARGEN + 500, 80);
+    dato("LEGAJO Nº", deAlumno ? "" : titular.legajo, MARGEN + 640, 80);
     if (titular.libro) d.texto(`Libro: ${titular.libro}`, ANCHO_HOJA - MARGEN - 140, yTitulo, { tamano: 6, color: GRIS });
 
     // La tabla.
     const top = MARGEN + ALTO_TITULO;
-    encabezado(d, cols, hoja.anio, top);
+    encabezado(d, cols, hoja.anio, top, hoja.alumno);
     const altos = altosDeLaHoja(hoja.capacidad);
     let y = top + ALTO_ENCABEZADO;
-    filaDeTotales(d, cols, y, altos.totales, "TOTALES PÁGINA ANTERIOR", hoja.anterior, "de la página anterior");
+    filaDeTotales(d, cols, y, altos.totales, "TOTALES PÁGINA ANTERIOR", hoja.anterior, "de la página anterior", !!hoja.alumno);
     y += altos.totales;
     const yPrimerRenglon = y;
     let yPrimerVacio: number | null = null;
@@ -620,7 +639,7 @@ export async function pdfDelLibro(
     if (hoja.cerrada && yPrimerVacio !== null) {
       d.linea(MARGEN, yPrimerVacio, ANCHO_HOJA - MARGEN, y, 1, NEGRO);
     }
-    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente");
+    filaDeTotales(d, cols, y, altos.totales, "TOTALES A LA PÁGINA SIGUIENTE", hoja.siguiente, "a la página siguiente", !!hoja.alumno);
     const fondo = y + altos.totales;
     d.caja(MARGEN, top, ANCHO_HOJA - 2 * MARGEN, fondo - top, 1, NEGRO);
 
@@ -647,11 +666,16 @@ export async function pdfDelLibro(
       { tamano: 5.4 }
     );
     d.texto(
-      "Las columnas de discriminación no se suman a los totales generales: ya están comprendidas en TIEMPOS DE VUELO. El adiestrador terrestre / simulador se asienta por separado.",
+      hoja.alumno
+        ? "Las horas de ALUMNO PILOTO no están comprendidas en TIEMPOS DE VUELO y se suman al total general; las demás columnas de discriminación, no. El adiestrador terrestre / simulador se asienta por separado."
+        : "Las columnas de discriminación no se suman a los totales generales: ya están comprendidas en TIEMPOS DE VUELO. El adiestrador terrestre / simulador se asienta por separado.",
       MARGEN,
       yPie + 7,
       { tamano: 5.4 }
     );
+    if (hoja.alumno === "ajuste" && horasDeAlumno) {
+      d.texto(aclaracionDelAjuste(horasDeAlumno, hojasA), MARGEN, yPie + 13.5, { tamano: 5.4, negrita: true });
+    }
     // La línea de la firma va 22 pt debajo del pie (antes 12): deja lugar para firmar, a mano
     // o con la firma guardada, sin pisar la tabla.
     const xFirma = ANCHO_HOJA - MARGEN - 170;
@@ -666,13 +690,15 @@ export async function pdfDelLibro(
     d.linea(xFirma, yLineaFirma, ANCHO_HOJA - MARGEN, yLineaFirma, 0.6, NEGRO);
     d.texto("FIRMA DEL TITULAR", xFirma + 50, yLineaFirma + 7, { tamano: 6.5, negrita: true });
     d.texto(
-      `Hoja ${i + 1} de ${paginas.length} · Libro de vuelo en formato digital impreso (Res. ANAC 470/2025, Anexo I, 9(b)): lo anotado tiene que coincidir con lo declarado en el CAD · Generado con Vector el ${generado}.`,
+      deAlumno
+        ? `Hoja A${i + 1} de A${hojasA} · Vuelos como alumno piloto, transcriptos de la planilla del curso de piloto privado firmada por la escuela de vuelo · Asentado con Vector el ${generado}.`
+        : `Hoja ${numero} de ${paginas.length - hojasA} · Libro de vuelo en formato digital impreso (Res. ANAC 470/2025, Anexo I, 9(b)): lo anotado tiene que coincidir con lo declarado en el CAD · Generado con Vector el ${generado}.`,
       MARGEN,
       yPie + 19,
       { tamano: 4.6, color: GRIS }
     );
 
-    if (dorsos) dorsoDeLaHoja(doc, normal, negrita, i + 1, paginas.length, dorsos.get(i + 1) ?? null, dorsoBloques.get(i + 1) ?? []);
+    if (dorsos) dorsoDeLaHoja(doc, normal, negrita, numero, paginas.length - hojasA, dorsos.get(numero) ?? null, dorsoBloques.get(numero) ?? []);
   });
 
   return doc.save();

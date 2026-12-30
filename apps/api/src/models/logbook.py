@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Optional
-from datetime import datetime
+from typing import List, Optional
+from datetime import date, datetime
 from uuid import UUID
 
 
@@ -75,6 +75,32 @@ class AperturaPPA(BaseModel):
         return self
 
 
+class VueloDeAlumno(BaseModel):
+    """Un renglón de la planilla del curso de PPA que firma la escuela (Anexo I)."""
+
+    fecha: date
+    matricula: str = Field(min_length=1, max_length=12)
+    dc: float = Field(default=0, ge=0, le=12)
+    vs: float = Field(default=0, ge=0, le=12)
+    #: Navegación: la planilla no la separa en doble comando y solo.
+    nav: float = Field(default=0, ge=0, le=12)
+    aterrizajes: int = Field(default=0, ge=0, le=50)
+    desde: Optional[str] = Field(default=None, max_length=12)
+    hasta: Optional[str] = Field(default=None, max_length=12)
+
+
+class HorasDeAlumno(BaseModel):
+    """
+    Los vuelos de alumno piloto asentados en el libro de quien ya tiene la licencia
+    (migración 064). Van aparte de `flights`: no se cobran, no se pasan al CAD y no cuentan
+    para la recencia. Sólo se leen: ningún endpoint los escribe.
+    """
+
+    #: En qué hoja del libro (1 = la primera) se suman, con su aclaración.
+    desde_hoja: int = Field(ge=1, le=500)
+    vuelos: List[VueloDeAlumno] = Field(max_length=200)
+
+
 class Logbook(BaseModel):
     id: UUID
     user_id: UUID
@@ -102,6 +128,9 @@ class Logbook(BaseModel):
 
     #: Las horas de antes de un alumno, con el desglose de la PPA (migración 028).
     apertura_ppa: Optional[AperturaPPA] = None
+
+    #: Los vuelos de alumno piloto, vuelo por vuelo (migración 064).
+    horas_alumno: Optional[HorasDeAlumno] = None
 
     #: How many flights point at this logbook. Computed, not stored — the UI
     #: needs it to warn before a delete.

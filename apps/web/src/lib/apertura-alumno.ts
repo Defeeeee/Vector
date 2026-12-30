@@ -1,4 +1,4 @@
-import type { AperturaPPA, Logbook } from "@/types";
+import type { AperturaPPA, HorasDeAlumno, Logbook } from "@/types";
 
 /**
  * Las horas de antes de un alumno piloto (`logbooks.apertura_ppa`, migración 028).
@@ -75,4 +75,20 @@ export function revisarAperturaPPA(a: AperturaPPA): string | null {
   if (n(a.solo_travesia) > n(a.solo)) return "Las horas de solo de travesía no pueden ser más que las de vuelo solo.";
   if (n(a.instruccion_nocturna) > n(a.doble_mando)) return "Las horas de instrucción nocturna no pueden ser más que las de doble mando.";
   return null;
+}
+
+/* Los vuelos de alumno asentados en el libro de un piloto (`logbooks.horas_alumno`, migración
+   064). No son `apertura_ppa`: ésas son del que todavía es alumno y dejan de contar al rendir;
+   éstas cuentan siempre al total. Las hojas del PDF están en `libro-alumno.ts`. */
+
+const decimas = (x: number) => Math.round(x * 10);
+
+/** Las horas de un vuelo de alumno: doble comando, solo y navegación sin discriminar. */
+export function horasDelVueloDeAlumno(v: HorasDeAlumno["vuelos"][number]): number {
+  return (decimas(n(v.dc)) + decimas(n(v.vs)) + decimas(n(v.nav))) / 10;
+}
+
+/** El total de las horas de alumno de esos libros. */
+export function horasDeAlumno(libros: Pick<Logbook, "horas_alumno">[]): number {
+  return libros.flatMap((l) => l.horas_alumno?.vuelos ?? []).reduce((t, v) => t + decimas(horasDelVueloDeAlumno(v)), 0) / 10;
 }

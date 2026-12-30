@@ -3,6 +3,7 @@ import { esAlumno, vuelosDesdeLaPpa } from "@/lib/licencias";
 import { apellidoYNombre, armarLibro, fechaDeGeneracion, renglonesDeLaHoja, valoresDeApertura, vuelosDeUnLibro, type RenglonLibro } from "@/lib/libro-anac";
 import { pdfDelLibro, type CertificacionParaPdf, type DorsoParaPdf } from "@/lib/libro-anac-pdf";
 import { aclaracionDePersona, bloquesDelDorso, dorsosPorHoja, firmaDelRenglon, firmasDeLosRenglones, sumaFirmasDeLosVuelos, type ConstanciaVuelo, type DorsoHoja, type FirmaCertificante } from "@/lib/firmas-libro";
+import { conHorasDeAlumno } from "@/lib/libro-alumno";
 import type { Aircraft, Flight, Logbook, Profile } from "@/types";
 
 /**
@@ -79,6 +80,12 @@ export async function armarPdfDelLibro(
   // Cada libro corta la hoja donde la corta el de papel (Hangar → Libros de vuelo).
   const renglonesPorHoja = renglonesDeLaHoja(libro);
   const hojas = armarLibro({ vuelos: delLibro, aeronaves, apertura, renglonesPorHoja });
+  // Las de alumno van adelante con su propia numeración: `hojas` sigue siendo la que numera los
+  // dorsos y la vista previa.
+  const todas = conHorasDeAlumno(hojas, libro?.horas_alumno, aeronaves, renglonesPorHoja);
+  if (!todas) {
+    return { ok: false, status: 502, error: "Este libro tiene horas de aeroaplicador y de alumno piloto, que van en la misma columna. No se puede armar así." };
+  }
   const ahora = opciones.ahora ?? new Date();
 
   // "PDF firmado": la firma que el piloto guardó al firmar un plan de vuelo.
@@ -175,7 +182,7 @@ export async function armarPdfDelLibro(
   }
 
   const bytes = await pdfDelLibro(
-    hojas,
+    todas,
     {
       apellidoYNombre: apellidoYNombre(perfil?.first_name, perfil?.last_name),
       licencia: perfil?.license_type && perfil.license_type !== "-" ? perfil.license_type : "",
@@ -183,7 +190,7 @@ export async function armarPdfDelLibro(
       legajo: perfil?.legajo ?? "",
       libro: libros.length > 1 ? libro?.name : undefined,
     },
-    { generado: fechaDeGeneracion(ahora), apertura, renglonesPorHoja, firmaPng, certificaciones, dorsos, constancias }
+    { generado: fechaDeGeneracion(ahora), apertura, renglonesPorHoja, firmaPng, certificaciones, dorsos, constancias, horasDeAlumno: libro?.horas_alumno }
   );
 
   // Una sola hoja: sus páginas (la hoja y, con dorsos, el dorso que va justo después).
@@ -194,7 +201,7 @@ export async function armarPdfDelLibro(
     const porHoja = dorsos ? 2 : 1;
     const entero = await PDFDocument.load(bytes);
     const una = await PDFDocument.create();
-    const desde = (opciones.hoja - 1) * porHoja;
+    const desde = (todas.length - hojas.length + opciones.hoja - 1) * porHoja;
     const paginas = await una.copyPages(entero, Array.from({ length: porHoja }, (_, k) => desde + k).filter((i) => i < entero.getPageCount()));
     paginas.forEach((p) => una.addPage(p));
     return { ok: true, bytes: await una.save(), archivo: `hoja-${opciones.hoja}.pdf`, libro: libros.length > 1 ? (libro?.name ?? null) : null, vuelos: hojas[opciones.hoja - 1].renglones.length, hojas: hojas.length };

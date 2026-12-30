@@ -146,6 +146,12 @@ export interface HojaLibro {
   anterior: ValoresLibro;
   /** Totales a la página siguiente: lo anterior más esta hoja. */
   siguiente: ValoresLibro;
+  /**
+   * Con horas de alumno piloto (`lib/libro-alumno.ts`), la columna "Aeroaplicador" es la de
+   * alumno: `hoja` es una hoja A1, A2…; `ajuste`, la hoja donde se suman (rótulo testado);
+   * `sigue`, las que vienen después. Sin esto, la hoja es la de siempre.
+   */
+  alumno?: "hoja" | "ajuste" | "sigue";
 }
 
 export function valoresEnCero(): ValoresLibro {
@@ -156,7 +162,7 @@ export function valoresEnCero(): ValoresLibro {
  * Suma en décimas enteras: `0.1 + 0.2` en punto flotante da `0.30000000000000004`, y en
  * un libro que se presenta ante ANAC un total no puede tener ruido.
  */
-function sumar(a: ValoresLibro, b: ValoresLibro): ValoresLibro {
+export function sumar(a: ValoresLibro, b: ValoresLibro): ValoresLibro {
   const r = valoresEnCero();
   for (const c of COLUMNAS_LIBRO) {
     r[c] = c === "aterrizajes" ? a[c] + b[c] : (Math.round(a[c] * 10) + Math.round(b[c] * 10)) / 10;

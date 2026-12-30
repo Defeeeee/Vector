@@ -1,4 +1,4 @@
-import { celdasDeAperturaPPA } from "@/lib/apertura-alumno";
+import { celdasDeAperturaPPA, horasDeAlumno } from "@/lib/apertura-alumno";
 import { Flight, Aircraft, Logbook } from "@/types";
 import { horasAlMando } from "@/lib/piloto-al-mando";
 
@@ -104,7 +104,10 @@ export function openingTotals(logbooks: Logbook[], opciones: { alumno?: boolean 
   return {
     // IMC and hood overlap flight time instead of partitioning it, so they are
     // excluded from the total — the same rule the log form applies.
-    totalHours: pic + sic,
+    //
+    // Las de alumno asentadas en el libro suman sólo acá: la RAAC 61.120(e) las acredita al
+    // total, y la planilla de la escuela no dice cuánto fue local, travesía o al mando.
+    totalHours: pic + sic + horasDeAlumno(logbooks),
     pic,
     imc: add((l) => l.opening_imc_pil) + add((l) => l.opening_imc_cop),
     night:

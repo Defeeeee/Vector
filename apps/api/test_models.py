@@ -114,6 +114,23 @@ def test_marcar_cerrar_hoja_no_recalcula_el_cobro():
     assert not solo_marcas_del_libro({})
 
 
+def test_los_vuelos_de_alumno_en_el_libro():
+    """Migración 064: se leen con el libro, y nadie los escribe por la API."""
+    from pydantic import ValidationError
+
+    from src.models.logbook import HorasDeAlumno, LogbookCreate, LogbookUpdate
+
+    h = HorasDeAlumno(desde_hoja=2, vuelos=[{"fecha": "2025-03-01", "matricula": "LV-ABC", "dc": 0.3, "vs": 0.7}])
+    assert h.model_dump(mode="json")["vuelos"][0]["fecha"] == "2025-03-01"
+    assert "horas_alumno" not in LogbookCreate.model_fields and "horas_alumno" not in LogbookUpdate.model_fields
+    for malo in ({"desde_hoja": 0, "vuelos": []}, {"desde_hoja": 1, "vuelos": [{"fecha": "ayer", "matricula": "LV-ABC"}]}):
+        try:
+            HorasDeAlumno(**malo)
+        except ValidationError:
+            continue
+        raise AssertionError(f"aceptó {malo}")
+
+
 def test_las_horas_de_antes_del_alumno():
     """Migración 028: el desglose de la PPA, con sus partes dentro del todo."""
     from pydantic import ValidationError

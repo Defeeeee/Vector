@@ -62,6 +62,17 @@
   **no lo define el Adjunto A que tenemos documentado**; es la práctica que pidió Federico
   (2026-11-13), no algo de la norma. Una hoja sin dorso cargado va con su dorso en blanco.
 
+## Las horas de alumno piloto (2026-12-30)
+
+- **RAAC 61.120(e):** al titular de una licencia se le acredita "por completo, a cuenta del
+  tiempo total de vuelo" lo que voló solo, en instrucción con doble mando y como piloto al mando.
+- **Cómo se asientan con el libro ya foliado no está en ninguna norma que tengamos.** Es lo que
+  ANAC le indicó de palabra a Federico: los vuelos, con encabezado de alumno piloto, antes de los
+  demás; las hojas foliadas no se corrigen; en la última se testa "Aeroaplicador", se escribe
+  "Alumno piloto", se suman ahí las horas y se aclara. Doble comando y solo van juntos.
+- Por eso `lib/libro-alumno.ts` se usa sólo en el libro que tenga cargado `horas_alumno`, y esas
+  hojas cambian la nota de "no se suman a los totales generales", que para esa columna no vale.
+
 ## Lo que el PDF no es
 
 - **No reemplaza al CAD.** Desde el 1/11/2025, cada vuelo se declara en el Casillero
